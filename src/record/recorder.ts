@@ -179,6 +179,7 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
     const transformed = await transformVideo(sourceVideo, s, caps);
     if (transformed) cleanups.push(transformed.cleanup);
     const video = transformed?.track ?? sourceVideo;
+    video.contentHint = 'detail';
 
     let mic: MediaStream | null = null;
     if (s.recordMic) {
@@ -208,7 +209,8 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
     }
 
     const mime = pickMime(tracks.length > 1, eff.mp4);
-    const settings = video.getSettings();
+    // A changed video has the same size as the source, which is what Chrome reports reliably.
+    const settings = sourceVideo.getSettings();
     const recorder = new MediaRecorder(new MediaStream(tracks), {
       mimeType: mime,
       videoBitsPerSecond: bitrateFor(settings.width ?? 1920, settings.height ?? 1080, eff.fps),
