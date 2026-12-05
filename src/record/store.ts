@@ -8,6 +8,7 @@ import { withDuration } from './webm';
  */
 
 export type RecordingStatus = 'recording' | 'done' | 'recovered';
+export type RecordingSource = 'tab' | 'window' | 'screen' | 'browser';
 
 export interface RecordingMeta {
   id: string;
@@ -24,7 +25,8 @@ export interface RecordingMeta {
   height: number;
   mic: boolean;
   tabAudio: boolean;
-  source: 'tab';
+  source: RecordingSource;
+  fps?: number;
 }
 
 const DB_NAME = 'hushshot-recordings';
@@ -118,7 +120,8 @@ export async function readVideo(meta: RecordingMeta): Promise<Blob> {
   }
   files.sort((a, b) => a.name.localeCompare(b.name));
   const raw = new Blob(files, { type: meta.mime });
-  return withDuration(raw, meta.durationMs);
+  // WebM from MediaRecorder has no duration; MP4 (fragmented) carries its own timing.
+  return meta.mime === 'video/webm' ? withDuration(raw, meta.durationMs) : raw;
 }
 
 export async function deleteRecording(id: string): Promise<void> {

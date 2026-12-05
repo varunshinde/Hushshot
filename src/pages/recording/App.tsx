@@ -76,10 +76,14 @@ function Player({ id }: { id: string }) {
       </main>
     );
 
+  const isMp4 = meta.mime === 'video/mp4';
+  const fromTab = !meta.source || meta.source === 'tab' || meta.source === 'browser';
+  const sound = [meta.tabAudio && (fromTab ? 'Tab sound' : 'Sound'), meta.mic && 'microphone'].filter(Boolean).join(' + ');
+
   const download = async () => {
     if (!url) return;
     const s = await loadSettings();
-    const name = buildFilename(s.filenameTemplate, { title: meta.title, date: new Date(meta.createdAt), ext: 'webm' });
+    const name = buildFilename(s.filenameTemplate, { title: meta.title, date: new Date(meta.createdAt), ext: isMp4 ? 'mp4' : 'webm' });
     await chrome.downloads.download({ url, filename: withFolder(s.downloadFolder, name), conflictAction: 'uniquify', saveAs: false });
     setMsg({ text: 'Saved to your Downloads folder.' });
   };
@@ -98,13 +102,14 @@ function Player({ id }: { id: string }) {
           <p class="meta">
             <span>{fmtDate(meta.createdAt)}</span>
             <span>{fmtDuration(meta.durationMs)}</span>
-            {meta.width > 0 && <span>{`${meta.width} × ${meta.height}`}</span>}
+            <span>{SOURCE_LABEL[meta.source ?? 'tab']}</span>
+            {meta.width > 0 && <span>{`${meta.width} × ${meta.height}${meta.fps === 60 ? ' · 60 fps' : ''}`}</span>}
             <span>{fmtBytes(blob?.size ?? meta.bytes)}</span>
-            <span>{meta.mic ? 'Tab sound + microphone' : meta.tabAudio ? 'Tab sound' : 'No sound'}</span>
+            <span>{sound ? sound.charAt(0).toUpperCase() + sound.slice(1) : 'No sound'}</span>
           </p>
         </div>
         <button class="primary" disabled={!url} onClick={download}>
-          <IconDownload /> Download WebM
+          <IconDownload /> Download {isMp4 ? 'MP4' : 'WebM'}
         </button>
         <button class="danger" onClick={remove} title="Delete this recording">
           <IconDelete /> Delete
@@ -122,6 +127,8 @@ function Player({ id }: { id: string }) {
     </main>
   );
 }
+
+const SOURCE_LABEL: Record<NonNullable<RecordingMeta['source']>, string> = { tab: 'Tab', browser: 'Tab', window: 'Window', screen: 'Screen' };
 
 export function App() {
   if (params.get('grant') === 'mic') return <GrantMic />;

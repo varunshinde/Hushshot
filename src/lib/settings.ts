@@ -3,7 +3,8 @@ export type EngineSetting = 'auto' | 'cdp' | 'scroll';
 export type StickyMode = 'once' | 'hide' | 'asis';
 export type PaperSize = 'a4' | 'letter' | 'legal' | 'continuous';
 export type DownloadFormat = 'png' | 'pdf' | 'jpeg' | 'webp';
-export type RecordQuality = '720p' | '1080p' | '1440p';
+export type RecordQuality = '720p' | '1080p' | '1440p' | '2160p';
+export const RECORD_QUALITIES: RecordQuality[] = ['720p', '1080p', '1440p', '2160p'];
 
 export interface Settings {
   /** Toolbar icon: open the capture menu, or capture the full page straight away. */
@@ -54,6 +55,12 @@ export interface Settings {
   recordQuality: RecordQuality;
   /** Screen recording: stop automatically after this many minutes. */
   recordMaxMinutes: number;
+  /** Screen recording: frames per second (60 is Pro). */
+  recordFps: 30 | 60;
+  /** Screen recording: file format (MP4 is Pro). */
+  recordFormat: 'webm' | 'mp4';
+  /** Screen recording: show the webcam in a bubble (Pro). */
+  recordWebcam: boolean;
 }
 
 export const DEFAULT_COOKIE_SELECTORS = [
@@ -122,6 +129,9 @@ export const DEFAULT_SETTINGS: Settings = {
   recordCountdown: true,
   recordQuality: '1440p',
   recordMaxMinutes: 60,
+  recordFps: 30,
+  recordFormat: 'webm',
+  recordWebcam: false,
 };
 
 export const QUALITY_LABELS: Record<Quality, string> = {
@@ -147,6 +157,9 @@ export const GENERAL_KEYS = [
   'recordCountdown',
   'recordQuality',
   'recordMaxMinutes',
+  'recordFps',
+  'recordFormat',
+  'recordWebcam',
 ] as const satisfies readonly (keyof Settings)[];
 
 export function advancedDefaults(): Partial<Settings> {
@@ -213,8 +226,11 @@ export function sanitizeSettings(input: unknown): Settings {
     recordMic: bool(i.recordMic, d.recordMic),
     recordTabAudio: bool(i.recordTabAudio, d.recordTabAudio),
     recordCountdown: bool(i.recordCountdown, d.recordCountdown),
-    recordQuality: pick(i.recordQuality, ['720p', '1080p', '1440p'] as const, d.recordQuality),
+    recordQuality: pick(i.recordQuality, RECORD_QUALITIES, d.recordQuality),
     recordMaxMinutes: num(i.recordMaxMinutes, 1, 240, d.recordMaxMinutes),
+    recordFps: pick(i.recordFps, [30, 60] as const, d.recordFps),
+    recordFormat: pick(i.recordFormat, ['webm', 'mp4'] as const, d.recordFormat),
+    recordWebcam: bool(i.recordWebcam, d.recordWebcam),
   };
 }
 

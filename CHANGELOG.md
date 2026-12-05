@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: Record a window or the screen
+
+- **Window or screen** in the menu opens a small recorder window. Click **Choose what to record** and Chrome asks which window or screen to share; then a timer, **Pause**, **Stop** and **Discard** (asks for a second click) are in that window. You can also stop from the toolbar icon or Chrome's "Stop sharing" bar.
+- Sound from the window or screen (where Chrome offers it) and your microphone can be recorded too. The recorder window is left out of window recordings; for the whole screen, minimize it and the recording keeps going.
+- Closing the recorder window mid-recording keeps what was saved, the same as a crash. One recording runs at a time, whichever kind.
+- The recording page says what was recorded (tab, window or screen) and which sound is in it.
+- No new permissions: Chrome's own share dialog asks each time.
+
 ## 0.4.1 (2026-12-05): New look
 
 - **New icon:** an amber "H" made of two viewfinder brackets, the name and "capture" in one mark. It stands out from the many blue screenshot tools in the toolbar, with hand-tuned 16 px and 32 px versions so it stays crisp. The extension and the website use the same amber: main buttons, highlights, switches, the selection box on pages and the selected-text highlight. Text in amber uses a deeper amber-brown so it stays easy to read.

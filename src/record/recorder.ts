@@ -1,18 +1,24 @@
-import type { RecordQuality, Settings } from '../lib/settings';
-import { deleteRecording, putRecording, updateRecording, writeChunk, type RecordingMeta } from './store';
+import { RECORD_QUALITIES, type RecordQuality, type Settings } from '../lib/settings';
+import { FREE_RECORD_CAPS, transformVideo, type RecordCaps } from './edition';
+import { deleteRecording, putRecording, updateRecording, writeChunk, type RecordingMeta, type RecordingSource } from './store';
 
 /**
- * The recorder, running in the offscreen document. It turns a tab-capture
- * stream id into a MediaStream (no screen picker), mixes the tab's sound and
- * the microphone, keeps the tab audible, and records WebM in one-second
- * chunks that are saved as they arrive.
+ * The recorder. For a tab it runs in the offscreen document and turns a
+ * tab-capture stream id into a MediaStream (no screen picker); for a window
+ * or the screen it runs in the small recorder window, which already holds
+ * the stream from Chrome's picker. It mixes the sound and the microphone,
+ * keeps a recorded tab audible, and records in one-second chunks that are
+ * saved as they arrive.
  */
 
 export type EndReason = 'stopped' | 'discarded' | 'tab-closed' | 'limit' | 'error';
 
 export interface PrepareRequest {
   id: string;
-  streamId: string;
+  /** Tab recording: the id from chrome.tabCapture.getMediaStreamId. */
+  streamId?: string;
+  /** Window or screen recording: the stream from getDisplayMedia, already chosen by the user. */
+  display?: MediaStream;
   title: string;
   url: string;
   settings: Settings;
@@ -20,6 +26,8 @@ export interface PrepareRequest {
   test?: boolean;
   /** The tab's size in CSS px and its device pixel ratio, to record at full sharpness. */
   viewport?: { w: number; h: number; dpr: number };
+  /** What the licence allows; the free limits when missing. */
+  caps?: RecordCaps;
 }
 
 /** The largest size for each setting (long side × short side). */
@@ -27,7 +35,31 @@ const SIZES: Record<RecordQuality, { w: number; h: number }> = {
   '720p': { w: 1280, h: 720 },
   '1080p': { w: 1920, h: 1080 },
   '1440p': { w: 2560, h: 1440 },
+  '2160p': { w: 3840, h: 2160 },
 };
+
+/** getDisplayMedia video constraints for a window or the screen: as sharp as allowed, never upscaled. */
+export function displayVideo(e: Effective): MediaTrackConstraints {
+  const cap = SIZES[e.quality];
+  // A tall window is limited by its long side too, so allow either orientation.
+  const long = Math.max(cap.w, cap.h);
+  return { frameRate: { ideal: e.fps, max: e.fps }, width: { max: long }, height: { max: long } };
+}
+
+/** The chosen size, lowered to what the licence allows. */
+export const allowedQuality = (q: RecordQuality, max: RecordQuality): RecordQuality =>
+  RECORD_QUALITIES[Math.min(RECORD_QUALITIES.indexOf(q), RECORD_QUALITIES.indexOf(max))];
+
+export interface Effective {
+  quality: RecordQuality;
+  fps: 30 | 60;
+  mp4: boolean;
+}
+
+/** The settings as they apply: Pro-only choices fall back to the free ones without a licence. */
+export function effective(s: Settings, caps: RecordCaps): Effective {
+  return { quality: allowedQuality(s.recordQuality, caps.maxQuality), fps: caps.fps60 && s.recordFps === 60 ? 60 : 30, mp4: caps.mp4 && s.recordFormat === 'mp4' };
+}
 
 /**
  * Record at the tab's real pixel size (CSS size × devicePixelRatio, so a
@@ -43,8 +75,9 @@ export function targetSize(vp: { w: number; h: number; dpr: number }, q: RecordQ
   return { w: even(w), h: even(h) };
 }
 
-/** Bitrate for screen content: about 0.17 bits per pixel per frame at 30 fps, 3–20 Mbit/s. */
-export const bitrateFor = (w: number, h: number) => Math.round(Math.min(20_000_000, Math.max(3_000_000, w * h * 30 * 0.17)));
+/** Bitrate for screen content: about 0.17 bits per pixel per frame (less per frame at 60 fps), 3–40 Mbit/s. */
+export const bitrateFor = (w: number, h: number, fps: 30 | 60 = 30) =>
+  Math.round(Math.min(fps === 60 ? 40_000_000 : 20_000_000, Math.max(3_000_000, w * h * fps * (fps === 60 ? 0.11 : 0.17))));
 
 interface Session {
   meta: RecordingMeta;
@@ -69,15 +102,17 @@ export const isRecording = () => !!active;
 
 const elapsed = (s: Session) => s.elapsedBefore + (s.runningSince === null ? 0 : performance.now() - s.runningSince);
 
-function pickMime(withAudio: boolean): string {
-  const options = withAudio
+export function pickMime(withAudio: boolean, mp4 = false): string {
+  const mp4s = withAudio ? ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4'] : ['video/mp4;codecs=avc1.640033', 'video/mp4;codecs=avc1', 'video/mp4'];
+  const webms = withAudio
     ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
     : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
-  return options.find((m) => MediaRecorder.isTypeSupported(m)) ?? 'video/webm';
+  return [...(mp4 ? mp4s : []), ...webms].find((m) => MediaRecorder.isTypeSupported(m)) ?? 'video/webm';
 }
 
 /** A moving test pattern with a tone, used by the automated tests instead of a real tab. */
-function testSource(cleanups: (() => void)[]): MediaStream {
+/** E2E only: a moving test pattern with a tone, in place of a tab or a window. */
+export function testSource(cleanups: (() => void)[]): MediaStream {
   const canvas = document.createElement('canvas');
   canvas.width = 640;
   canvas.height = 360;
@@ -102,16 +137,16 @@ function testSource(cleanups: (() => void)[]): MediaStream {
   return new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
 }
 
-async function tabSource(streamId: string, s: Settings, viewport?: PrepareRequest['viewport']): Promise<MediaStream> {
-  const cap = SIZES[s.recordQuality];
+async function tabSource(streamId: string, s: Settings, e: Effective, viewport?: PrepareRequest['viewport']): Promise<MediaStream> {
+  const cap = SIZES[e.quality];
   const source = { chromeMediaSource: 'tab', chromeMediaSourceId: streamId };
-  const t = viewport && viewport.w > 0 ? targetSize(viewport, s.recordQuality) : null;
+  const t = viewport && viewport.w > 0 ? targetSize(viewport, e.quality) : null;
   const size = t ? { minWidth: t.w, maxWidth: t.w, minHeight: t.h, maxHeight: t.h } : { maxWidth: cap.w, maxHeight: cap.h };
   // Chrome's tab capture uses these legacy "mandatory" constraints. A stream id can be used once.
   try {
     return await navigator.mediaDevices.getUserMedia({
       audio: s.recordTabAudio ? ({ mandatory: source } as MediaTrackConstraints) : false,
-      video: { mandatory: { ...source, ...size, maxFrameRate: 30 } } as MediaTrackConstraints,
+      video: { mandatory: { ...source, ...size, maxFrameRate: e.fps } } as MediaTrackConstraints,
     });
   } catch (e) {
     const err = e as DOMException;
@@ -123,15 +158,26 @@ async function tabSource(streamId: string, s: Settings, viewport?: PrepareReques
 export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: EndReason, saved: boolean, error?: string) => void): Promise<{ width: number; height: number }> {
   if (active) throw new Error('A recording is already running.');
   const s = req.settings;
+  const caps = req.caps ?? FREE_RECORD_CAPS;
+  const eff = effective(s, caps);
   const cleanups: (() => void)[] = [];
   const streams: MediaStream[] = [];
   try {
-    const tab = req.test && import.meta.env.MODE === 'e2e' ? testSource(cleanups) : await tabSource(req.streamId, s, req.viewport);
+    const isDisplay = !!req.display;
+    const tab =
+      req.display ??
+      (req.test && import.meta.env.MODE === 'e2e' ? testSource(cleanups) : await tabSource(req.streamId ?? '', s, eff, req.viewport));
     streams.push(tab);
-    const video = tab.getVideoTracks()[0];
-    if (!video) throw new Error('Chrome gave no video for this tab.');
-    // Pages are mostly text: keep detail sharp rather than motion smooth.
-    video.contentHint = 'detail';
+    const sourceVideo = tab.getVideoTracks()[0];
+    if (!sourceVideo) throw new Error('Chrome gave no video to record.');
+    // Pages and windows are mostly text: keep detail sharp rather than motion smooth.
+    sourceVideo.contentHint = 'detail';
+    const surface = (sourceVideo.getSettings() as MediaTrackSettings & { displaySurface?: string }).displaySurface;
+    const kind: RecordingSource = !isDisplay ? 'tab' : surface === 'monitor' ? 'screen' : surface === 'browser' ? 'browser' : 'window';
+    // Pro: the webcam bubble is drawn onto the video here.
+    const transformed = await transformVideo(sourceVideo, s, caps);
+    if (transformed) cleanups.push(transformed.cleanup);
+    const video = transformed?.track ?? sourceVideo;
 
     let mic: MediaStream | null = null;
     if (s.recordMic) {
@@ -153,17 +199,18 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
       if (tabAudio.length) {
         const src = audio.createMediaStreamSource(new MediaStream(tabAudio));
         src.connect(dest);
-        if (!req.test) src.connect(audio.destination);
+        // A captured tab goes silent for you unless it's played back; a window or the screen doesn't.
+        if (!req.test && !isDisplay) src.connect(audio.destination);
       }
       if (mic) audio.createMediaStreamSource(mic).connect(dest);
       tracks.push(...dest.stream.getAudioTracks());
     }
 
-    const mime = pickMime(tracks.length > 1);
+    const mime = pickMime(tracks.length > 1, eff.mp4);
     const settings = video.getSettings();
     const recorder = new MediaRecorder(new MediaStream(tracks), {
       mimeType: mime,
-      videoBitsPerSecond: bitrateFor(settings.width ?? 1920, settings.height ?? 1080),
+      videoBitsPerSecond: bitrateFor(settings.width ?? 1920, settings.height ?? 1080, eff.fps),
       audioBitsPerSecond: 128_000,
     });
     const meta: RecordingMeta = {
@@ -180,7 +227,8 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
       height: settings.height ?? 0,
       mic: !!mic,
       tabAudio: tabAudio.length > 0,
-      source: 'tab',
+      source: kind,
+      fps: eff.fps,
     };
     await putRecording(meta);
 
@@ -211,8 +259,8 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
         .then(() => undefined)
         .catch((err) => console.error('Saving a recording chunk failed', err));
     };
-    // The tab was closed (or Chrome stopped the capture): keep what was recorded.
-    video.addEventListener('ended', () => void stopSelf('tab-closed'));
+    // The tab was closed, or "Stop sharing" was clicked: keep what was recorded.
+    sourceVideo.addEventListener('ended', () => void stopSelf(isDisplay ? 'stopped' : 'tab-closed'));
     active = session;
 
     async function stopSelf(reason: EndReason) {

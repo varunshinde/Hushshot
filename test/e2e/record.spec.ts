@@ -223,3 +223,101 @@ test('Pop out moves the controls into an always-on-top window, off the page', as
   const [meta] = (await sw<any[]>(ext, 'recList')).filter((m) => m.id === id);
   expect(meta.status).toBe('done');
 });
+
+// ---- a window or the whole screen, recorded in the recorder window ----
+
+async function openRecorder(ext: Ext): Promise<Page> {
+  const page = await ext.context.newPage();
+  // ?test=1 (E2E builds only) records a test pattern in place of Chrome's window/screen picker.
+  await page.goto(`chrome-extension://${ext.extId}/screenrec.html?test=1`);
+  return page;
+}
+
+test('records a window in the recorder window: pause, resume, stop; the window closes and the result is saved', async ({ ext }) => {
+  await sw(ext, 'saveSettings', { recordMic: false, recordTabAudio: true, recordCountdown: false });
+  const rec = await openRecorder(ext);
+  await rec.getByRole('button', { name: 'Choose what to record' }).click();
+  await expect.poll(async () => (await sw<any>(ext, 'recState'))?.phase).toBe('recording');
+  const state = await sw<any>(ext, 'recState');
+  expect(state.host).toBe('window');
+  await expect(rec.getByRole('timer')).toHaveText(/0:0[1-9]/, { timeout: 8000 });
+  await settle(1200);
+  await rec.getByRole('button', { name: 'Pause' }).click();
+  await expect.poll(async () => (await sw<any>(ext, 'recState'))?.phase).toBe('paused');
+  await settle(1200);
+  await rec.getByRole('button', { name: 'Resume' }).click();
+  await expect.poll(async () => (await sw<any>(ext, 'recState'))?.phase).toBe('recording');
+  await settle(1200);
+  const closed = rec.waitForEvent('close');
+  const r = await sw<{ id: string; saved: boolean }>(ext, 'recControl', 'stop');
+  expect(r.saved).toBe(true);
+  await closed; // the recorder window goes away by itself
+  expect(await sw(ext, 'recState')).toBeNull();
+
+  const [meta] = (await sw<any[]>(ext, 'recList')).filter((m) => m.id === r.id);
+  expect(meta.status).toBe('done');
+  expect(meta.source).toBe('window');
+  expect(meta.title).toBe('Window recording');
+  expect(meta.durationMs).toBeGreaterThan(2500);
+  const { page, duration } = await openRecording(ext, r.id);
+  expect(duration).toBeGreaterThan(2);
+  await expect(page.locator('.meta')).toContainText('Window');
+  await expect(page.locator('.meta')).toContainText('Sound');
+  await expect(page.locator('.meta')).not.toContainText('Tab sound');
+});
+
+test('Stop and Discard in the recorder window; a second recording is refused while one runs', async ({ ext }) => {
+  await sw(ext, 'saveSettings', { recordMic: false, recordCountdown: false });
+  const rec = await openRecorder(ext);
+  await rec.getByRole('button', { name: 'Choose what to record' }).click();
+  await expect.poll(async () => (await sw<any>(ext, 'recState'))?.phase).toBe('recording');
+  const { id } = await sw<any>(ext, 'recState');
+  // Only one recording at a time, whichever kind.
+  const { tabId } = await ext.open('demo.html');
+  await expect(sw(ext, 'recStart', tabId)).rejects.toThrow(/already running/);
+  await settle(1200);
+  await rec.getByRole('button', { name: 'Discard' }).click();
+  await expect(rec.getByRole('button', { name: 'Discard?' })).toBeVisible();
+  const closed = rec.waitForEvent('close');
+  await rec.getByRole('button', { name: 'Discard?' }).click();
+  await closed;
+  expect(await sw(ext, 'recState')).toBeNull();
+  expect((await sw<any[]>(ext, 'recList')).some((m) => m.id === id)).toBe(false);
+
+  // Stop from the window itself opens the result.
+  const rec2 = await openRecorder(ext);
+  await rec2.getByRole('button', { name: 'Choose what to record' }).click();
+  await expect.poll(async () => (await sw<any>(ext, 'recState'))?.phase).toBe('recording');
+  await settle(1500);
+  const result = ext.context.waitForEvent('page', (p) => p.url().includes('/recording.html?id='));
+  await rec2.getByRole('button', { name: 'Stop' }).click();
+  await expect((await result).locator('video')).toBeVisible();
+});
+
+test('closing the recorder window mid-recording keeps what was saved', async ({ ext }) => {
+  await sw(ext, 'saveSettings', { recordMic: false, recordCountdown: false });
+  const rec = await openRecorder(ext);
+  await rec.getByRole('button', { name: 'Choose what to record' }).click();
+  await expect.poll(async () => (await sw<any>(ext, 'recState'))?.phase).toBe('recording');
+  const { id } = await sw<any>(ext, 'recState');
+  await settle(3200);
+  const result = ext.context.waitForEvent('page', (p) => p.url().includes(`/recording.html?id=${id}`));
+  await rec.close();
+  await result;
+  await expect.poll(async () => (await sw<any[]>(ext, 'recList')).find((m) => m.id === id)?.status).toBe('recovered');
+  expect(await sw(ext, 'recState')).toBeNull();
+});
+
+test('the popup opens the recorder window; the window asks before recording anything', async ({ ext }) => {
+  const { tabId } = await ext.open('demo.html');
+  await (await ext.hooks()).evaluate(() => chrome.storage.local.set({ tipsSeen: true }));
+  const popup = await ext.context.newPage();
+  await popup.goto(`chrome-extension://${ext.extId}/popup.html?tab=${tabId}`);
+  const opened = ext.context.waitForEvent('page', (p) => p.url().includes('/screenrec.html'));
+  await popup.getByRole('button', { name: /Window or screen/ }).click();
+  const rec = await opened;
+  await expect(rec.getByRole('heading', { name: /Record a window or your screen/ })).toBeVisible();
+  await expect(rec.getByRole('button', { name: 'Choose what to record' })).toBeEnabled();
+  expect(await sw(ext, 'recState')).toBeNull();
+  expect(ext.monitor.foreign()).toEqual([]);
+});

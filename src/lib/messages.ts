@@ -1,3 +1,4 @@
+import type { RecordCaps } from '../record/edition';
 import type { Settings } from './settings';
 import type { CaptureMode } from './types';
 
@@ -11,6 +12,11 @@ export type BackgroundRequest =
   | { target: 'background'; type: 'measure'; tabId: number }
   /** Screen recording (popup, shortcut). */
   | { target: 'background'; type: 'rec-start'; tabId: number; test?: boolean }
+  | { target: 'background'; type: 'rec-start-screen' }
+  /** From the recorder window (window or screen recording). */
+  | { target: 'background'; type: 'rec-window-starting'; id: string }
+  | { target: 'background'; type: 'rec-window-ready'; id: string; countdown: boolean }
+  | { target: 'background'; type: 'rec-window-failed'; id: string }
   | { target: 'background'; type: 'rec-control'; action: RecAction }
   | { target: 'background'; type: 'rec-state' }
   /** From the offscreen recorder. */
@@ -24,7 +30,7 @@ export type RecAction = 'pause' | 'resume' | 'stop' | 'discard';
 export type OffscreenRequest =
   | { target: 'offscreen'; type: 'finalize'; id: string; settings: Settings }
   | { target: 'offscreen'; type: 'ocr'; id: string; settings: Settings }
-  | { target: 'offscreen'; type: 'rec-prepare'; id: string; streamId: string; title: string; url: string; settings: Settings; test?: boolean; viewport?: { w: number; h: number; dpr: number } }
+  | { target: 'offscreen'; type: 'rec-prepare'; id: string; streamId: string; title: string; url: string; settings: Settings; test?: boolean; viewport?: { w: number; h: number; dpr: number }; caps?: RecordCaps }
   | { target: 'offscreen'; type: 'rec-go' }
   | { target: 'offscreen'; type: 'rec-control'; action: RecAction };
 

@@ -5,7 +5,7 @@ import type { CaptureMode } from '../lib/types';
 import { cancelActive, runCapture, type CaptureOutcome, type CaptureRequest } from './capture';
 import { printTabToPdf } from './engines/cdp';
 import { ensureOffscreen, ocrInOffscreen } from './offscreen';
-import { controlRecording, fromBar, getRecState, onEnded, onTabUpdated, onTick, recoverInterrupted, startRecording, toggleRecording } from './record';
+import { controlRecording, fromBar, getRecState, onEnded, onTabUpdated, onTick, onRecorderClosed, recoverInterrupted, startRecording, startScreenRecording, toggleRecording, windowFailed, windowReady, windowStarting } from './record';
 import { listRecordings } from '../record/store';
 
 const COMMANDS: Record<string, CaptureMode> = {
@@ -71,6 +71,14 @@ async function handle(msg: BackgroundRequest | ContentRequest, sender: chrome.ru
       const recovered = await recoverInterrupted();
       return { state: await getRecState(), recovered };
     }
+    case 'rec-start-screen':
+      return startScreenRecording();
+    case 'rec-window-starting':
+      return windowStarting(msg.id, sender);
+    case 'rec-window-ready':
+      return windowReady(msg.id, msg.countdown);
+    case 'rec-window-failed':
+      return windowFailed(msg.id);
     case 'content-rec':
       return fromBar(sender.tab?.id, msg.action);
     case 'rec-tick':
@@ -120,6 +128,7 @@ export function main() {
     return true;
   });
 
+  chrome.tabs.onRemoved.addListener((tabId) => void onRecorderClosed(tabId));
   chrome.tabs.onUpdated.addListener((tabId, info) => {
     if (info.status === 'complete') void onTabUpdated(tabId);
   });
@@ -142,6 +151,7 @@ export function main() {
         printPdf,
         recStart: (tabId: number) => startRecording(tabId, { test: true }),
         recStartTab: (tabId: number) => startRecording(tabId),
+        recStartScreen: startScreenRecording,
         recControl: (action: 'pause' | 'resume' | 'stop' | 'discard') => controlRecording(action, false),
         recState: getRecState,
         recRecover: recoverInterrupted,

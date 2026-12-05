@@ -46,6 +46,8 @@ footer { font-size: 12px; border-top: 1px solid var(--border); padding-top: 10px
 .record { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .rec-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #c5221f; }
 .rec-btn .icon, .rec-btn svg { color: #d93025; }
+.rec-btn.alt { color: var(--fg); }
+.rec-btn.alt svg { color: var(--fg-2); }
 .record .switch { flex-direction: row; align-items: center; gap: 5px; font-size: 12px; color: var(--fg-2); cursor: pointer; }
 .record .switch input { margin: 0; }
 .rec-live { display: flex; align-items: center; gap: 6px; border: 1px solid rgba(217, 48, 37, .35); background: rgba(217, 48, 37, .08); border-radius: 10px; padding: 8px 10px; }

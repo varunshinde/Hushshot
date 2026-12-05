@@ -1,0 +1,19 @@
+html, body, #app { height: 100%; }
+.sr { height: 100%; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+.sr h1 { font-size: 16px; margin: 0; }
+.sr p { margin: 0; }
+.sr .opts { display: flex; gap: 16px; }
+.sr .big { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; font-weight: 600; }
+.sr .dot { width: 10px; height: 10px; border-radius: 50%; background: #d93025; flex: none; }
+.sr.live .dot { animation: blink 1.2s infinite; }
+.sr.paused .dot, .sr.saving .dot, .sr.countdown .dot { animation: none; background: var(--fg-3); }
+@keyframes blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .sr.live .dot { animation: none; } }
+.sr .status { display: flex; align-items: center; gap: 10px; }
+.sr .big-time { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sr .controls { display: flex; gap: 8px; }
+.sr .controls button { flex: 1; padding: 8px 10px; font-weight: 600; }
+.sr button.stop { background: #d93025; color: #fff; border-color: transparent; }
+.sr button.stop:hover:not(:disabled) { background: #e8453c; }
+.sr button.confirm { background: var(--err-bg); }
+.sr .hint { font-size: 12px; }

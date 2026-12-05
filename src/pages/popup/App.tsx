@@ -7,7 +7,7 @@ import { getBlob, listCaptures } from '../../lib/storage/db';
 import type { CaptureMode, CaptureSummary } from '../../lib/types';
 import { listRecordings, type RecordingMeta } from '../../record/store';
 import { fmtBytes, fmtDate, fmtDuration, fmtPx } from '../shared/format';
-import { IconArea, IconDelete, IconElement, IconGear, IconLock, IconMic, IconPause, IconPlay, IconRecord, IconStop, IconVisible } from '../shared/icons';
+import { IconArea, IconDelete, IconElement, IconGear, IconLock, IconMic, IconPause, IconPlay, IconRecord, IconScreen, IconStop, IconVisible } from '../shared/icons';
 
 interface RecState {
   id: string;
@@ -149,6 +149,18 @@ export function App() {
     }
   };
 
+  const startScreenRecording = async () => {
+    setRecBusy(true);
+    setStartError(null);
+    try {
+      await sendToBackground({ target: 'background', type: 'rec-start-screen' });
+      window.close();
+    } catch (e) {
+      setRecBusy(false);
+      setStartError(`Couldn't start recording: ${(e as Error).message}`);
+    }
+  };
+
   const recControl = async (action: 'pause' | 'resume' | 'stop' | 'discard') => {
     if (action === 'discard' && !confirm('Discard this recording? It will be deleted.')) return;
     setRecBusy(true);
@@ -285,6 +297,9 @@ export function App() {
         <section class="record" aria-label="Record">
           <button class="rec-btn" disabled={disabled || recBusy} onClick={startRecording} title={shortcuts['record-tab'] ? `Record this tab (${shortcuts['record-tab']})` : 'Record this tab'}>
             <IconRecord /> Record this tab
+          </button>
+          <button class="rec-btn alt" disabled={recBusy} onClick={startScreenRecording} title="Record another window or your whole screen">
+            <IconScreen /> Window or screen
           </button>
           <label class="switch" title="Record your voice too">
             <input type="checkbox" checked={settings.recordMic} onChange={(e) => toggleMic(e.currentTarget.checked)} />
