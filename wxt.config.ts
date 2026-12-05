@@ -42,6 +42,8 @@ export default defineConfig({
         'capture-full': { suggested_key: { default: 'Alt+Shift+F' }, description: 'Capture full page' },
         'capture-region': { suggested_key: { default: 'Alt+Shift+R' }, description: 'Capture a region' },
         'capture-element': { suggested_key: { default: 'Alt+Shift+E' }, description: 'Capture an element' },
+        // No default key: Chrome allows four suggested shortcuts. Set one at chrome://extensions/shortcuts.
+        'record-tab': { description: 'Start or stop recording this tab' },
       },
     };
   },

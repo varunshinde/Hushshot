@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'preact/hooks';
+import { buildFilename, withFolder } from '../../lib/export/filename';
+import { loadSettings, saveSettings } from '../../lib/settings';
+import { deleteRecording, getRecording, readVideo, type RecordingMeta } from '../../record/store';
+import { fmtBytes, fmtDate, fmtDuration } from '../shared/format';
+import { IconDelete, IconDownload, IconMic } from '../shared/icons';
+
+const params = new URLSearchParams(location.search);
+
+/** One-time microphone permission. The hidden recorder page can't ask, so this page does. */
+function GrantMic() {
+  const [state, setState] = useState<'ask' | 'ok' | 'denied'>('ask');
+  const allow = async () => {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach((t) => t.stop());
+      await saveSettings({ recordMic: true });
+      setState('ok');
+      setTimeout(() => chrome.tabs.getCurrent().then((t) => (t?.id ? chrome.tabs.remove(t.id) : undefined)), 2500);
+    } catch {
+      setState('denied');
+    }
+  };
+  return (
+    <main class="grant">
+      <img src="/icons/icon-128.png" width="64" height="64" alt="" />
+      <h1>Use your microphone in recordings</h1>
+      <p class="muted">Chrome asks once. Your voice is recorded only while you record, and stays on this computer like everything else in Hushshot.</p>
+      {state === 'ask' && (
+        <button class="primary big" onClick={allow}>
+          <IconMic /> Allow microphone
+        </button>
+      )}
+      {state === 'ok' && (
+        <p class="notice ok" role="status">
+          Microphone allowed. Click Record in the Hushshot menu again. This tab closes by itself.
+        </p>
+      )}
+      {state === 'denied' && (
+        <p class="notice err" role="alert">
+          Chrome blocked the microphone. Click the icon at the right of the address bar to allow it, then try again.
+        </p>
+      )}
+    </main>
+  );
+}
+
+function Player({ id }: { id: string }) {
+  const [meta, setMeta] = useState<RecordingMeta | null | undefined>(undefined);
+  const [url, setUrl] = useState<string | null>(null);
+  const [blob, setBlob] = useState<Blob | null>(null);
+  const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null);
+
+  useEffect(() => {
+    let u: string | null = null;
+    (async () => {
+      const m = (await getRecording(id)) ?? null;
+      setMeta(m);
+      if (!m) return;
+      document.title = `${m.title} · Hushshot recording`;
+      const b = await readVideo(m);
+      setBlob(b);
+      u = URL.createObjectURL(b);
+      setUrl(u);
+    })().catch((e) => setMsg({ text: `Couldn't open the recording: ${(e as Error).message}`, err: true }));
+    return () => {
+      if (u) URL.revokeObjectURL(u);
+    };
+  }, [id]);
+
+  if (meta === undefined) return <main class="pad muted">Loading…</main>;
+  if (meta === null)
+    return (
+      <main class="pad">
+        <p class="notice err">This recording doesn't exist any more. It may have been deleted.</p>
+      </main>
+    );
+
+  const download = async () => {
+    if (!url) return;
+    const s = await loadSettings();
+    const name = buildFilename(s.filenameTemplate, { title: meta.title, date: new Date(meta.createdAt), ext: 'webm' });
+    await chrome.downloads.download({ url, filename: withFolder(s.downloadFolder, name), conflictAction: 'uniquify', saveAs: false });
+    setMsg({ text: 'Saved to your Downloads folder.' });
+  };
+  const remove = async () => {
+    if (!confirm('Delete this recording? This can’t be undone.')) return;
+    await deleteRecording(meta.id);
+    setMeta(null);
+  };
+
+  return (
+    <main class="rec">
+      <header class="rec-top">
+        <img src="/icons/icon-32.png" width="22" height="22" alt="" />
+        <div class="grow">
+          <h1>{meta.title}</h1>
+          <p class="meta">
+            <span>{fmtDate(meta.createdAt)}</span>
+            <span>{fmtDuration(meta.durationMs)}</span>
+            {meta.width > 0 && <span>{`${meta.width} × ${meta.height}`}</span>}
+            <span>{fmtBytes(blob?.size ?? meta.bytes)}</span>
+            <span>{meta.mic ? 'Tab sound + microphone' : meta.tabAudio ? 'Tab sound' : 'No sound'}</span>
+          </p>
+        </div>
+        <button class="primary" disabled={!url} onClick={download}>
+          <IconDownload /> Download WebM
+        </button>
+        <button class="danger" onClick={remove} title="Delete this recording">
+          <IconDelete /> Delete
+        </button>
+      </header>
+      {meta.status === 'recovered' && (
+        <p class="notice warn">This recording was cut off (Chrome closed or crashed). Everything saved up to that moment is here.</p>
+      )}
+      {msg && (
+        <p class={`notice ${msg.err ? 'err' : 'ok'}`} role="status">
+          {msg.text}
+        </p>
+      )}
+      <div class="stage">{url ? <video src={url} controls autoPlay={false} preload="metadata" aria-label="Recording" /> : <p class="muted">Preparing the video…</p>}</div>
+    </main>
+  );
+}
+
+export function App() {
+  if (params.get('grant') === 'mic') return <GrantMic />;
+  const id = params.get('id');
+  return id ? <Player id={id} /> : <main class="pad">No recording selected.</main>;
+}

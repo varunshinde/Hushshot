@@ -8,13 +8,28 @@ export type BackgroundRequest =
   | { target: 'background'; type: 'cancel' }
   | { target: 'background'; type: 'print-pdf'; id: string }
   | { target: 'background'; type: 'ocr'; id: string }
-  | { target: 'background'; type: 'measure'; tabId: number };
+  | { target: 'background'; type: 'measure'; tabId: number }
+  /** Screen recording (popup, shortcut). */
+  | { target: 'background'; type: 'rec-start'; tabId: number; test?: boolean }
+  | { target: 'background'; type: 'rec-control'; action: RecAction }
+  | { target: 'background'; type: 'rec-state' }
+  /** From the offscreen recorder. */
+  | { target: 'background'; type: 'rec-tick'; id: string; elapsedMs: number; paused: boolean }
+  | { target: 'background'; type: 'rec-ended'; id: string; reason: string; saved: boolean; error?: string };
+
+export type RecAction = 'pause' | 'resume' | 'stop' | 'discard';
 
 /** Messages handled by the offscreen document. */
 /** Offscreen documents only get chrome.runtime, so the service worker passes settings along. */
 export type OffscreenRequest =
   | { target: 'offscreen'; type: 'finalize'; id: string; settings: Settings }
-  | { target: 'offscreen'; type: 'ocr'; id: string; settings: Settings };
+  | { target: 'offscreen'; type: 'ocr'; id: string; settings: Settings }
+  | { target: 'offscreen'; type: 'rec-prepare'; id: string; streamId: string; title: string; url: string; settings: Settings; test?: boolean }
+  | { target: 'offscreen'; type: 'rec-go' }
+  | { target: 'offscreen'; type: 'rec-control'; action: RecAction };
+
+/** Omit that keeps a union's members apart. */
+export type UnionOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 /** Messages a content script may send. Nothing else is accepted from a tab. */
 export type ContentRequest = { target: 'background'; type: 'content-cancel' };

@@ -5,8 +5,16 @@ import { sendToBackground } from '../../lib/messages';
 import { loadSettings, QUALITY_LABELS, saveSettings, type Settings } from '../../lib/settings';
 import { getBlob, listCaptures } from '../../lib/storage/db';
 import type { CaptureMode, CaptureSummary } from '../../lib/types';
-import { fmtBytes, fmtDate, fmtPx } from '../shared/format';
-import { IconArea, IconElement, IconGear, IconLock, IconVisible } from '../shared/icons';
+import { listRecordings, type RecordingMeta } from '../../record/store';
+import { fmtBytes, fmtDate, fmtDuration, fmtPx } from '../shared/format';
+import { IconArea, IconDelete, IconElement, IconGear, IconLock, IconMic, IconPause, IconPlay, IconRecord, IconStop, IconVisible } from '../shared/icons';
+
+interface RecState {
+  id: string;
+  tabId: number;
+  phase: 'starting' | 'countdown' | 'recording' | 'paused';
+  elapsedMs: number;
+}
 
 interface Measure {
   width: number;
@@ -40,6 +48,27 @@ export function App() {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [recent, setRecent] = useState<(CaptureSummary & { thumb?: string })[]>([]);
+  const [rec, setRec] = useState<RecState | null>(null);
+  const [recordings, setRecordings] = useState<RecordingMeta[]>([]);
+  const [micPerm, setMicPerm] = useState<PermissionState>('prompt');
+  const [recBusy, setRecBusy] = useState(false);
+
+  // Recording state: read once, then follow the background's updates (every second while recording).
+  useEffect(() => {
+    sendToBackground<{ state: RecState | null }>({ target: 'background', type: 'rec-state' })
+      .then((r) => setRec(r.state))
+      .catch(() => {});
+    listRecordings(2).then(setRecordings).catch(() => {});
+    navigator.permissions
+      .query({ name: 'microphone' as PermissionName })
+      .then((p) => setMicPerm(p.state))
+      .catch(() => {});
+    const onChange = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area === 'session' && 'recording' in changes) setRec((changes.recording.newValue as RecState | undefined) ?? null);
+    };
+    chrome.storage.onChanged.addListener(onChange);
+    return () => chrome.storage.onChanged.removeListener(onChange);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -100,6 +129,44 @@ export function App() {
     }
   };
 
+  const grantMic = async () => {
+    await chrome.tabs.create({ url: chrome.runtime.getURL('/recording.html?grant=mic') });
+    window.close();
+  };
+
+  const startRecording = async () => {
+    if (disabled || !tab?.id) return;
+    if (settings.recordMic && micPerm !== 'granted') return grantMic();
+    setRecBusy(true);
+    setStartError(null);
+    try {
+      await sendToBackground({ target: 'background', type: 'rec-start', tabId: tab.id });
+      window.close();
+    } catch (e) {
+      setRecBusy(false);
+      if ((e as { code?: string }).code === 'mic-permission') return grantMic();
+      setStartError(`Couldn't start recording: ${(e as Error).message}`);
+    }
+  };
+
+  const recControl = async (action: 'pause' | 'resume' | 'stop' | 'discard') => {
+    if (action === 'discard' && !confirm('Discard this recording? It will be deleted.')) return;
+    setRecBusy(true);
+    try {
+      await sendToBackground({ target: 'background', type: 'rec-control', action });
+      if (action === 'stop' || action === 'discard') window.close();
+    } catch (e) {
+      setStartError((e as Error).message);
+    } finally {
+      setRecBusy(false);
+    }
+  };
+
+  const toggleMic = (on: boolean) => {
+    update({ recordMic: on });
+    if (on && micPerm !== 'granted') void grantMic();
+  };
+
   const dismissTips = () => {
     chrome.storage.local.set({ [TIPS_KEY]: true });
     setTipsSeen(true);
@@ -149,6 +216,30 @@ export function App() {
         </p>
       )}
 
+      {rec && (
+        <section class={`rec-live ${rec.phase}`} aria-label="Recording">
+          <span class="dot" aria-hidden="true" />
+          <b class="grow" role="timer">
+            {rec.phase === 'paused' ? 'Paused' : rec.phase === 'recording' ? 'Recording' : 'Starting'} {fmtDuration(rec.elapsedMs)}
+          </b>
+          {rec.phase === 'paused' ? (
+            <button disabled={recBusy} onClick={() => recControl('resume')} title="Resume">
+              <IconPlay /> Resume
+            </button>
+          ) : (
+            <button disabled={recBusy || rec.phase !== 'recording'} onClick={() => recControl('pause')} title="Pause">
+              <IconPause /> Pause
+            </button>
+          )}
+          <button class="stop" disabled={recBusy} onClick={() => recControl('stop')} title="Stop and save">
+            <IconStop /> Stop
+          </button>
+          <button class="icon-btn" disabled={recBusy} onClick={() => recControl('discard')} title="Discard" aria-label="Discard recording">
+            <IconDelete />
+          </button>
+        </section>
+      )}
+
       <button class="capture-main" disabled={disabled} onClick={() => capture('full')} aria-keyshortcuts={fullKey || undefined}>
         <span class="label">Capture full page</span>
         {fullKey && <kbd>{fullKey}</kbd>}
@@ -190,6 +281,20 @@ export function App() {
           </button>
         )}
       </div>
+      {!rec && (
+        <section class="record" aria-label="Record">
+          <button class="rec-btn" disabled={disabled || recBusy} onClick={startRecording} title={shortcuts['record-tab'] ? `Record this tab (${shortcuts['record-tab']})` : 'Record this tab'}>
+            <IconRecord /> Record this tab
+          </button>
+          <label class="switch" title="Record your voice too">
+            <input type="checkbox" checked={settings.recordMic} onChange={(e) => toggleMic(e.currentTarget.checked)} />
+            <IconMic size={14} /> Mic
+          </label>
+          <label class="switch" title="Record the tab's own sound">
+            <input type="checkbox" checked={settings.recordTabAudio} onChange={(e) => update({ recordTabAudio: e.currentTarget.checked })} /> Tab sound
+          </label>
+        </section>
+      )}
       {measure && measure.root !== 'page' && <p class="muted small">This page scrolls inside a panel ({measure.root}). It's captured automatically.</p>}
 
       {recent.length > 0 && (
@@ -201,6 +306,24 @@ export function App() {
                 <a href={chrome.runtime.getURL(`/preview.html?id=${c.id}`)} target="_blank" rel="noreferrer" title={`${c.title || 'Untitled'}\n${fmtDate(c.createdAt)} · ${fmtPx(c.width, c.height)}`}>
                   {c.thumb ? <img src={c.thumb} alt="" /> : <span class="ph" />}
                   <span class="t">{c.title || 'Untitled'}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {recordings.length > 0 && (
+        <section aria-label="Recent recordings">
+          <h2>Recordings</h2>
+          <ul class="recordings">
+            {recordings.map((r) => (
+              <li key={r.id}>
+                <a href={chrome.runtime.getURL(`/recording.html?id=${r.id}`)} target="_blank" rel="noreferrer">
+                  <IconPlay size={12} />
+                  <span class="t grow">{r.title || 'Recording'}</span>
+                  <span class="muted">{r.status === 'recording' ? 'recording…' : fmtDuration(r.durationMs)}</span>
+                  {r.status === 'recovered' && <span class="tag">recovered</span>}
                 </a>
               </li>
             ))}

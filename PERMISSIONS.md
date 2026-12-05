@@ -15,6 +15,7 @@ Hushshot asks for the smallest set of permissions that makes each feature work. 
 | `offscreen` | Creates a hidden extension page that stitches tiles and runs Tesseract OCR in a Web Worker. The service worker can't start Workers or do heavy canvas work reliably. | The offscreen document can only use `chrome.runtime` messaging. |
 | `downloads` | Saves exported files (PNG/PDF/ZIP/TXT/MD) to your Downloads folder, optionally in a subfolder. | Only for files you export. |
 | `clipboardWrite` | "Copy image" and "Copy text" in the preview page. | Write-only; Hushshot never reads your clipboard. |
+| `tabCapture` | **Recording a tab.** Gives the extension the tab's video and sound, without a screen-picker dialog, only after you click **Record this tab** or press the record shortcut. The recording is made in the extension's hidden page and saved to the extension's private storage on your computer. | Works only on the tab you chose, only while you record; Chrome shows its recording indicator on that tab. Never sent anywhere. |
 | `debugger` | **Sharp mode.** Uses the Chrome DevTools Protocol to re-render the page at 2x/3x/4x (`Emulation.setDeviceMetricsOverride`) and capture PNG tiles (`Page.captureScreenshot`). Also used for the "Print-style PDF" export (`Page.printToPDF`). Chrome shows a "started debugging this browser" bar while it's attached. | Attaches only to the tab being captured, only during a capture you start, and is always detached afterwards, including on error or cancel. Turn Sharp mode off in Settings and it's never used. |
 
 ## Why `debugger` isn't optional
@@ -26,6 +27,10 @@ It used to be listed as an optional permission, to be requested on first use. Ch
 * **`<all_urls>` / host permissions.** Not needed: `activeTab` covers the tab you capture. (The E2E *test* build adds `<all_urls>`, because Playwright can't press extension shortcuts or click the toolbar icon to grant `activeTab`. Its permissions are otherwise identical. That build is never meant to be loaded for normal use; see `wxt.config.ts`.)
 * **`tabs`.** Not needed; tab URL/title for the capture come with `activeTab`.
 * **`notifications`.** Errors from shortcut captures open the preview page with the message instead.
+
+### Microphone
+
+The microphone isn't a manifest permission. When you turn on **Mic** for recordings, Hushshot opens a small page that asks Chrome for access once; Chrome then remembers your choice for this extension. Your voice is recorded only while a recording runs and is saved with it, on your computer. You can turn it off again in Settings, or revoke it in Chrome's site settings for the extension.
 
 ## Other security measures
 

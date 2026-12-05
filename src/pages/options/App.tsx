@@ -211,6 +211,28 @@ export function App() {
               </Row>
             </Group>
 
+            <Group title="Recording">
+              <Row id="recordTabAudio" name="Record the tab's sound" help="You still hear the tab while it records.">
+                {toggle('recordTabAudio')}
+              </Row>
+              <Row id="recordMic" name="Record the microphone" help="Chrome asks once for permission. Your voice is recorded only while you record.">
+                {toggle('recordMic')}
+              </Row>
+              <Row id="recordCountdown" name="Count down 3-2-1 first" help="Shown on the toolbar icon, so it isn't in the recording.">
+                {toggle('recordCountdown')}
+              </Row>
+              <Row id="recordQuality" name="Largest size" help="Smaller tabs are recorded at their own size. Larger takes more space.">
+                {sel('recordQuality', [
+                  ['720p', '720p'],
+                  ['1080p', '1080p (Full HD)'],
+                  ['1440p', '1440p'],
+                ])}
+              </Row>
+              <Row id="recordMaxMinutes" name="Stop after (minutes)" help="Recordings stop and save automatically after this long.">
+                {number('recordMaxMinutes', 1, 240)}
+              </Row>
+            </Group>
+
             <Group title="Text">
               <Row id="ocrMode" name="Read text in images" help="On-device text recognition for pictures, charts and canvas. Nothing is uploaded.">
                 {sel('ocrMode', [

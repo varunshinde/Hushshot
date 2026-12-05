@@ -1,4 +1,4 @@
-import type { OffscreenRequest, Reply } from '../lib/messages';
+import type { OffscreenRequest, Reply, UnionOmit } from '../lib/messages';
 import { loadSettings, type Settings } from '../lib/settings';
 
 const OFFSCREEN_PATH = '/offscreen.html';
@@ -15,8 +15,8 @@ export async function ensureOffscreen(): Promise<void> {
   creating ??= chrome.offscreen
     .createDocument({
       url: OFFSCREEN_PATH,
-      reasons: [chrome.offscreen.Reason.WORKERS, chrome.offscreen.Reason.BLOBS],
-      justification: 'Stitch captured tiles and run on-device OCR in a Web Worker.',
+      reasons: [chrome.offscreen.Reason.WORKERS, chrome.offscreen.Reason.BLOBS, chrome.offscreen.Reason.USER_MEDIA],
+      justification: 'Stitch captured tiles, run on-device OCR in a Web Worker, and record the tab the user chose.',
     })
     .finally(() => {
       creating = null;
@@ -24,11 +24,11 @@ export async function ensureOffscreen(): Promise<void> {
   await creating;
 }
 
-export async function sendToOffscreen<T>(msg: Omit<OffscreenRequest, 'target'>): Promise<T> {
+export async function sendToOffscreen<T>(msg: UnionOmit<OffscreenRequest, 'target'>): Promise<T> {
   await ensureOffscreen();
   const reply = (await chrome.runtime.sendMessage({ ...msg, target: 'offscreen' })) as Reply<T> | undefined;
   if (!reply) throw new Error('Offscreen document did not reply');
-  if (!reply.ok) throw new Error(reply.error);
+  if (!reply.ok) throw Object.assign(new Error(reply.error), { code: reply.code });
   return reply.value;
 }
 

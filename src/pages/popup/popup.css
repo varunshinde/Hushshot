@@ -41,3 +41,24 @@ h2 { font-size: 12px; margin: 0 0 6px; color: var(--fg-2); font-weight: 600; }
 .recent .t { font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 footer { font-size: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
 .pad { padding: 12px; }
+
+/* Recording */
+.record { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rec-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #c5221f; }
+.rec-btn .icon, .rec-btn svg { color: #d93025; }
+.record .switch { flex-direction: row; align-items: center; gap: 5px; font-size: 12px; color: var(--fg-2); cursor: pointer; }
+.record .switch input { margin: 0; }
+.rec-live { display: flex; align-items: center; gap: 6px; border: 1px solid rgba(217, 48, 37, .35); background: rgba(217, 48, 37, .08); border-radius: 10px; padding: 8px 10px; }
+.rec-live button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; font-size: 12px; }
+.rec-live .stop { color: #c5221f; font-weight: 600; }
+.rec-live b { font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+.rec-live .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #d93025; animation: rec-blink 1.2s infinite; }
+.rec-live.paused .dot { background: var(--fg-3); animation: none; }
+@keyframes rec-blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .rec-live .dot { animation: none; } }
+.recordings { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.recordings a { display: flex; align-items: center; gap: 6px; text-decoration: none; color: inherit; font-size: 12px; padding: 4px 6px; border-radius: 6px; }
+.recordings a:hover { background: var(--bg-2); }
+.recordings .t { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.recordings .muted, .recordings svg, .recordings .tag { flex: none; }
+.recordings .tag { font-size: 10px; color: var(--warn-fg); background: var(--warn-bg); border-radius: 4px; padding: 1px 4px; }

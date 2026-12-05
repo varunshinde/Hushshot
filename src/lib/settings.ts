@@ -3,6 +3,7 @@ export type EngineSetting = 'auto' | 'cdp' | 'scroll';
 export type StickyMode = 'once' | 'hide' | 'asis';
 export type PaperSize = 'a4' | 'letter' | 'legal' | 'continuous';
 export type DownloadFormat = 'png' | 'pdf' | 'jpeg' | 'webp';
+export type RecordQuality = '720p' | '1080p' | '1440p';
 
 export interface Settings {
   /** Toolbar icon: open the capture menu, or capture the full page straight away. */
@@ -43,6 +44,16 @@ export interface Settings {
   filenameTemplate: string;
   downloadFolder: string;
   openPreview: boolean;
+  /** Screen recording: include the microphone (needs a one-time permission). */
+  recordMic: boolean;
+  /** Screen recording: include the tab's own sound. */
+  recordTabAudio: boolean;
+  /** Screen recording: count down 3-2-1 on the toolbar icon before starting. */
+  recordCountdown: boolean;
+  /** Screen recording: the largest size recorded; smaller tabs are recorded as they are. */
+  recordQuality: RecordQuality;
+  /** Screen recording: stop automatically after this many minutes. */
+  recordMaxMinutes: number;
 }
 
 export const DEFAULT_COOKIE_SELECTORS = [
@@ -106,6 +117,11 @@ export const DEFAULT_SETTINGS: Settings = {
   filenameTemplate: '{title}_{date}_{time}_{part}',
   downloadFolder: 'Hushshot',
   openPreview: true,
+  recordMic: false,
+  recordTabAudio: true,
+  recordCountdown: true,
+  recordQuality: '1080p',
+  recordMaxMinutes: 60,
 };
 
 export const QUALITY_LABELS: Record<Quality, string> = {
@@ -126,6 +142,11 @@ export const GENERAL_KEYS = [
   'pdfPaper',
   'ocrMode',
   'downloadFolder',
+  'recordMic',
+  'recordTabAudio',
+  'recordCountdown',
+  'recordQuality',
+  'recordMaxMinutes',
 ] as const satisfies readonly (keyof Settings)[];
 
 export function advancedDefaults(): Partial<Settings> {
@@ -189,6 +210,11 @@ export function sanitizeSettings(input: unknown): Settings {
     filenameTemplate: str(i.filenameTemplate, d.filenameTemplate, 200) || d.filenameTemplate,
     downloadFolder: str(i.downloadFolder, d.downloadFolder, 100).replace(/[\\:*?"<>|]/g, '').replace(/^\/+|\/+$/g, ''),
     openPreview: bool(i.openPreview, d.openPreview),
+    recordMic: bool(i.recordMic, d.recordMic),
+    recordTabAudio: bool(i.recordTabAudio, d.recordTabAudio),
+    recordCountdown: bool(i.recordCountdown, d.recordCountdown),
+    recordQuality: pick(i.recordQuality, ['720p', '1080p', '1440p'] as const, d.recordQuality),
+    recordMaxMinutes: num(i.recordMaxMinutes, 1, 240, d.recordMaxMinutes),
   };
 }
 

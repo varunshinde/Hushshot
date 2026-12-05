@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: Screen recording (Phase 3, part 1)
+
+- **Record this tab** from the menu: the tab's video and sound, with no screen-picker dialog. Turn on **Mic** to add your voice. You still hear the tab while it records.
+- **Countdown** 3-2-1 and a running **timer on the toolbar icon**, so neither appears in the recording. **Pause**, **Resume**, **Stop** and **Discard** in the menu; a keyboard shortcut can start and stop recording (set it at `chrome://extensions/shortcuts`).
+- **Crash-safe:** the video is saved to the extension's private storage every second. If Chrome closes or crashes, the recording is kept up to that moment and marked as recovered.
+- **Recording page** with a player that shows the right length and seeks properly, **Download WebM** and **Delete**. Recordings stop automatically when the tab closes or after a time limit (60 minutes by default).
+- Settings → **Recording**: tab sound, microphone, countdown, largest size (720p, 1080p, 1440p) and the time limit.
+- New permission: `tabCapture`, used only for the tab you choose to record. Nothing is uploaded.
+
 ## 0.3.0 (2026-11-15): Annotate and redact
 
 ### Annotation editor

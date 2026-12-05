@@ -1,4 +1,5 @@
 import { chromium, expect, test as base, type BrowserContext, type Page, type Worker } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -10,6 +11,14 @@ export const BASE = `http://127.0.0.1:${FIXTURE_PORT}`;
 const CHROME_OWN_HOSTS = /^(https?:\/\/)?([a-z0-9-]+\.)*(google\.com|gstatic\.com|googleapis\.com|gvt1\.com|googleusercontent\.com)(:\d+)?(\/|$)/;
 // E2E_EXT_PATH lets a test load another build (e.g. the production one).
 const EXT_PATH = process.env.E2E_EXT_PATH ? resolve(process.env.E2E_EXT_PATH) : resolve(import.meta.dirname, '../../dist/chrome-mv3-e2e');
+
+/** Chrome derives an unpacked extension's id from its folder path. */
+export const unpackedExtensionId = (path: string) =>
+  createHash('sha256')
+    .update(path)
+    .digest('hex')
+    .slice(0, 32)
+    .replace(/[0-9a-f]/g, (c) => String.fromCharCode(97 + parseInt(c, 16)));
 
 // Report service-worker network activity too (needed for the privacy checks).
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
@@ -70,6 +79,10 @@ export const test = base.extend<{ ext: Ext }>({
         '--disable-domain-reliability',
         '--window-position=-3000,-3000',
         '--window-size=1300,1000',
+        // Recording tests: a fake microphone that needs no prompt, and tab capture without a click.
+        '--use-fake-device-for-media-stream',
+        '--use-fake-ui-for-media-stream',
+        `--allowlisted-extension-id=${unpackedExtensionId(EXT_PATH)}`,
       ],
     });
     const cdp = await context.browser()!.newBrowserCDPSession();

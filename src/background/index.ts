@@ -5,6 +5,8 @@ import type { CaptureMode } from '../lib/types';
 import { cancelActive, runCapture, type CaptureOutcome, type CaptureRequest } from './capture';
 import { printTabToPdf } from './engines/cdp';
 import { ensureOffscreen, ocrInOffscreen } from './offscreen';
+import { controlRecording, getRecState, onEnded, onTick, recoverInterrupted, startRecording, toggleRecording } from './record';
+import { listRecordings } from '../record/store';
 
 const COMMANDS: Record<string, CaptureMode> = {
   'capture-visible': 'visible',
@@ -61,6 +63,18 @@ async function handle(msg: BackgroundRequest | ContentRequest, sender: chrome.ru
       return printPdf(msg.id);
     case 'ocr':
       return ocrInOffscreen(msg.id);
+    case 'rec-start':
+      return startRecording(msg.tabId, { test: msg.test });
+    case 'rec-control':
+      return controlRecording(msg.action);
+    case 'rec-state': {
+      const recovered = await recoverInterrupted();
+      return { state: await getRecState(), recovered };
+    }
+    case 'rec-tick':
+      return onTick(msg.id, msg.elapsedMs, msg.paused);
+    case 'rec-ended':
+      return onEnded(msg.id, msg.reason, msg.saved, msg.error);
     default:
       throw new Error('Unknown request');
   }
@@ -81,6 +95,10 @@ export function main() {
   chrome.action.onClicked.addListener((tab) => startPopupCapture({ mode: 'full', tabId: tab.id }));
 
   chrome.commands.onCommand.addListener(async (command, tab) => {
+    if (command === 'record-tab') {
+      await toggleRecording(tab?.id).catch((e) => reportOutcome({ ok: false, error: String((e as Error)?.message ?? e), code: 'error' }));
+      return;
+    }
     const mode = COMMANDS[command];
     if (!mode) return;
     const outcome = await runCapture({ mode, tabId: tab?.id });
@@ -100,6 +118,9 @@ export function main() {
     return true;
   });
 
+  // A recording cut off by a crash or a closed browser keeps what was saved.
+  void recoverInterrupted().catch(() => {});
+
   // Never open a welcome page or anything else on install.
   chrome.runtime.onInstalled.addListener(() => {});
 
@@ -113,6 +134,12 @@ export function main() {
         saveSettings,
         ensureOffscreen,
         printPdf,
+        recStart: (tabId: number) => startRecording(tabId, { test: true }),
+        recStartTab: (tabId: number) => startRecording(tabId),
+        recControl: (action: 'pause' | 'resume' | 'stop' | 'discard') => controlRecording(action, false),
+        recState: getRecState,
+        recRecover: recoverInterrupted,
+        recList: () => listRecordings(20),
       },
     });
   }

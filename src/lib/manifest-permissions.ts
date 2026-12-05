@@ -5,7 +5,7 @@
  * permission. Listed there, it is silently dropped at install and
  * chrome.permissions.request() rejects it.
  */
-export const PERMISSIONS = ['activeTab', 'scripting', 'storage', 'unlimitedStorage', 'offscreen', 'downloads', 'clipboardWrite', 'debugger'];
+export const PERMISSIONS = ['activeTab', 'scripting', 'storage', 'unlimitedStorage', 'offscreen', 'downloads', 'clipboardWrite', 'debugger', 'tabCapture'];
 
 export const OPTIONAL_PERMISSIONS: string[] = [];
 
