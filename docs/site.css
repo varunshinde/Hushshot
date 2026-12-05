@@ -5,9 +5,12 @@
   --ink: #141b26;
   --muted: #586273;
   --line: #dfe3ea;
-  --accent: #2457d6;
-  --accent-ink: #ffffff;
-  --accent-soft: #e8eefc;
+  /* Brand: the amber of the icon. Text accents use a deeper amber-brown so they stay readable on white. */
+  --accent: #a14a06;
+  --accent-ink: #2a1a05;
+  --accent-soft: #fff1dc;
+  --brand: linear-gradient(135deg, #ffc24a, #f0781e);
+  --brand-solid: #f59a2e;
   --good: #1d7a4c;
   --good-soft: #e3f3ea;
   --shadow: 0 1px 2px rgba(20, 30, 45, .06), 0 12px 32px rgba(20, 30, 45, .10);
@@ -18,7 +21,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0e131a; --surface: #151c25; --ink: #e7ecf3; --muted: #9ca7b5; --line: #263241;
-    --accent: #7ea4ff; --accent-ink: #0b1220; --accent-soft: #1a2640; --good: #63c995; --good-soft: #14281d;
+    --accent: #ffb347; --accent-ink: #1b1205; --accent-soft: #2b1d0c; --good: #63c995; --good-soft: #14281d;
+    --brand: linear-gradient(135deg, #ffc24a, #f0781e); --brand-solid: #ffb347;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .4);
     color-scheme: dark;
   }
@@ -55,7 +59,7 @@ kbd { background: var(--surface); border: 1px solid var(--line); border-bottom-w
 /* Buttons */
 .btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; font-size: 1rem; text-decoration: none; border-radius: 10px; padding: 12px 20px; border: 1px solid var(--line); color: var(--ink); background: var(--surface); }
 .btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary { background: var(--brand); color: var(--accent-ink); border-color: var(--brand-solid); }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn svg { width: 18px; height: 18px; }
 

@@ -18,7 +18,7 @@ const BASE = `
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #141b26;
-    background: linear-gradient(160deg, #eef3ff 0%, #f7f8fb 55%, #e9f0ff 100%); }
+    background: linear-gradient(160deg, #fff4e3 0%, #faf8f5 55%, #ffefd9 100%); }
   .shot { border-radius: 12px; box-shadow: 0 2px 6px rgba(20, 30, 45, .10), 0 24px 60px rgba(20, 30, 45, .22); display: block; }
   .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; }
 `;
@@ -68,18 +68,18 @@ test('write Chrome Web Store images', async ({ ext }) => {
   );
 
   const tile = (w: number, h: number, icon: number, name: number, tag: number, extra = '') => `<!doctype html><html><head><style>${BASE}
-    body { background: linear-gradient(135deg, #2457d6 0%, #1a3fa3 100%); color: #fff; display: flex; align-items: center; justify-content: center; }
+    body { background: radial-gradient(120% 140% at 20% 10%, #3a2610 0%, #1a1006 70%); color: #fff; display: flex; align-items: center; justify-content: center; }
     .brand { font-size: ${name}px; letter-spacing: -.02em; gap: ${Math.round(icon / 3)}px; }
-    .brand img { border-radius: ${Math.round(icon / 5)}px; background: #fff; padding: ${Math.round(icon / 10)}px; }
-    p { font-size: ${tag}px; opacity: .92; margin-top: ${Math.round(tag * 0.6)}px; }
+    .brand img { filter: drop-shadow(0 ${Math.round(icon / 10)}px ${Math.round(icon / 4)}px rgba(0, 0, 0, .45)); }
+    p { font-size: ${tag}px; color: #ffc24a; margin-top: ${Math.round(tag * 0.6)}px; }
   </style></head><body><div>
     <div class="brand"><img src="${img('icon-128.png')}" width="${icon}" height="${icon}">Hushshot</div>
-    <p>Private full-page screenshots</p>${extra}
+    <p>Private screenshots &amp; tab recording</p>${extra}
   </div></body></html>`;
   await render('promo-small-440x280.png', tile(440, 280, 64, 44, 20), 440, 280);
   await render(
     'promo-marquee-1400x560.png',
-    tile(1400, 560, 120, 96, 38, '<p style="font-size: 26px; opacity: .8">Sharp 2×–4× captures · searchable PDFs · on-device OCR · nothing leaves your computer</p>'),
+    tile(1400, 560, 120, 96, 38, '<p style="font-size: 26px; color: #fff; opacity: .82">Sharp 2×–4× captures · tab recording · searchable PDFs · nothing leaves your computer</p>'),
     1400,
     560,
   );

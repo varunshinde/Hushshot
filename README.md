@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/icon-128.png" alt="Hushshot icon: an H made of two amber viewfinder brackets" width="96"></p>
+
 # Hushshot
 
 *Formerly LocalFullPageCapture.*

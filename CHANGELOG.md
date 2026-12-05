@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **New icon:** an amber "H" made of two viewfinder brackets, the name and "capture" in one mark. It stands out from the many blue screenshot tools in the toolbar, with hand-tuned 16 px and 32 px versions so it stays crisp. The website uses the same amber.
+
 ## 0.4.0 (2026-12-05): Record a tab
 
 - **Record this tab** from the menu: the tab's video and sound, with no screen-picker dialog. Turn on **Mic** to add your voice. You still hear the tab while it records.
