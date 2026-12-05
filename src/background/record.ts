@@ -2,7 +2,7 @@ import { restrictionReason } from '../lib/capture/restricted';
 import type { RecAction } from '../lib/messages';
 import { loadSettings } from '../lib/settings';
 import { newId } from '../lib/storage/db';
-import { recordCaps } from '../record/edition';
+import { recordCaps, toggleDraw } from '../record/edition';
 import { deleteRecording, listRecordings, updateRecording } from '../record/store';
 import { sendToOffscreen } from './offscreen';
 
@@ -192,6 +192,8 @@ export async function onRecorderClosed(tabId: number) {
 /** The floating controls in the recorded tab. Fails quietly where the page can't be scripted. */
 async function showBar(tabId: number) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ['/recbar.js'] }).catch(() => {});
+  // Pro: a Draw button on the bar.
+  if ((await recordCaps()).draw) void toBar(tabId, { type: 'caps', draw: true });
 }
 const toBar = (tabId: number, msg: Record<string, unknown>) => chrome.tabs.sendMessage(tabId, { target: 'recbar', ...msg }).catch(() => {});
 
@@ -247,6 +249,16 @@ export async function fromBar(tabId: number | undefined, action: RecAction) {
   const state = await getRecState();
   if (!state || tabId === undefined || state.tabId !== tabId) throw new Error('Not the recorded tab.');
   return controlRecording(action);
+}
+
+/** Draw on the bar (Pro): only in the tab being recorded, while it records. */
+export async function drawFromBar(tabId: number | undefined) {
+  const state = await getRecState();
+  if (!state || tabId === undefined || state.tabId !== tabId || state.host === 'window') throw new Error('Not the recorded tab.');
+  if (state.phase !== 'recording' && state.phase !== 'paused') return false;
+  const on = await toggleDraw(tabId);
+  void toBar(tabId, { type: 'draw', on });
+  return on;
 }
 
 /** Keyboard shortcut: start on the current tab, or stop the running recording. */

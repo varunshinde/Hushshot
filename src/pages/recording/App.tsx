@@ -3,18 +3,25 @@ import { buildFilename, withFolder } from '../../lib/export/filename';
 import { loadSettings, saveSettings } from '../../lib/settings';
 import { deleteRecording, getRecording, readVideo, type RecordingMeta } from '../../record/store';
 import { fmtBytes, fmtDate, fmtDuration } from '../shared/format';
-import { IconDelete, IconDownload, IconMic } from '../shared/icons';
+import { IconDelete, IconDownload, IconMic, IconRecord } from '../shared/icons';
+import { RecordingTools } from './edition';
 
 const params = new URLSearchParams(location.search);
 
-/** One-time microphone permission. The hidden recorder page can't ask, so this page does. */
-function GrantMic() {
+const DEVICE = {
+  mic: { title: 'Use your microphone in recordings', what: 'Your voice is recorded', button: 'Allow microphone', name: 'Microphone' },
+  camera: { title: 'Show your camera in recordings', what: 'Your camera is recorded', button: 'Allow camera', name: 'Camera' },
+};
+
+/** One-time microphone or camera permission. The hidden recorder page can't ask, so this page does. */
+function GrantDevice({ kind }: { kind: 'mic' | 'camera' }) {
   const [state, setState] = useState<'ask' | 'ok' | 'denied'>('ask');
+  const d = DEVICE[kind];
   const allow = async () => {
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const s = await navigator.mediaDevices.getUserMedia(kind === 'mic' ? { audio: true } : { video: true });
       s.getTracks().forEach((t) => t.stop());
-      await saveSettings({ recordMic: true });
+      await saveSettings(kind === 'mic' ? { recordMic: true } : { recordWebcam: true });
       setState('ok');
       setTimeout(() => chrome.tabs.getCurrent().then((t) => (t?.id ? chrome.tabs.remove(t.id) : undefined)), 2500);
     } catch {
@@ -24,21 +31,21 @@ function GrantMic() {
   return (
     <main class="grant">
       <img src="/icons/icon-128.png" width="64" height="64" alt="" />
-      <h1>Use your microphone in recordings</h1>
-      <p class="muted">Chrome asks once. Your voice is recorded only while you record, and stays on this computer like everything else in Hushshot.</p>
+      <h1>{d.title}</h1>
+      <p class="muted">Chrome asks once. {d.what} only while you record, and stays on this computer like everything else in Hushshot.</p>
       {state === 'ask' && (
         <button class="primary big" onClick={allow}>
-          <IconMic /> Allow microphone
+          {kind === 'mic' ? <IconMic /> : <IconRecord />} {d.button}
         </button>
       )}
       {state === 'ok' && (
         <p class="notice ok" role="status">
-          Microphone allowed. Click Record in the Hushshot menu again. This tab closes by itself.
+          {d.name} allowed. Click Record in the Hushshot menu again. This tab closes by itself.
         </p>
       )}
       {state === 'denied' && (
         <p class="notice err" role="alert">
-          Chrome blocked the microphone. Click the icon at the right of the address bar to allow it, then try again.
+          Chrome blocked the {kind === 'mic' ? 'microphone' : 'camera'}. Click the icon at the right of the address bar to allow it, then try again.
         </p>
       )}
     </main>
@@ -111,6 +118,7 @@ function Player({ id }: { id: string }) {
         <button class="primary" disabled={!url} onClick={download}>
           <IconDownload /> Download {isMp4 ? 'MP4' : 'WebM'}
         </button>
+        <RecordingTools meta={meta} blob={blob} flash={(text, err) => setMsg({ text, err })} />
         <button class="danger" onClick={remove} title="Delete this recording">
           <IconDelete /> Delete
         </button>
@@ -131,7 +139,8 @@ function Player({ id }: { id: string }) {
 const SOURCE_LABEL: Record<NonNullable<RecordingMeta['source']>, string> = { tab: 'Tab', browser: 'Tab', window: 'Window', screen: 'Screen' };
 
 export function App() {
-  if (params.get('grant') === 'mic') return <GrantMic />;
+  const grant = params.get('grant');
+  if (grant === 'mic' || grant === 'camera') return <GrantDevice kind={grant} />;
   const id = params.get('id');
   return id ? <Player id={id} /> : <main class="pad">No recording selected.</main>;
 }

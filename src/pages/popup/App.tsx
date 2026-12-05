@@ -145,6 +145,10 @@ export function App() {
     } catch (e) {
       setRecBusy(false);
       if ((e as { code?: string }).code === 'mic-permission') return grantMic();
+      if ((e as { code?: string }).code === 'camera-permission') {
+        await chrome.tabs.create({ url: chrome.runtime.getURL('/recording.html?grant=camera') });
+        return window.close();
+      }
       setStartError(`Couldn't start recording: ${(e as Error).message}`);
     }
   };

@@ -1,5 +1,6 @@
 import { RECORD_QUALITIES, type RecordQuality, type Settings } from '../lib/settings';
-import { FREE_RECORD_CAPS, transformVideo, type RecordCaps } from './edition';
+import { FREE_RECORD_CAPS, type RecordCaps } from './caps';
+import { transformVideo } from './edition';
 import { deleteRecording, putRecording, updateRecording, writeChunk, type RecordingMeta, type RecordingSource } from './store';
 
 /**

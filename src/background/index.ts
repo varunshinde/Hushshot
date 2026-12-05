@@ -5,7 +5,7 @@ import type { CaptureMode } from '../lib/types';
 import { cancelActive, runCapture, type CaptureOutcome, type CaptureRequest } from './capture';
 import { printTabToPdf } from './engines/cdp';
 import { ensureOffscreen, ocrInOffscreen } from './offscreen';
-import { controlRecording, fromBar, getRecState, onEnded, onTabUpdated, onTick, onRecorderClosed, recoverInterrupted, startRecording, startScreenRecording, toggleRecording, windowFailed, windowReady, windowStarting } from './record';
+import { controlRecording, drawFromBar, fromBar, getRecState, onEnded, onTabUpdated, onTick, onRecorderClosed, recoverInterrupted, startRecording, startScreenRecording, toggleRecording, windowFailed, windowReady, windowStarting } from './record';
 import { listRecordings } from '../record/store';
 
 const COMMANDS: Record<string, CaptureMode> = {
@@ -81,6 +81,8 @@ async function handle(msg: BackgroundRequest | ContentRequest, sender: chrome.ru
       return windowFailed(msg.id);
     case 'content-rec':
       return fromBar(sender.tab?.id, msg.action);
+    case 'content-draw':
+      return drawFromBar(sender.tab?.id);
     case 'rec-tick':
       return onTick(msg.id, msg.elapsedMs, msg.paused);
     case 'rec-ended':

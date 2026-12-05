@@ -61,6 +61,12 @@ export interface Settings {
   recordFormat: 'webm' | 'mp4';
   /** Screen recording: show the webcam in a bubble (Pro). */
   recordWebcam: boolean;
+  /** Webcam bubble corner: bottom-right, bottom-left, top-right, top-left. */
+  recordCamPos: 'br' | 'bl' | 'tr' | 'tl';
+  /** Webcam bubble size. */
+  recordCamSize: 's' | 'm' | 'l';
+  /** Ask the camera to blur the background, where Chrome and the system support it. */
+  recordCamBlur: boolean;
 }
 
 export const DEFAULT_COOKIE_SELECTORS = [
@@ -132,6 +138,9 @@ export const DEFAULT_SETTINGS: Settings = {
   recordFps: 30,
   recordFormat: 'webm',
   recordWebcam: false,
+  recordCamPos: 'br',
+  recordCamSize: 'm',
+  recordCamBlur: true,
 };
 
 export const QUALITY_LABELS: Record<Quality, string> = {
@@ -160,6 +169,9 @@ export const GENERAL_KEYS = [
   'recordFps',
   'recordFormat',
   'recordWebcam',
+  'recordCamPos',
+  'recordCamSize',
+  'recordCamBlur',
 ] as const satisfies readonly (keyof Settings)[];
 
 export function advancedDefaults(): Partial<Settings> {
@@ -231,6 +243,9 @@ export function sanitizeSettings(input: unknown): Settings {
     recordFps: pick(i.recordFps, [30, 60] as const, d.recordFps),
     recordFormat: pick(i.recordFormat, ['webm', 'mp4'] as const, d.recordFormat),
     recordWebcam: bool(i.recordWebcam, d.recordWebcam),
+    recordCamPos: pick(i.recordCamPos, ['br', 'bl', 'tr', 'tl'] as const, d.recordCamPos),
+    recordCamSize: pick(i.recordCamSize, ['s', 'm', 'l'] as const, d.recordCamSize),
+    recordCamBlur: bool(i.recordCamBlur, d.recordCamBlur),
   };
 }
 

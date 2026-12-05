@@ -31,6 +31,8 @@ const CSS = `
   button.confirm { background: #5f2120; color: #ffb4ab; }
   svg { width: 15px; height: 15px; display: block; }
   .pip-only { display: none; }
+  .hidden { display: none; }
+  button.on { background: #ffc24a; color: #2a1a05; }
   .in-pip .pip-hide { display: none; }
   .in-pip .pip-only { display: inline-flex; }
 `;
@@ -41,6 +43,7 @@ const ICON = {
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>',
   stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  draw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>',
   popout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg>',
 };
 
@@ -91,8 +94,9 @@ export function installRecBar() {
   const pauseBtn = button('pause', 'Pause', ICON.pause);
   const stopBtn = button('stop', 'Stop and save', `${ICON.stop}<span>Stop</span>`);
   const discardBtn = button('discard', 'Discard', ICON.trash);
+  const drawBtn = button('draw hidden', 'Draw on the page (Esc stops)', ICON.draw);
   const popBtn = button('popout pip-hide', 'Pop out (keeps the controls out of the recording)', ICON.popout);
-  bar.append(grip, dot, time, pauseBtn, stopBtn, discardBtn, popBtn);
+  bar.append(grip, dot, time, pauseBtn, stopBtn, discardBtn, drawBtn, popBtn);
   shadow.appendChild(bar);
   document.documentElement.appendChild(host);
 
@@ -123,6 +127,10 @@ export function installRecBar() {
       discardBtn.classList.remove('confirm');
       discardBtn.innerHTML = ICON.trash;
     }, 3000);
+  }));
+
+  drawBtn.addEventListener('click', real(() => {
+    chrome.runtime.sendMessage({ target: 'background', type: 'content-draw' }).catch(() => {});
   }));
 
   // Drag by the grip; the position is remembered.
@@ -196,7 +204,7 @@ export function installRecBar() {
 
   function onMessage(msg: unknown, sender: chrome.runtime.MessageSender) {
     if (sender.id !== chrome.runtime.id) return;
-    const m = msg as { target?: string; type?: string; elapsedMs?: number; paused?: boolean };
+    const m = msg as { target?: string; type?: string; elapsedMs?: number; paused?: boolean; draw?: boolean; on?: boolean };
     if (m?.target !== 'recbar') return;
     if (m.type === 'tick') {
       time.textContent = fmt(m.elapsedMs ?? 0);
@@ -205,6 +213,10 @@ export function installRecBar() {
       pauseBtn.innerHTML = paused ? ICON.play : ICON.pause;
       pauseBtn.title = paused ? 'Resume' : 'Pause';
       pauseBtn.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+    } else if (m.type === 'caps') drawBtn.classList.toggle('hidden', !m.draw);
+    else if (m.type === 'draw') {
+      drawBtn.classList.toggle('on', !!m.on);
+      drawBtn.setAttribute('aria-pressed', String(!!m.on));
     } else if (m.type === 'end') remove();
   }
   chrome.runtime.onMessage.addListener(onMessage);

@@ -1,4 +1,4 @@
-import type { RecordCaps } from '../record/edition';
+import type { RecordCaps } from '../record/caps';
 import type { Settings } from './settings';
 import type { CaptureMode } from './types';
 
@@ -38,7 +38,10 @@ export type OffscreenRequest =
 export type UnionOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 /** Messages a content script may send. Nothing else is accepted from a tab. */
-export type ContentRequest = { target: 'background'; type: 'content-cancel' } | { target: 'background'; type: 'content-rec'; action: RecAction };
+export type ContentRequest =
+  | { target: 'background'; type: 'content-cancel' }
+  | { target: 'background'; type: 'content-rec'; action: RecAction }
+  | { target: 'background'; type: 'content-draw' };
 
 export type Reply<T = unknown> = { ok: true; value: T } | { ok: false; error: string; code?: string };
 
@@ -50,7 +53,7 @@ export type ExtensionEvent =
 
 export const EVENTS_CHANNEL = 'localcapture-events';
 
-const CONTENT_ALLOWED = new Set(['content-cancel', 'content-rec']);
+const CONTENT_ALLOWED = new Set(['content-cancel', 'content-rec', 'content-draw']);
 
 /**
  * Accept a runtime message only if it comes from this extension: one of its
