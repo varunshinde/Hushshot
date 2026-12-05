@@ -26,6 +26,17 @@
   <div class="wrap">
     <h1>Changelog</h1>
     <p class="muted">Downloads for each version are on the <a href="https://github.com/varunshinde/Hushshot/releases">Releases page</a>.</p>
+<h2>0.4.0 (2026-12-05): Record a tab</h2>
+<ul>
+<li><b>Record this tab</b> from the menu: the tab's video and sound, with no screen-picker dialog. Turn on <b>Mic</b> to add your voice. You still hear the tab while it records.</li>
+<li><b>Countdown</b> 3-2-1 and a running <b>timer on the toolbar icon</b>, so neither appears in the recording. <b>Pause</b>, <b>Resume</b>, <b>Stop</b> and <b>Discard</b> in the menu; a keyboard shortcut can start and stop recording (set it at <code>chrome://extensions/shortcuts</code>).</li>
+<li><b>Floating controls</b> on the recorded page: timer, Pause/Resume, Stop, Discard (asks for a second click) and <b>Pop out</b>, which moves them into a small always-on-top window so they're not in the video. Drag the bar anywhere; it remembers where. Only real clicks count, so a page can't stop or discard your recording.</li>
+<li><b>Sharp video:</b> the tab is recorded at its real pixel size (on a Retina screen, twice its on-screen size), up to the chosen limit, with the encoder set to keep text crisp and the bitrate scaled to the size.</li>
+<li><b>Crash-safe:</b> the video is saved to the extension's private storage every second. If Chrome closes or crashes, the recording is kept up to that moment and marked as recovered.</li>
+<li><b>Recording page</b> with a player that shows the right length and seeks properly, <b>Download WebM</b> and <b>Delete</b>. Recordings stop automatically when the tab closes or after a time limit (60 minutes by default).</li>
+<li>Settings → <b>Recording</b>: tab sound, microphone, countdown, largest size (720p, 1080p, 1440p; 1440p by default) and the time limit.</li>
+<li>New permission: <code>tabCapture</code>, used only for the tab you choose to record. Nothing is uploaded.</li>
+</ul>
 <h2>0.3.0 (2026-11-15): Annotate and redact</h2>
 <h3>Annotation editor</h3>
 <ul>

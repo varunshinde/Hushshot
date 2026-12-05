@@ -149,4 +149,21 @@ test('write README screenshots', async ({ ext }) => {
   await options.goto(`chrome-extension://${ext.extId}/options.html`);
   await options.waitForTimeout(1000);
   save('settings.png', await options.screenshot());
+
+  // Recording: the floating bar on the page while a tab records (test source; the bar is the real one).
+  const hooks = await ext.hooks();
+  await hooks.evaluate(() => chrome.storage.local.set({ recBarPos: { x: 349, y: 520 } }));
+  await ext.sw.evaluate(() => (globalThis as any).__lcTest.saveSettings({ recordCountdown: false }));
+  await demo.page.setViewportSize({ width: 960, height: 600 });
+  await demo.page.bringToFront();
+  // A clean page: dismiss the demo's cookie banner and chat bubble.
+  await demo.page.evaluate(() => {
+    scrollTo(0, 0);
+    document.querySelectorAll<HTMLElement>('.cookie-banner, #cookie-banner, [class*="cookie" i], #launcher, [class*="chat" i]').forEach((e) => (e.style.display = 'none'));
+  });
+  await ext.sw.evaluate((t) => (globalThis as any).__lcTest.recStart(t), demo.tabId);
+  await demo.page.locator('hushshot-recbar').waitFor();
+  await demo.page.waitForTimeout(4300);
+  save('record.png', await demo.page.screenshot());
+  await ext.sw.evaluate(() => (globalThis as any).__lcTest.recControl('stop'));
 });

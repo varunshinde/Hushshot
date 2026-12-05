@@ -7,7 +7,7 @@ What to enter in the [Chrome Web Store developer dashboard](https://chrome.googl
 Upload the same zip that's attached to the GitHub release, so both are byte-for-byte identical. The store takes the name, the short description (summary) and the icon from the manifest:
 
 - **Name:** Hushshot
-- **Summary:** Private, offline full-page screenshots with annotation, redaction, searchable PDFs and on-device OCR. Nothing is uploaded.
+- **Summary:** Private, offline full-page screenshots and tab recording, with annotation, redaction, searchable PDFs and OCR. Nothing is uploaded.
 
 ## Store listing tab
 
@@ -16,7 +16,7 @@ Upload the same zip that's attached to the GitHub release, so both are byte-for-
 ```
 Capture entire web pages in pixel-sharp quality, mark them up, hide private details, and keep every screenshot on your own computer.
 
-New in 0.3.0: a built-in annotation editor with arrows, boxes, text and steps, plus redaction that really removes private details from every download. Free.
+New in 0.4.0: record a tab with its sound and your voice, as sharp as your screen, with floating controls you can pop out of the video. Also built in: an annotation editor and redaction that really removes private details. Free.
 
 Hushshot makes no network requests at all. There's no account, no analytics and no upload. Everything it needs, including the text-recognition model, is inside the extension.
 
@@ -26,6 +26,12 @@ CAPTURE
 • Long pages, pages with their own scroll area, sticky headers and lazy-loaded images are handled for you
 • Cookie banners and chat bubbles are left out by default
 • Keyboard shortcuts for every capture mode
+
+RECORD A TAB
+• Record the current tab's video and sound in one click, with no screen picker; add your microphone if you like
+• As sharp as your screen (2× on Retina), up to 1440p
+• A small bar with the timer, Pause, Stop and Discard; pop it out into a floating window to keep it out of the video
+• Saved every second, so a crash or a closed browser keeps the recording; download it as WebM
 
 MARK UP AND HIDE PRIVATE DETAILS
 • Arrows, boxes, text, numbered steps, callouts, stamps, a pen and a highlighter, with undo for every change
@@ -71,7 +77,7 @@ Source code and what each permission is for: https://github.com/varunshinde/Hush
 **Single purpose:**
 
 ```
-Hushshot captures screenshots of the web page you're viewing (the full page, the visible area, a region or one element) and lets you crop them and save them as images or PDFs. Everything happens on your computer.
+Hushshot captures the web page you're viewing, as screenshots (the full page, the visible area, a region or one element) or as a recording of the tab, and lets you mark them up, crop them and save them as images, PDFs or video. Everything happens on your computer.
 ```
 
 **Permission justifications:**
@@ -85,6 +91,7 @@ Hushshot captures screenshots of the web page you're viewing (the full page, the
 | offscreen | Creates a hidden extension page that stitches image tiles and runs text recognition (OCR) in a Web Worker, which the service worker can't do. |
 | downloads | Saves the files the user exports (PNG, PDF, ZIP or text) to their Downloads folder. |
 | clipboardWrite | Powers the "Copy image" and "Copy text" buttons on the result page. The extension never reads the clipboard. |
+| tabCapture | Records the tab the user chooses, only after they click Record this tab (or press the record shortcut), only while they record. Video and sound are saved in the extension's private storage on the user's computer and never sent anywhere. |
 | debugger | Sharp mode: uses the Chrome DevTools Protocol on the tab being captured to render the page at 2×–4× (Emulation.setDeviceMetricsOverride) and capture it (Page.captureScreenshot), and for the optional print-style PDF (Page.printToPDF). It attaches only to the tab the user is capturing, only while a capture they started is running, and always detaches afterwards. Users can turn Sharp mode off in Settings. |
 
 **Host permissions:** none requested.

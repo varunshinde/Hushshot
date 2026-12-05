@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: Screen recording (Phase 3, part 1)
+## 0.4.0 (2026-12-05): Record a tab
 
 - **Record this tab** from the menu: the tab's video and sound, with no screen-picker dialog. Turn on **Mic** to add your voice. You still hear the tab while it records.
 - **Countdown** 3-2-1 and a running **timer on the toolbar icon**, so neither appears in the recording. **Pause**, **Resume**, **Stop** and **Discard** in the menu; a keyboard shortcut can start and stop recording (set it at `chrome://extensions/shortcuts`).
