@@ -9,8 +9,8 @@ html, body, #app { height: 100%; }
 .meta { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 2px 0; font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
 .meta > * + *::before { content: '·'; margin: 0 6px; color: var(--fg-3); }
 .meta .url { color: var(--fg-3); text-decoration: none; max-width: 36ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.meta .url:hover { color: var(--accent); text-decoration: underline; }
-.meta .ocr { color: var(--accent); }
+.meta .url:hover { color: var(--accent-text); text-decoration: underline; }
+.meta .ocr { color: var(--accent-text); }
 .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .actions button, .toolbar button, .panel button { display: inline-flex; align-items: center; gap: 6px; }
 button.icon-only { padding: 6px 8px; }
@@ -25,7 +25,7 @@ button.icon-only { padding: 6px 8px; }
 .popover > button, .popover > a { display: grid; gap: 1px; justify-items: start; text-align: left; border: 0; background: none; border-radius: 6px; padding: 7px 10px; color: var(--fg); text-decoration: none; font-size: 13px; }
 .popover > button:hover:not(:disabled), .popover > a:hover { background: var(--bg-2); }
 .popover > button span, .popover > a span { color: var(--fg-3); font-size: 12px; }
-.popover > button.on b::after { content: '  ✓'; color: var(--accent); }
+.popover > button.on b::after { content: '  ✓'; color: var(--accent-text); }
 .popover hr { border: 0; border-top: 1px solid var(--border); margin: 4px 2px; }
 .popover .danger b { color: var(--err-fg); }
 
@@ -41,7 +41,7 @@ button.icon-only { padding: 6px 8px; }
 .seg.wide { display: flex; }
 .seg.wide button { flex: 1; justify-content: center; padding-inline: 4px; white-space: nowrap; font-size: 12px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-soft); color: var(--fg); border-radius: 999px; padding: 2px 4px 2px 12px; font-size: 12px; }
-.chip button { background: none; border: 0; padding: 3px 8px; border-radius: 999px; color: var(--accent); }
+.chip button { background: none; border: 0; padding: 3px 8px; border-radius: 999px; color: var(--accent-text); }
 .chip button:hover:not(:disabled) { background: var(--bg); }
 .zoom { display: inline-flex; align-items: center; gap: 4px; }
 .zoom button[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); }
@@ -60,14 +60,14 @@ button.icon-only { padding: 6px 8px; }
 .canvas.tool-crop { cursor: crosshair; }
 .tile { position: absolute; overflow: hidden; }
 .tile img { position: absolute; max-width: none; pointer-events: none; }
-.overlap { position: absolute; background: rgba(37, 99, 235, .10); pointer-events: none; }
+.overlap { position: absolute; background: rgba(245, 154, 46, .12); pointer-events: none; }
 .cut { position: absolute; height: 12px; cursor: ns-resize; z-index: 2; }
 .cut::before { content: ''; position: absolute; left: 0; right: 0; top: 5px; border-top: 2px dashed var(--accent); }
 .cut span { position: absolute; right: 4px; top: -8px; font: 11px/1 var(--font); background: var(--accent); color: var(--accent-fg); padding: 3px 6px; border-radius: 4px; }
 .cut:focus-visible { outline: none; }
 .cut:focus-visible::before { border-top-style: solid; }
-.hit { position: absolute; background: rgba(37, 99, 235, .28); pointer-events: none; }
-.rect.select { position: absolute; border: 1px solid var(--accent); background: rgba(37, 99, 235, .08); pointer-events: none; }
+.hit { position: absolute; background: rgba(245, 154, 46, .32); pointer-events: none; }
+.rect.select { position: absolute; border: 1px solid var(--accent); background: rgba(245, 154, 46, .10); pointer-events: none; }
 
 /* Crop box: everything outside is dimmed; eight handles plus drag-to-move inside. */
 .crop-box { position: absolute; z-index: 3; cursor: move; outline: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 0 0 100000px rgba(15, 20, 30, .55); }
@@ -90,7 +90,7 @@ button.icon-only { padding: 6px 8px; }
 .panel { width: 300px; flex: none; border-left: 1px solid var(--border); padding: 12px 14px; overflow: auto; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
 .panel h2 { font-size: 13px; margin: 0; }
 .panel .label { font-size: 12px; color: var(--fg-2); }
-.panel details summary { cursor: pointer; color: var(--accent); font-size: 12px; padding: 4px 0; }
+.panel details summary { cursor: pointer; color: var(--accent-text); font-size: 12px; padding: 4px 0; }
 .panel details .fields { margin-top: 8px; }
 .fields { display: flex; flex-direction: column; gap: 8px; }
 .big { padding: 9px; font-weight: 600; justify-content: center; }

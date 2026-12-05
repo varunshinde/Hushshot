@@ -8,7 +8,7 @@ import { describe, isScrollable, scrollableAncestor } from './scroller';
  */
 
 const Z = '2147483647';
-const ACCENT = '#2563eb';
+const ACCENT = '#f0781e';
 
 function overlayRoot(): { host: HTMLElement; root: ShadowRoot } {
   const host = document.createElement('localcapture-overlay');
@@ -20,7 +20,7 @@ function overlayRoot(): { host: HTMLElement; root: ShadowRoot } {
 
 function label(root: ShadowRoot): HTMLDivElement {
   const l = document.createElement('div');
-  l.style.cssText = `position: fixed; padding: 3px 6px; font: 12px/1.3 system-ui, sans-serif; color: #fff; background: ${ACCENT}; border-radius: 4px; pointer-events: none; white-space: nowrap;`;
+  l.style.cssText = `position: fixed; padding: 3px 6px; font: 12px/1.3 system-ui, sans-serif; color: #2a1a05; background: #ffb347; border-radius: 4px; pointer-events: none; white-space: nowrap;`;
   root.appendChild(l);
   return l;
 }
@@ -153,7 +153,7 @@ export function selectElement(scrollable = false): Promise<ElementResult | null>
     const pane = document.createElement('div');
     pane.style.cssText = 'position: fixed; inset: 0; cursor: pointer;';
     const box = document.createElement('div');
-    box.style.cssText = `position: fixed; border: 2px solid ${ACCENT}; background: rgba(37,99,235,.12); pointer-events: none; display: none;`;
+    box.style.cssText = `position: fixed; border: 2px solid ${ACCENT}; background: rgba(240,120,30,.12); pointer-events: none; display: none;`;
     root.append(pane, box);
     const lab = label(root);
     hint(

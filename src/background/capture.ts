@@ -65,7 +65,7 @@ async function resolveTab(tabId?: number): Promise<chrome.tabs.Tab> {
 }
 
 /** Progress on the toolbar icon: nothing drawn on the page could stay out of the screenshot. */
-function setBadge(tabId: number, text: string, color = '#2563eb') {
+function setBadge(tabId: number, text: string, color = '#b45309') {
   chrome.action.setBadgeBackgroundColor({ color, tabId }).catch(() => {});
   chrome.action.setBadgeText({ text, tabId }).catch(() => {});
 }

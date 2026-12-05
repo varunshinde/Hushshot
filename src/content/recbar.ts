@@ -25,7 +25,7 @@ const CSS = `
   button { all: unset; box-sizing: border-box; height: 28px; min-width: 28px; padding: 0 8px; border-radius: 999px; display: inline-flex;
     align-items: center; justify-content: center; gap: 5px; cursor: pointer; color: #fff; font: inherit; font-weight: 600; font-size: 12px; }
   button:hover { background: rgba(255, 255, 255, .14); }
-  button:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 1px; }
+  button:focus-visible { outline: 2px solid #ffc24a; outline-offset: 1px; }
   button.stop { background: #d93025; }
   button.stop:hover { background: #e8453c; }
   button.confirm { background: #5f2120; color: #ffb4ab; }

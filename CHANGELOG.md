@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **New icon:** an amber "H" made of two viewfinder brackets, the name and "capture" in one mark. It stands out from the many blue screenshot tools in the toolbar, with hand-tuned 16 px and 32 px versions so it stays crisp. The website uses the same amber.
+- **New icon:** an amber "H" made of two viewfinder brackets, the name and "capture" in one mark. It stands out from the many blue screenshot tools in the toolbar, with hand-tuned 16 px and 32 px versions so it stays crisp. The extension and the website use the same amber: main buttons, highlights, switches, the selection box on pages and the selected-text highlight. Text in amber uses a deeper amber-brown so it stays easy to read.
 
 ## 0.4.0 (2026-12-05): Record a tab
 

@@ -6,9 +6,12 @@
   --fg-2: #4b5563;
   --fg-3: #6b7280;
   --border: #d9dce1;
-  --accent: #2563eb;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(37, 99, 235, 0.12);
+  /* Brand amber (the icon). Fills use --accent with dark text; text on light backgrounds uses --accent-text. */
+  --accent: #f59a2e;
+  --accent-fg: #2a1a05;
+  --accent-text: #a14a06;
+  --accent-soft: rgba(245, 154, 46, 0.16);
+  --accent-gradient: linear-gradient(135deg, #ffc24a, #f0781e);
   --warn-bg: #fff7e6;
   --warn-fg: #8a5300;
   --err-bg: #fdecec;
@@ -28,9 +31,10 @@
     --fg-2: #b4bac5;
     --fg-3: #8d94a1;
     --border: #353a45;
-    --accent: #5b8cff;
-    --accent-fg: #0b1020;
-    --accent-soft: rgba(91, 140, 255, 0.18);
+    --accent: #ffb347;
+    --accent-fg: #1b1205;
+    --accent-text: #ffb347;
+    --accent-soft: rgba(255, 179, 71, 0.18);
     --warn-bg: #3a2e12;
     --warn-fg: #f3c56b;
     --err-bg: #3d1a1a;
@@ -58,7 +62,7 @@ select, input[type='text'], input[type='number'], textarea {
 }
 label { display: flex; flex-direction: column; gap: 3px; color: var(--fg-2); font-size: 12px; }
 label.inline { flex-direction: row; align-items: center; gap: 6px; }
-a { color: var(--accent); }
+a { color: var(--accent-text); }
 .muted { color: var(--fg-3); }
 .notice { border-radius: var(--radius); padding: 8px 10px; font-size: 12px; }
 .notice.warn { background: var(--warn-bg); color: var(--warn-fg); }
