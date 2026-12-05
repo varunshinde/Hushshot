@@ -50,7 +50,7 @@ test('write Chrome Web Store images', async ({ ext }) => {
   const wide = (name: string) => `<img class="shot" src="${img(name)}" style="width: 1152px; height: auto; border-radius: 12px 12px 0 0">`;
 
   await render('1-full-page.png', slide('The whole page, pixel-sharp', 'Capture entire web pages at 2× to 4×, then download PNG or PDF in one click.', wide('result.png')), 1280, 800);
-  await render('2-record.png', slide('Record a tab, privately', 'Video, sound and your voice, as sharp as your screen. Nothing is uploaded.', wide('record-wide.png')), 1280, 800);
+  await render('2-record.png', slide('Record a tab, a window or your screen', 'Video, sound and your voice, as sharp as your screen. Nothing is uploaded.', wide('record-wide.png')), 1280, 800);
   await render('3-annotate.png', slide('Mark it up, hide what\'s private', 'Arrows, boxes and text. Blur or pixelate private details, really removed from every download.', wide('annotate.png')), 1280, 800);
   await render('4-copy-text.png', slide('Copy text, even from images', 'On-device text recognition reads charts, screenshots and pictures. Nothing is uploaded.', wide('select-text.png')), 1280, 800);
   await render(
@@ -74,12 +74,12 @@ test('write Chrome Web Store images', async ({ ext }) => {
     p { font-size: ${tag}px; color: #ffc24a; margin-top: ${Math.round(tag * 0.6)}px; }
   </style></head><body><div>
     <div class="brand"><img src="${img('icon-128.png')}" width="${icon}" height="${icon}">Hushshot</div>
-    <p>Private screenshots &amp; tab recording</p>${extra}
+    <p>Private screenshots &amp; screen recording</p>${extra}
   </div></body></html>`;
   await render('promo-small-440x280.png', tile(440, 280, 64, 44, 20), 440, 280);
   await render(
     'promo-marquee-1400x560.png',
-    tile(1400, 560, 120, 96, 38, '<p style="font-size: 26px; color: #fff; opacity: .82">Sharp 2×–4× captures · tab recording · searchable PDFs · nothing leaves your computer</p>'),
+    tile(1400, 560, 120, 96, 38, '<p style="font-size: 26px; color: #fff; opacity: .82">Sharp 2×–4× captures · screen recording · searchable PDFs · nothing leaves your computer</p>'),
     1400,
     560,
   );

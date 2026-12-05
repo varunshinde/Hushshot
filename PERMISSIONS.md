@@ -30,6 +30,8 @@ It used to be listed as an optional permission, to be requested on first use. Ch
 
 ### Microphone
 
+Recording a window or your screen needs no permission either: it uses Chrome's own share dialog, which asks you each time and shows Chrome's sharing bar while it runs.
+
 The microphone isn't a manifest permission. When you turn on **Mic** for recordings, Hushshot opens a small page that asks Chrome for access once; Chrome then remembers your choice for this extension. Your voice is recorded only while a recording runs and is saved with it, on your computer. You can turn it off again in Settings, or revoke it in Chrome's site settings for the extension.
 
 ## Other security measures

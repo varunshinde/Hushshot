@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: Record a window or the screen
+## 0.5.0 (2026-12-05): Record a window or the screen
 
 - **Window or screen** in the menu opens a small recorder window. Click **Choose what to record** and Chrome asks which window or screen to share; then a timer, **Pause**, **Stop** and **Discard** (asks for a second click) are in that window. You can also stop from the toolbar icon or Chrome's "Stop sharing" bar.
 - Sound from the window or screen (where Chrome offers it) and your microphone can be recorded too. The recorder window is left out of window recordings; for the whole screen, minimize it and the recording keeps going.

@@ -6,9 +6,9 @@
 
 **🌐 Website: [hushshot.app](https://hushshot.app/)** · [Add to Chrome](https://chromewebstore.google.com/detail/hushshot/hhefohbdbmjblbchbpnpldebgklbgfle) · [Download zip](https://github.com/varunshinde/Hushshot/releases/latest/download/Hushshot.zip) · [Help](https://hushshot.app/help.html) · [Privacy policy](https://hushshot.app/privacy.html)
 
-**Pixel-sharp full-page screenshots, tab recording, annotation and redaction, searchable PDFs and on-device OCR for Chrome. Nothing ever leaves your computer.**
+**Pixel-sharp full-page screenshots, screen recording, annotation and redaction, searchable PDFs and on-device OCR for Chrome. Nothing ever leaves your computer.**
 
-Hushshot is a private, offline screenshot and screen-recording extension (Manifest V3). It captures entire web pages at up to 4× resolution, records a tab with its sound and your voice, exports lossless PNGs and PDFs you can search and select text in, and pulls the text out of everything, including images and charts. It makes no network requests at all: no analytics, no accounts, no cloud.
+Hushshot is a private, offline screenshot and screen-recording extension (Manifest V3). It captures entire web pages at up to 4× resolution, records a tab, a window or your whole screen with sound and your voice, exports lossless PNGs and PDFs you can search and select text in, and pulls the text out of everything, including images and charts. It makes no network requests at all: no analytics, no accounts, no cloud.
 
 <p align="center">
   <img src="docs/images/result.png" alt="The Hushshot result page with Download, Copy image and Copy text buttons and a zoom slider" width="900">
@@ -21,7 +21,7 @@ Hushshot is a private, offline screenshot and screen-recording extension (Manife
 | 🔍 **Pixel-sharp** | Re-renders the page at 2×, 3× or 4× instead of upscaling, so text stays crisp when you zoom in. No seams, no duplicated rows. |
 | 🧹 **Clean output** | Hides scrollbars, shows sticky headers once, waits for lazy images and can remove cookie banners and chat bubbles. |
 | 📄 **Searchable PDFs** | Every PDF has an invisible text layer, so you can search, select and copy text in any PDF viewer. |
-| 🎥 **Record a tab** | Video, sound and your voice in one click, with no screen picker, as sharp as your screen. Floating controls you can pop out of the video, and saved every second so a crash loses nothing. |
+| 🎥 **Record a tab, window or screen** | A tab in one click, with no screen picker, or any window or your whole screen. Sound and your voice, as sharp as your screen, with controls you can keep out of the video. Saved every second so a crash loses nothing. |
 | ✏️ **Mark up and redact** | Arrows, boxes, text, numbered steps, callouts and stamps. Blur, pixelate or black out private details, and the hidden pixels and text are really removed from every download. |
 | 🔤 **Text from anything** | Exact text from the page, plus offline OCR for images, canvas charts and video frames. |
 | 🔒 **Private by design** | Zero network requests, no remote code, minimal permissions. Everything is bundled, including the OCR model. |
@@ -70,9 +70,9 @@ Arrows, boxes, text, numbered steps, callouts, stamps, a pen and a highlighter, 
   <img src="docs/images/annotate.png" alt="The annotation editor with a box around the headline, an arrow and a pixelated byline" width="900">
 </p>
 
-### Record a tab, with your voice
+### Record a tab, a window or your screen, with your voice
 
-**Record this tab** records the tab's video and sound, plus your microphone if you like, without a screen-picker dialog. A small bar shows the time with **Pause**, **Stop** and **Discard**; **Pop out** moves it into an always-on-top window so it isn't in the video. Recordings are as sharp as your screen (2× on Retina, up to 1440p by default) and are saved every second.
+**Record this tab** records the tab's video and sound, plus your microphone if you like, without a screen-picker dialog. A small bar shows the time with **Pause**, **Stop** and **Discard**; **Pop out** moves it into an always-on-top window so it isn't in the video. **Window or screen** records any other window or your whole screen through Chrome's share dialog. Recordings are as sharp as your screen (2× on Retina, up to 1440p by default) and are saved every second.
 
 <p align="center">
   <img src="docs/images/record.png" alt="A page being recorded, with the Hushshot bar showing the time, Pause, Stop, Discard and Pop out" width="720">
@@ -80,10 +80,10 @@ Arrows, boxes, text, numbered steps, callouts, stamps, a pen and a highlighter, 
 
 ### Simple popup, simple settings
 
-One big button for the full page; Visible, Area and Element next to it, and **Record this tab** below. Settings shows the everyday choices first, and every fine-tuning option lives under **Advanced**.
+One big button for the full page; Visible, Area and Element next to it, and **Record this tab** and **Window or screen** below. Settings shows the everyday choices first, and every fine-tuning option lives under **Advanced**.
 
 <p align="center">
-  <img src="docs/images/popup.png" alt="The Hushshot popup with a Capture full page button, Visible, Area and Element buttons, and Record this tab" width="300">
+  <img src="docs/images/popup.png" alt="The Hushshot popup with a Capture full page button, Visible, Area and Element buttons, Record this tab and Window or screen" width="300">
   &nbsp;
   <img src="docs/images/settings.png" alt="The Hushshot settings page with General, Shortcuts, Advanced and Backup sections" width="520">
 </p>
@@ -172,6 +172,14 @@ Click **Record this tab** in the menu. After a 3-2-1 countdown on the toolbar ic
 - The tab keeps playing sound while it records, and only that tab is recorded, without a screen-picker dialog. It's recorded at the screen's real sharpness (2× on Retina), up to 1440p by default.
 - Recordings are saved every second to the extension's private storage, so a crash or a closed browser keeps everything up to that moment.
 - Recording stops by itself when the tab closes, or after 60 minutes (change it in Settings → Recording, with the countdown, the largest size and the default for sound).
+
+### Recording a window or your screen
+
+Click **Window or screen** in the menu. A small recorder window opens; click **Choose what to record** and pick a window or a screen in Chrome's share dialog. After the countdown, the recorder window shows the time with **Pause**, **Stop** and **Discard**. You can also stop from the toolbar menu or Chrome's **Stop sharing** bar.
+
+- Turn on **Sound** to include the window's or screen's sound where Chrome offers it, and **Microphone** for your voice.
+- The recorder window isn't in a window recording. In a full-screen recording it is; minimize it and the recording keeps going.
+- Closing the recorder window keeps everything recorded so far. Only one recording runs at a time.
 
 ### Export options
 
@@ -262,7 +270,7 @@ Only bundled languages are offered; nothing is downloaded at runtime. To add one
 
 ## Known limitations
 
-- **Recording** covers one browser tab (window and full-screen recording are coming). Videos are saved as WebM. The floating bar is part of the page, so it appears in the video until you pop it out; if the recorded tab moves to a new page, use the toolbar menu to stop.
+- **Recording:** videos are saved as WebM. Window and screen recording use Chrome's share dialog each time, and a window's own sound is recorded only where Chrome and the system offer it. The floating bar is part of the page, so it appears in the video until you pop it out; if the recorded tab moves to a new page, use the toolbar menu to stop.
 - **Resolution:** the Quality setting needs Sharp mode. With Sharp mode off, captures use your screen's pixel ratio.
 - **DevTools device emulation** is reset by a Sharp-mode capture if it was turned on. Chrome drops those settings when the capture finishes, so they can't be put back.
 - **Sticky and fixed elements** are detected heuristically. Elements that a script makes sticky only while you scroll may still repeat.
