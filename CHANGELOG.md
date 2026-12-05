@@ -4,9 +4,11 @@
 
 - **Record this tab** from the menu: the tab's video and sound, with no screen-picker dialog. Turn on **Mic** to add your voice. You still hear the tab while it records.
 - **Countdown** 3-2-1 and a running **timer on the toolbar icon**, so neither appears in the recording. **Pause**, **Resume**, **Stop** and **Discard** in the menu; a keyboard shortcut can start and stop recording (set it at `chrome://extensions/shortcuts`).
+- **Floating controls** on the recorded page: timer, Pause/Resume, Stop, Discard (asks for a second click) and **Pop out**, which moves them into a small always-on-top window so they're not in the video. Drag the bar anywhere; it remembers where. Only real clicks count, so a page can't stop or discard your recording.
+- **Sharp video:** the tab is recorded at its real pixel size (on a Retina screen, twice its on-screen size), up to the chosen limit, with the encoder set to keep text crisp and the bitrate scaled to the size.
 - **Crash-safe:** the video is saved to the extension's private storage every second. If Chrome closes or crashes, the recording is kept up to that moment and marked as recovered.
 - **Recording page** with a player that shows the right length and seeks properly, **Download WebM** and **Delete**. Recordings stop automatically when the tab closes or after a time limit (60 minutes by default).
-- Settings → **Recording**: tab sound, microphone, countdown, largest size (720p, 1080p, 1440p) and the time limit.
+- Settings → **Recording**: tab sound, microphone, countdown, largest size (720p, 1080p, 1440p; 1440p by default) and the time limit.
 - New permission: `tabCapture`, used only for the tab you choose to record. Nothing is uploaded.
 
 ## 0.3.0 (2026-11-15): Annotate and redact

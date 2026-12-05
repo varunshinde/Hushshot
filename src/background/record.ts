@@ -82,12 +82,20 @@ export async function startRecording(tabId: number, opts: { test?: boolean } = {
   }
   const settings = await loadSettings();
   const test = !!opts.test && import.meta.env.MODE === 'e2e';
+  // The tab's real pixel size, so the recording is as sharp as the screen.
+  let viewport: { w: number; h: number; dpr: number } | undefined;
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId }, func: () => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio }) });
+    viewport = r?.result as typeof viewport;
+  } catch {
+    /* not scriptable: record at Chrome's default size */
+  }
   // Must be called right after the user clicked Record (or pressed the shortcut).
   const streamId = test ? '' : await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
   const id = newId();
   await setRecState({ id, tabId, phase: 'starting', elapsedMs: 0, since: Date.now() });
   try {
-    await sendToOffscreen({ type: 'rec-prepare', id, streamId, title: tab.title ?? '', url: tab.url ?? '', settings, test });
+    await sendToOffscreen({ type: 'rec-prepare', id, streamId, title: tab.title ?? '', url: tab.url ?? '', settings, test, viewport });
   } catch (e) {
     await setRecState(null);
     badge('');
@@ -111,6 +119,22 @@ async function runCountdown(id: string, countdown: boolean) {
   await sendToOffscreen({ type: 'rec-go' });
   await setRecState({ ...state, phase: 'recording', elapsedMs: 0 });
   badge('0:00');
+  await showBar(state.tabId);
+}
+
+/** The floating controls in the recorded tab. Fails quietly where the page can't be scripted. */
+async function showBar(tabId: number) {
+  await chrome.scripting.executeScript({ target: { tabId }, files: ['/recbar.js'] }).catch(() => {});
+}
+const toBar = (tabId: number, msg: Record<string, unknown>) => chrome.tabs.sendMessage(tabId, { target: 'recbar', ...msg }).catch(() => {});
+
+/** The page in the recorded tab changed: bring the controls back (if Chrome still lets us). */
+export async function onTabUpdated(tabId: number) {
+  const state = await getRecState();
+  if (state?.tabId === tabId && (state.phase === 'recording' || state.phase === 'paused')) {
+    await showBar(tabId);
+    void toBar(tabId, { type: 'tick', elapsedMs: state.elapsedMs, paused: state.phase === 'paused' });
+  }
 }
 
 export async function onTick(id: string, elapsedMs: number, paused: boolean) {
@@ -118,11 +142,15 @@ export async function onTick(id: string, elapsedMs: number, paused: boolean) {
   if (!state || state.id !== id) return;
   await setRecState({ ...state, phase: paused ? 'paused' : 'recording', elapsedMs });
   badge(paused ? 'II' : fmtElapsed(elapsedMs), paused ? '#5f6368' : RED);
+  void toBar(state.tabId, { type: 'tick', elapsedMs, paused });
 }
 
 async function finish(id: string, saved: boolean, openResult: boolean) {
   const state = await getRecState();
-  if (state?.id === id) await setRecState(null);
+  if (state?.id === id) {
+    void toBar(state.tabId, { type: 'end' });
+    await setRecState(null);
+  }
   badge('');
   if (saved && openResult) await chrome.tabs.create({ url: chrome.runtime.getURL(`/recording.html?id=${id}`) });
 }
@@ -144,6 +172,13 @@ export async function controlRecording(action: RecAction, openResult = true): Pr
 export async function onEnded(id: string, reason: string, saved: boolean, error?: string) {
   await finish(id, saved, true);
   if (error) console.error(`Recording ended (${reason}): ${error}`);
+}
+
+/** A button on the floating bar. Only the tab being recorded may control the recording. */
+export async function fromBar(tabId: number | undefined, action: RecAction) {
+  const state = await getRecState();
+  if (!state || tabId === undefined || state.tabId !== tabId) throw new Error('Not the recorded tab.');
+  return controlRecording(action);
 }
 
 /** Keyboard shortcut: start on the current tab, or stop the running recording. */

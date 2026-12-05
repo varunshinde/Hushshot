@@ -18,13 +18,33 @@ export interface PrepareRequest {
   settings: Settings;
   /** E2E builds only: record a generated test pattern instead of a tab. */
   test?: boolean;
+  /** The tab's size in CSS px and its device pixel ratio, to record at full sharpness. */
+  viewport?: { w: number; h: number; dpr: number };
 }
 
-const SIZES: Record<RecordQuality, { w: number; h: number; bps: number }> = {
-  '720p': { w: 1280, h: 720, bps: 4_000_000 },
-  '1080p': { w: 1920, h: 1080, bps: 8_000_000 },
-  '1440p': { w: 2560, h: 1440, bps: 14_000_000 },
+/** The largest size for each setting (long side × short side). */
+const SIZES: Record<RecordQuality, { w: number; h: number }> = {
+  '720p': { w: 1280, h: 720 },
+  '1080p': { w: 1920, h: 1080 },
+  '1440p': { w: 2560, h: 1440 },
 };
+
+/**
+ * Record at the tab's real pixel size (CSS size × devicePixelRatio, so a
+ * Retina tab is captured at 2×), scaled down only to fit the chosen limit.
+ * Without this Chrome captures at the CSS size and text looks soft.
+ */
+export function targetSize(vp: { w: number; h: number; dpr: number }, q: RecordQuality): { w: number; h: number } {
+  const w = vp.w * vp.dpr;
+  const h = vp.h * vp.dpr;
+  const cap = SIZES[q];
+  const k = Math.min(1, cap.w / Math.max(w, h), cap.h / Math.min(w, h));
+  const even = (n: number) => Math.max(2, 2 * Math.round((n * k) / 2));
+  return { w: even(w), h: even(h) };
+}
+
+/** Bitrate for screen content: about 0.17 bits per pixel per frame at 30 fps, 3–20 Mbit/s. */
+export const bitrateFor = (w: number, h: number) => Math.round(Math.min(20_000_000, Math.max(3_000_000, w * h * 30 * 0.17)));
 
 interface Session {
   meta: RecordingMeta;
@@ -82,14 +102,16 @@ function testSource(cleanups: (() => void)[]): MediaStream {
   return new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
 }
 
-async function tabSource(streamId: string, s: Settings): Promise<MediaStream> {
-  const size = SIZES[s.recordQuality];
+async function tabSource(streamId: string, s: Settings, viewport?: PrepareRequest['viewport']): Promise<MediaStream> {
+  const cap = SIZES[s.recordQuality];
   const source = { chromeMediaSource: 'tab', chromeMediaSourceId: streamId };
+  const t = viewport && viewport.w > 0 ? targetSize(viewport, s.recordQuality) : null;
+  const size = t ? { minWidth: t.w, maxWidth: t.w, minHeight: t.h, maxHeight: t.h } : { maxWidth: cap.w, maxHeight: cap.h };
   // Chrome's tab capture uses these legacy "mandatory" constraints. A stream id can be used once.
   try {
     return await navigator.mediaDevices.getUserMedia({
       audio: s.recordTabAudio ? ({ mandatory: source } as MediaTrackConstraints) : false,
-      video: { mandatory: { ...source, maxWidth: size.w, maxHeight: size.h, maxFrameRate: 30 } } as MediaTrackConstraints,
+      video: { mandatory: { ...source, ...size, maxFrameRate: 30 } } as MediaTrackConstraints,
     });
   } catch (e) {
     const err = e as DOMException;
@@ -104,10 +126,12 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
   const cleanups: (() => void)[] = [];
   const streams: MediaStream[] = [];
   try {
-    const tab = req.test && import.meta.env.MODE === 'e2e' ? testSource(cleanups) : await tabSource(req.streamId, s);
+    const tab = req.test && import.meta.env.MODE === 'e2e' ? testSource(cleanups) : await tabSource(req.streamId, s, req.viewport);
     streams.push(tab);
     const video = tab.getVideoTracks()[0];
     if (!video) throw new Error('Chrome gave no video for this tab.');
+    // Pages are mostly text: keep detail sharp rather than motion smooth.
+    video.contentHint = 'detail';
 
     let mic: MediaStream | null = null;
     if (s.recordMic) {
@@ -136,8 +160,12 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
     }
 
     const mime = pickMime(tracks.length > 1);
-    const recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: SIZES[s.recordQuality].bps, audioBitsPerSecond: 128_000 });
     const settings = video.getSettings();
+    const recorder = new MediaRecorder(new MediaStream(tracks), {
+      mimeType: mime,
+      videoBitsPerSecond: bitrateFor(settings.width ?? 1920, settings.height ?? 1080),
+      audioBitsPerSecond: 128_000,
+    });
     const meta: RecordingMeta = {
       id: req.id,
       title: req.title || 'Recording',

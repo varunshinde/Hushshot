@@ -120,7 +120,7 @@ export const DEFAULT_SETTINGS: Settings = {
   recordMic: false,
   recordTabAudio: true,
   recordCountdown: true,
-  recordQuality: '1080p',
+  recordQuality: '1440p',
   recordMaxMinutes: 60,
 };
 

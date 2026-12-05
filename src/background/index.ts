@@ -5,7 +5,7 @@ import type { CaptureMode } from '../lib/types';
 import { cancelActive, runCapture, type CaptureOutcome, type CaptureRequest } from './capture';
 import { printTabToPdf } from './engines/cdp';
 import { ensureOffscreen, ocrInOffscreen } from './offscreen';
-import { controlRecording, getRecState, onEnded, onTick, recoverInterrupted, startRecording, toggleRecording } from './record';
+import { controlRecording, fromBar, getRecState, onEnded, onTabUpdated, onTick, recoverInterrupted, startRecording, toggleRecording } from './record';
 import { listRecordings } from '../record/store';
 
 const COMMANDS: Record<string, CaptureMode> = {
@@ -71,6 +71,8 @@ async function handle(msg: BackgroundRequest | ContentRequest, sender: chrome.ru
       const recovered = await recoverInterrupted();
       return { state: await getRecState(), recovered };
     }
+    case 'content-rec':
+      return fromBar(sender.tab?.id, msg.action);
     case 'rec-tick':
       return onTick(msg.id, msg.elapsedMs, msg.paused);
     case 'rec-ended':
@@ -116,6 +118,10 @@ export function main() {
       (e) => sendResponse({ ok: false, error: String((e as Error)?.message ?? e) } satisfies Reply),
     );
     return true;
+  });
+
+  chrome.tabs.onUpdated.addListener((tabId, info) => {
+    if (info.status === 'complete') void onTabUpdated(tabId);
   });
 
   // A recording cut off by a crash or a closed browser keeps what was saved.

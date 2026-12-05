@@ -154,3 +154,72 @@ test('opening the popup while a recording starts does not mistake it for a crash
   await settle(1200);
   expect((await sw<{ saved: boolean }>(ext, 'recControl', 'stop')).saved).toBe(true);
 });
+
+// ---- floating controls in the recorded tab ----
+const bar = (page: Page) => page.locator('hushshot-recbar').locator('.bar');
+
+test('the floating bar shows the timer and pauses, resumes and stops the recording', async ({ ext }) => {
+  const { page, tabId } = await ext.open('demo.html');
+  await page.bringToFront();
+  await sw(ext, 'saveSettings', { recordCountdown: false });
+  const { id } = await sw<{ id: string }>(ext, 'recStart', tabId);
+  await expect(bar(page)).toBeVisible();
+  await expect(bar(page).getByRole('timer')).toHaveText(/0:0[1-9]/, { timeout: 8000 });
+  await bar(page).getByRole('button', { name: 'Pause' }).click();
+  await expect.poll(async () => (await sw<any>(ext, 'recState'))?.phase).toBe('paused');
+  await bar(page).getByRole('button', { name: 'Resume' }).click();
+  await expect.poll(async () => (await sw<any>(ext, 'recState'))?.phase).toBe('recording');
+  await bar(page).getByRole('button', { name: 'Stop and save' }).click();
+  await expect.poll(async () => sw(ext, 'recState')).toBeNull();
+  await expect(page.locator('hushshot-recbar')).toHaveCount(0);
+  const [meta] = (await sw<any[]>(ext, 'recList')).filter((m) => m.id === id);
+  expect(meta.status).toBe('done');
+});
+
+test('Discard on the bar needs a second click; clicks faked by the page and other tabs are ignored', async ({ ext }) => {
+  const { page, tabId } = await ext.open('demo.html');
+  await page.bringToFront();
+  await sw(ext, 'saveSettings', { recordCountdown: false });
+  const { id } = await sw<{ id: string }>(ext, 'recStart', tabId);
+  await expect(bar(page)).toBeVisible();
+  // A script on the page clicking the button does nothing.
+  await page.evaluate(() => (document.querySelector('hushshot-recbar')!.shadowRoot!.querySelector('.stop') as HTMLButtonElement).click());
+  // Another tab's content script can't control it either.
+  const other = await ext.open('private.html');
+  const refused = await ext.sw.evaluate(async (t) => {
+    const [r] = await chrome.scripting.executeScript({
+      target: { tabId: t },
+      func: () => chrome.runtime.sendMessage({ target: 'background', type: 'content-rec', action: 'discard' }),
+    });
+    return r.result as { ok: boolean };
+  }, other.tabId);
+  expect(refused.ok).toBe(false);
+  await settle(800);
+  expect((await sw<any>(ext, 'recState'))?.phase).toBe('recording');
+
+  await page.bringToFront();
+  const discard = bar(page).getByRole('button', { name: 'Discard' });
+  await discard.click();
+  await expect(discard).toContainText('Discard?');
+  expect((await sw<any>(ext, 'recState'))?.phase).toBe('recording');
+  await discard.click();
+  await expect.poll(async () => sw(ext, 'recState')).toBeNull();
+  expect((await sw<any[]>(ext, 'recList')).some((m) => m.id === id)).toBe(false);
+});
+
+test('Pop out moves the controls into an always-on-top window, off the page', async ({ ext }) => {
+  const { page, tabId } = await ext.open('demo.html');
+  await page.bringToFront();
+  await sw(ext, 'saveSettings', { recordCountdown: false });
+  const { id } = await sw<{ id: string }>(ext, 'recStart', tabId);
+  await expect(bar(page)).toBeVisible();
+  const [pip] = await Promise.all([ext.context.waitForEvent('page'), bar(page).getByRole('button', { name: /Pop out/ }).click()]);
+  await expect(page.locator('hushshot-recbar')).toBeHidden();
+  const stop = pip.getByRole('button', { name: 'Stop and save' });
+  await expect(stop).toBeVisible();
+  await expect(pip.getByRole('timer')).toHaveText(/0:0[1-9]/, { timeout: 8000 });
+  await stop.click();
+  await expect.poll(async () => sw(ext, 'recState')).toBeNull();
+  const [meta] = (await sw<any[]>(ext, 'recList')).filter((m) => m.id === id);
+  expect(meta.status).toBe('done');
+});

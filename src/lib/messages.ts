@@ -24,7 +24,7 @@ export type RecAction = 'pause' | 'resume' | 'stop' | 'discard';
 export type OffscreenRequest =
   | { target: 'offscreen'; type: 'finalize'; id: string; settings: Settings }
   | { target: 'offscreen'; type: 'ocr'; id: string; settings: Settings }
-  | { target: 'offscreen'; type: 'rec-prepare'; id: string; streamId: string; title: string; url: string; settings: Settings; test?: boolean }
+  | { target: 'offscreen'; type: 'rec-prepare'; id: string; streamId: string; title: string; url: string; settings: Settings; test?: boolean; viewport?: { w: number; h: number; dpr: number } }
   | { target: 'offscreen'; type: 'rec-go' }
   | { target: 'offscreen'; type: 'rec-control'; action: RecAction };
 
@@ -32,7 +32,7 @@ export type OffscreenRequest =
 export type UnionOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 /** Messages a content script may send. Nothing else is accepted from a tab. */
-export type ContentRequest = { target: 'background'; type: 'content-cancel' };
+export type ContentRequest = { target: 'background'; type: 'content-cancel' } | { target: 'background'; type: 'content-rec'; action: RecAction };
 
 export type Reply<T = unknown> = { ok: true; value: T } | { ok: false; error: string; code?: string };
 
@@ -44,7 +44,7 @@ export type ExtensionEvent =
 
 export const EVENTS_CHANNEL = 'localcapture-events';
 
-const CONTENT_ALLOWED = new Set(['content-cancel']);
+const CONTENT_ALLOWED = new Set(['content-cancel', 'content-rec']);
 
 /**
  * Accept a runtime message only if it comes from this extension: one of its

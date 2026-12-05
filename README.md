@@ -156,9 +156,9 @@ Press **Esc** to cancel at any time. To change the shortcuts, go to `chrome://ex
 
 ### Recording a tab
 
-Click **Record this tab** in the menu. After a 3-2-1 countdown on the toolbar icon, Hushshot records the tab's video and sound; turn on **Mic** to add your voice (Chrome asks once). The icon shows the running time. Open the menu to **Pause**, **Stop** or **Discard**. When you stop, the recording opens with a player and **Download WebM**.
+Click **Record this tab** in the menu. After a 3-2-1 countdown on the toolbar icon, Hushshot records the tab's video and sound; turn on **Mic** to add your voice (Chrome asks once). A small bar on the page shows the time with **Pause**, **Stop** and **Discard**; drag it anywhere, or click **Pop out** to move it into an always-on-top window so it isn't in the video. The toolbar menu has the same controls. When you stop, the recording opens with a player and **Download WebM**.
 
-- The tab keeps playing sound while it records, and only that tab is recorded, without a screen-picker dialog.
+- The tab keeps playing sound while it records, and only that tab is recorded, without a screen-picker dialog. It's recorded at the screen's real sharpness (2× on Retina), up to 1440p by default.
 - Recordings are saved every second to the extension's private storage, so a crash or a closed browser keeps everything up to that moment.
 - Recording stops by itself when the tab closes, or after 60 minutes (change it in Settings → Recording, with the countdown, the largest size and the default for sound).
 
