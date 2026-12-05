@@ -64,7 +64,7 @@ Source code and what each permission is for: https://github.com/varunshinde/Hush
 - **Category:** Productivity › Tools
 - **Language:** English
 - **Store icon (128×128):** `public/icons/icon-128.png`
-- **Screenshots (1280×800), in this order:** `1-full-page.png`, `2-popup.png`, `3-annotate.png`, `4-copy-text.png`, `5-private.png`
+- **Screenshots (1280×800), in this order:** `1-full-page.png`, `2-record.png`, `3-annotate.png`, `4-copy-text.png`, `5-popup.png`
 - **Small promo tile (440×280):** `promo-small-440x280.png`
 - **Marquee promo tile (1400×560, optional):** `promo-marquee-1400x560.png`
 - **Official URL:** https://hushshot.app (verify the domain in Google Search Console first; until then leave it as "None")

@@ -50,27 +50,18 @@ test('write Chrome Web Store images', async ({ ext }) => {
   const wide = (name: string) => `<img class="shot" src="${img(name)}" style="width: 1152px; height: auto; border-radius: 12px 12px 0 0">`;
 
   await render('1-full-page.png', slide('The whole page, pixel-sharp', 'Capture entire web pages at 2× to 4×, then download PNG or PDF in one click.', wide('result.png')), 1280, 800);
+  await render('2-record.png', slide('Record a tab, privately', 'Video, sound and your voice, as sharp as your screen. Nothing is uploaded.', wide('record-wide.png')), 1280, 800);
+  await render('3-annotate.png', slide('Mark it up, hide what\'s private', 'Arrows, boxes and text. Blur or pixelate private details, really removed from every download.', wide('annotate.png')), 1280, 800);
+  await render('4-copy-text.png', slide('Copy text, even from images', 'On-device text recognition reads charts, screenshots and pictures. Nothing is uploaded.', wide('select-text.png')), 1280, 800);
   await render(
-    '2-popup.png',
+    '5-popup.png',
     slide(
       'One click from the toolbar',
-      'Full page, visible area, a region or a single element. Shortcuts for each.',
+      'Full page, visible area, a region or a single element. No account, no analytics, no uploads.',
       `<div style="position: relative; width: 1152px">
          <img class="shot" src="${img('demo-page.png')}" style="width: 1152px; height: auto; border-radius: 12px 12px 0 0; filter: saturate(.9)">
          <img class="shot" src="${img('popup.png')}" style="position: absolute; right: 36px; top: 24px; width: 340px; height: auto">
        </div>`,
-    ),
-    1280,
-    800,
-  );
-  await render('3-annotate.png', slide('Mark it up, hide what\'s private', 'Arrows, boxes and text. Blur or pixelate private details, really removed from every download.', wide('annotate.png')), 1280, 800);
-  await render('4-copy-text.png', slide('Copy text, even from images', 'On-device text recognition reads charts, screenshots and pictures. Nothing is uploaded.', wide('select-text.png')), 1280, 800);
-  await render(
-    '5-private.png',
-    slide(
-      'Private by design',
-      'No account, no analytics, no uploads. Hushshot makes no network requests at all.',
-      `<img class="shot" src="${img('settings.png')}" style="width: 768px; height: auto; border-radius: 12px 12px 0 0">`,
     ),
     1280,
     800,

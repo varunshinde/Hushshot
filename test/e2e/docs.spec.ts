@@ -165,5 +165,13 @@ test('write README screenshots', async ({ ext }) => {
   await demo.page.locator('hushshot-recbar').waitFor();
   await demo.page.waitForTimeout(4300);
   save('record.png', await demo.page.screenshot());
+  // A wider shot for the Chrome Web Store image, with the bar moved to the new centre.
+  await demo.page.setViewportSize({ width: 1440, height: 900 });
+  await demo.page.evaluate(() => {
+    const h = document.querySelector('hushshot-recbar') as HTMLElement;
+    Object.assign(h.style, { left: '589px', top: '520px', bottom: 'auto', transform: 'scale(1.6)', transformOrigin: 'center' });
+  });
+  await demo.page.waitForTimeout(1200);
+  save('record-wide.png', await demo.page.screenshot());
   await ext.sw.evaluate(() => (globalThis as any).__lcTest.recControl('stop'));
 });
