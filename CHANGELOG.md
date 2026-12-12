@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: MP4 recordings
+## 0.6.0 (2026-12-11): MP4 recordings
 
 - **Recordings are MP4** (H.264 video and AAC sound), so they play in QuickTime, Windows, VLC, on phones and in video editors. MP4 is now free for everyone. Settings → Recording → **File format** switches back to WebM if you prefer.
 - **Download MP4 for WebM recordings:** recordings saved as WebM (all recordings before this version) get a **Download MP4** button. Hushshot converts the video on your computer with Chrome's own encoders, shows how far along it is, can be cancelled, and keeps the MP4 so the next download is instant. Nothing is uploaded.

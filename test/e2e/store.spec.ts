@@ -50,7 +50,7 @@ test('write Chrome Web Store images', async ({ ext }) => {
   const wide = (name: string) => `<img class="shot" src="${img(name)}" style="width: 1152px; height: auto; border-radius: 12px 12px 0 0">`;
 
   await render('1-full-page.png', slide('The whole page, pixel-sharp', 'Capture entire web pages at 2× to 4×, then download PNG or PDF in one click.', wide('result.png')), 1280, 800);
-  await render('2-record.png', slide('Record a tab, a window or your screen', 'Video, sound and your voice, as sharp as your screen. Nothing is uploaded.', wide('record-wide.png')), 1280, 800);
+  await render('2-record.png', slide('Record a tab, a window or your screen', 'Video, sound and your voice, saved as MP4. Nothing is uploaded.', wide('record-wide.png')), 1280, 800);
   await render('3-annotate.png', slide('Mark it up, hide what\'s private', 'Arrows, boxes and text. Blur or pixelate private details, really removed from every download.', wide('annotate.png')), 1280, 800);
   await render('4-copy-text.png', slide('Copy text, even from images', 'On-device text recognition reads charts, screenshots and pictures. Nothing is uploaded.', wide('select-text.png')), 1280, 800);
   await render(

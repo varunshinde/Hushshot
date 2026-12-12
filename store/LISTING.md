@@ -16,7 +16,7 @@ Upload the same zip that's attached to the GitHub release, so both are byte-for-
 ```
 Capture entire web pages in pixel-sharp quality, mark them up, hide private details, and keep every screenshot on your own computer.
 
-New in 0.5.0: record any window or your whole screen, as well as a tab with its sound and your voice, as sharp as your screen. Also built in: an annotation editor and redaction that really removes private details. Free.
+New in 0.6.0: recordings save as MP4, so they play in QuickTime, Windows, VLC and on phones. Record any window, your whole screen or a tab with its sound and your voice, as sharp as your screen. Also built in: an annotation editor and redaction that really removes private details. Free.
 
 Hushshot makes no network requests at all. There's no account, no analytics and no upload. Everything it needs, including the text-recognition model, is inside the extension.
 
