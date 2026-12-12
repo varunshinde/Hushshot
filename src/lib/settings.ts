@@ -57,8 +57,8 @@ export interface Settings {
   recordMaxMinutes: number;
   /** Screen recording: frames per second (60 is Pro). */
   recordFps: 30 | 60;
-  /** Screen recording: file format (MP4 is Pro). */
-  recordFormat: 'webm' | 'mp4';
+  /** Screen recording: file format. MP4 plays everywhere (QuickTime, Windows, VLC, phones); WebM is Chrome's own. */
+  recordFile: 'mp4' | 'webm';
   /** Screen recording: show the webcam in a bubble (Pro). */
   recordWebcam: boolean;
   /** Webcam bubble corner: bottom-right, bottom-left, top-right, top-left. */
@@ -136,7 +136,7 @@ export const DEFAULT_SETTINGS: Settings = {
   recordQuality: '1440p',
   recordMaxMinutes: 60,
   recordFps: 30,
-  recordFormat: 'webm',
+  recordFile: 'mp4',
   recordWebcam: false,
   recordCamPos: 'br',
   recordCamSize: 'm',
@@ -167,7 +167,7 @@ export const GENERAL_KEYS = [
   'recordQuality',
   'recordMaxMinutes',
   'recordFps',
-  'recordFormat',
+  'recordFile',
   'recordWebcam',
   'recordCamPos',
   'recordCamSize',
@@ -241,7 +241,7 @@ export function sanitizeSettings(input: unknown): Settings {
     recordQuality: pick(i.recordQuality, RECORD_QUALITIES, d.recordQuality),
     recordMaxMinutes: num(i.recordMaxMinutes, 1, 240, d.recordMaxMinutes),
     recordFps: pick(i.recordFps, [30, 60] as const, d.recordFps),
-    recordFormat: pick(i.recordFormat, ['webm', 'mp4'] as const, d.recordFormat),
+    recordFile: pick(i.recordFile, ['mp4', 'webm'] as const, d.recordFile),
     recordWebcam: bool(i.recordWebcam, d.recordWebcam),
     recordCamPos: pick(i.recordCamPos, ['br', 'bl', 'tr', 'tl'] as const, d.recordCamPos),
     recordCamSize: pick(i.recordCamSize, ['s', 'm', 'l'] as const, d.recordCamSize),

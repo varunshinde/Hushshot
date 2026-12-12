@@ -22,6 +22,7 @@
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",
     "fflate": "0.8.2",
+    "mp4-muxer": "5.2.2",
     "pdf-lib": "1.17.1",
     "preact": "10.29.7",
     "tesseract.js": "7.0.0",

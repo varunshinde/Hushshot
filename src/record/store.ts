@@ -124,6 +124,37 @@ export async function readVideo(meta: RecordingMeta): Promise<Blob> {
   return meta.mime === 'video/webm' ? withDuration(raw, meta.durationMs) : raw;
 }
 
+const MP4_COPY = 'converted.mp4';
+const MP4_TEMP = 'converting.tmp';
+
+/**
+ * An MP4 copy of a WebM recording, made once and kept beside it (deleted with
+ * it). Converting reads the recording a piece at a time and writes to disk.
+ */
+export async function mp4Copy(meta: RecordingMeta, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<File> {
+  const dir = await folder(meta.id, false);
+  try {
+    const kept = await (await dir.getFileHandle(MP4_COPY)).getFile();
+    if (kept.size > 0) return kept;
+  } catch {
+    /* not converted yet */
+  }
+  const { webmToMp4 } = await import('./to-mp4');
+  const temp = await dir.getFileHandle(MP4_TEMP, { create: true });
+  const out = await temp.createWritable();
+  try {
+    await webmToMp4(await readVideo(meta), out, { onProgress, signal });
+    await out.close();
+  } catch (e) {
+    await out.abort().catch(() => {});
+    await dir.removeEntry(MP4_TEMP).catch(() => {});
+    throw e;
+  }
+  // Only a finished file gets the real name, so a cancelled or crashed conversion is never reused.
+  await (temp as FileSystemFileHandle & { move(name: string): Promise<void> }).move(MP4_COPY);
+  return (await dir.getFileHandle(MP4_COPY)).getFile();
+}
+
 export async function deleteRecording(id: string): Promise<void> {
   try {
     const root = await navigator.storage.getDirectory();

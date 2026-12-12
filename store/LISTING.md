@@ -32,7 +32,7 @@ RECORD A TAB, A WINDOW OR YOUR SCREEN
 • Record any other window or your whole screen through Chrome's share dialog, with a small recorder window for Pause, Stop and Discard
 • As sharp as your screen (2× on Retina), up to 1440p
 • A small bar with the timer, Pause, Stop and Discard; pop it out into a floating window to keep it out of the video
-• Saved every second, so a crash or a closed browser keeps the recording; download it as WebM
+• Saved every second, so a crash or a closed browser keeps the recording; download it as MP4, which plays everywhere
 
 MARK UP AND HIDE PRIVATE DETAILS
 • Arrows, boxes, text, numbered steps, callouts, stamps, a pen and a highlighter, with undo for every change

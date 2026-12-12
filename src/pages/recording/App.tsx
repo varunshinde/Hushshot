@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { buildFilename, withFolder } from '../../lib/export/filename';
 import { loadSettings, saveSettings } from '../../lib/settings';
-import { deleteRecording, getRecording, readVideo, type RecordingMeta } from '../../record/store';
+import { deleteRecording, getRecording, mp4Copy, readVideo, type RecordingMeta } from '../../record/store';
 import { fmtBytes, fmtDate, fmtDuration } from '../shared/format';
 import { IconDelete, IconDownload, IconMic, IconRecord } from '../shared/icons';
 import { RecordingTools } from './edition';
@@ -59,6 +59,9 @@ function Player({ id }: { id: string }) {
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null);
   // The video's own size: a window or screen can change size after the recording was set up.
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  // Converting a WebM recording to MP4: progress 0–1, or null when idle.
+  const [converting, setConverting] = useState<number | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let u: string | null = null;
@@ -89,12 +92,37 @@ function Player({ id }: { id: string }) {
   const fromTab = !meta.source || meta.source === 'tab' || meta.source === 'browser';
   const sound = [meta.tabAudio && (fromTab ? 'Tab sound' : 'Sound'), meta.mic && 'microphone'].filter(Boolean).join(' + ');
 
+  const save = async (href: string, ext: 'mp4' | 'webm') => {
+    const s = await loadSettings();
+    const name = buildFilename(s.filenameTemplate, { title: meta.title, date: new Date(meta.createdAt), ext });
+    await chrome.downloads.download({ url: href, filename: withFolder(s.downloadFolder, name), conflictAction: 'uniquify', saveAs: false });
+  };
   const download = async () => {
     if (!url) return;
-    const s = await loadSettings();
-    const name = buildFilename(s.filenameTemplate, { title: meta.title, date: new Date(meta.createdAt), ext: isMp4 ? 'mp4' : 'webm' });
-    await chrome.downloads.download({ url, filename: withFolder(s.downloadFolder, name), conflictAction: 'uniquify', saveAs: false });
+    await save(url, isMp4 ? 'mp4' : 'webm');
     setMsg({ text: 'Saved to your Downloads folder.' });
+  };
+  /** A WebM recording as MP4: converted on this computer the first time, then kept. */
+  const downloadMp4 = async () => {
+    if (converting !== null) return;
+    const abort = new AbortController();
+    abortRef.current = abort;
+    setMsg(null);
+    setConverting(0);
+    try {
+      const file = await mp4Copy(meta, (f) => setConverting(f), abort.signal);
+      const href = URL.createObjectURL(file);
+      await save(href, 'mp4');
+      // The download has its own copy once it starts.
+      setTimeout(() => URL.revokeObjectURL(href), 60_000);
+      setMsg({ text: 'Saved to your Downloads folder as MP4.' });
+    } catch (e) {
+      if ((e as DOMException).name === 'AbortError') setMsg({ text: 'Conversion cancelled.' });
+      else setMsg({ text: `Couldn't make an MP4: ${(e as Error).message}`, err: true });
+    } finally {
+      setConverting(null);
+      abortRef.current = null;
+    }
   };
   const remove = async () => {
     if (!confirm('Delete this recording? This can’t be undone.')) return;
@@ -117,9 +145,24 @@ function Player({ id }: { id: string }) {
             <span>{sound ? sound.charAt(0).toUpperCase() + sound.slice(1) : 'No sound'}</span>
           </p>
         </div>
-        <button class="primary" disabled={!url} onClick={download}>
-          <IconDownload /> Download {isMp4 ? 'MP4' : 'WebM'}
-        </button>
+        {isMp4 ? (
+          <button class="primary" disabled={!url} onClick={download}>
+            <IconDownload /> Download MP4
+          </button>
+        ) : (
+          <>
+            <button class="primary" disabled={!url || converting !== null} onClick={downloadMp4} title="Plays in QuickTime, Windows, VLC, phones and video editors">
+              <IconDownload /> {converting === null ? 'Download MP4' : `Making MP4… ${Math.round(converting * 100)}%`}
+            </button>
+            {converting !== null ? (
+              <button onClick={() => abortRef.current?.abort()}>Cancel</button>
+            ) : (
+              <button disabled={!url} onClick={download} title="Chrome's own format; plays in Chrome and some players">
+                WebM
+              </button>
+            )}
+          </>
+        )}
         <RecordingTools meta={meta} blob={blob} flash={(text, err) => setMsg({ text, err })} />
         <button class="danger" onClick={remove} title="Delete this recording">
           <IconDelete /> Delete

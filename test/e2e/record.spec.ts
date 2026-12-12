@@ -56,13 +56,85 @@ test('records a test pattern with pause and resume; the file has the right lengt
   expect(width).toBe(640);
   expect(duration).toBeGreaterThan(3.4);
   expect(duration).toBeLessThan(5.4);
-  await expect(page.getByRole('button', { name: /Download WebM/ })).toBeEnabled();
+  // MP4 by default: it plays everywhere.
+  expect(meta.mime).toBe('video/mp4');
+  await expect(page.getByRole('button', { name: /Download MP4/ })).toBeEnabled();
   // Playing works: time moves forward.
   await page.locator('video').evaluate(async (v: HTMLVideoElement) => {
     v.muted = true;
     await v.play();
   });
   await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
+});
+
+test('a WebM recording downloads as MP4: converted on this computer, with sound, once', async ({ ext }) => {
+  const { tabId } = await ext.open('demo.html');
+  await sw(ext, 'saveSettings', { recordMic: false, recordTabAudio: true, recordCountdown: false, recordFile: 'webm' });
+  const { id } = await sw<{ id: string }>(ext, 'recStart', tabId);
+  await expect.poll(async () => (await sw<any>(ext, 'recState'))?.phase).toBe('recording');
+  await settle(3500);
+  expect((await sw<{ saved: boolean }>(ext, 'recControl', 'stop')).saved).toBe(true);
+  const [meta] = (await sw<any[]>(ext, 'recList')).filter((m) => m.id === id);
+  expect(meta.mime).toBe('video/webm');
+
+  const { page, duration: webmDuration } = await openRecording(ext, id);
+  await expect(page.getByRole('button', { name: 'WebM' })).toBeEnabled();
+  await page.getByRole('button', { name: /Download MP4/ }).click();
+  await expect(page.getByText('Saved to your Downloads folder as MP4.')).toBeVisible({ timeout: 60_000 });
+
+  // The kept copy: an MP4 with H.264 video and AAC sound that a video element plays at the same length and size.
+  const mp4 = await page.evaluate(async (rid) => {
+    const root = await navigator.storage.getDirectory();
+    const dir = await (await root.getDirectoryHandle('recordings')).getDirectoryHandle(rid);
+    const file = await (await dir.getFileHandle('converted.mp4')).getFile();
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const text = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 4096))) + new TextDecoder('latin1').decode(bytes.subarray(Math.max(0, bytes.length - 65536)));
+    const names: string[] = [];
+    for await (const [n] of dir as unknown as AsyncIterable<[string]>) names.push(n);
+    const v = document.createElement('video');
+    v.muted = true;
+    v.src = URL.createObjectURL(file);
+    await new Promise((ok, bad) => {
+      v.onloadedmetadata = ok;
+      v.onerror = () => bad(new Error(`video error ${v.error?.code}`));
+    });
+    return { size: file.size, ftyp: text.slice(4, 8), avc: text.includes('avc1'), aac: text.includes('mp4a'), duration: v.duration, width: v.videoWidth, height: v.videoHeight, names };
+  }, id);
+  expect(mp4.ftyp).toBe('ftyp');
+  expect(mp4.avc).toBe(true);
+  expect(mp4.aac).toBe(true);
+  expect(mp4.width).toBe(640);
+  expect(mp4.height).toBe(360);
+  expect(Math.abs(mp4.duration - webmDuration)).toBeLessThan(0.5);
+  expect(mp4.names).not.toContain('converting.tmp');
+
+  // The download is that MP4.
+  const dl = await ext.sw.evaluate(async () => (await chrome.downloads.search({ orderBy: ['-startTime'], limit: 1 }))[0]);
+  // (Playwright saves downloads under random names, so check the type and who made it.)
+  expect(dl.mime).toBe('video/mp4');
+  expect(dl.byExtensionName).toMatch(/^Hushshot/);
+  await expect.poll(async () => (await ext.sw.evaluate(async (i) => (await chrome.downloads.search({ id: i }))[0].state, dl.id))).toBe('complete');
+  expect(dl.fileSize || (await ext.sw.evaluate(async (i) => (await chrome.downloads.search({ id: i }))[0].fileSize, dl.id))).toBe(mp4.size);
+
+  // A second download reuses the copy: no "Making MP4…" again.
+  await page.getByRole('button', { name: /Download MP4/ }).click();
+  await expect(page.getByText('Saved to your Downloads folder as MP4.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Making MP4/ })).toHaveCount(0);
+
+  // Deleting the recording deletes the copy too.
+  page.on('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: /Delete/ }).click();
+  const left = await ext.sw.evaluate(async (rid) => {
+    const root = await navigator.storage.getDirectory();
+    try {
+      await (await root.getDirectoryHandle('recordings')).getDirectoryHandle(rid);
+      return true;
+    } catch {
+      return false;
+    }
+  }, id);
+  expect(left).toBe(false);
+  await sw(ext, 'saveSettings', { recordFile: 'mp4' });
 });
 
 test('mixes in the microphone (fake device) when Mic is on', async ({ ext }) => {
@@ -74,7 +146,7 @@ test('mixes in the microphone (fake device) when Mic is on', async ({ ext }) => 
   expect((await sw<{ saved: boolean }>(ext, 'recControl', 'stop')).saved).toBe(true);
   const [meta] = (await sw<any[]>(ext, 'recList')).filter((m) => m.id === id);
   expect(meta.mic).toBe(true);
-  expect(meta.mime).toBe('video/webm');
+  expect(meta.mime).toBe('video/mp4');
   const { duration } = await openRecording(ext, id);
   expect(duration).toBeGreaterThan(1.5);
   await sw(ext, 'saveSettings', { recordMic: false });

@@ -1,5 +1,5 @@
 import { RECORD_QUALITIES, type RecordQuality, type Settings } from '../lib/settings';
-import { FREE_RECORD_CAPS, type RecordCaps } from './caps';
+import { FREE_RECORD_CAPS, mp4Supported, type RecordCaps } from './caps';
 import { transformVideo } from './edition';
 import { deleteRecording, putRecording, updateRecording, writeChunk, type RecordingMeta, type RecordingSource } from './store';
 
@@ -59,7 +59,7 @@ export interface Effective {
 
 /** The settings as they apply: Pro-only choices fall back to the free ones without a licence. */
 export function effective(s: Settings, caps: RecordCaps): Effective {
-  return { quality: allowedQuality(s.recordQuality, caps.maxQuality), fps: caps.fps60 && s.recordFps === 60 ? 60 : 30, mp4: caps.mp4 && s.recordFormat === 'mp4' };
+  return { quality: allowedQuality(s.recordQuality, caps.maxQuality), fps: caps.fps60 && s.recordFps === 60 ? 60 : 30, mp4: s.recordFile === 'mp4' && mp4Supported() };
 }
 
 /**
@@ -215,7 +215,10 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
       mimeType: mime,
       videoBitsPerSecond: bitrateFor(settings.width ?? 1920, settings.height ?? 1080, eff.fps),
       audioBitsPerSecond: 128_000,
-    });
+      // Chrome writes MP4 a key frame at a time: one every second keeps "saved every second" true
+      // (and crash recovery working). WebM is written as it goes either way.
+      ...(mime.startsWith('video/mp4') ? { videoKeyFrameIntervalDuration: 1000 } : {}),
+    } as MediaRecorderOptions);
     const meta: RecordingMeta = {
       id: req.id,
       title: req.title || 'Recording',

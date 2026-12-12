@@ -167,7 +167,7 @@ Press **Esc** to cancel at any time. To change the shortcuts, go to `chrome://ex
 
 ### Recording a tab
 
-Click **Record this tab** in the menu. After a 3-2-1 countdown on the toolbar icon, Hushshot records the tab's video and sound; turn on **Mic** to add your voice (Chrome asks once). A small bar on the page shows the time with **Pause**, **Stop** and **Discard**; drag it anywhere, or click **Pop out** to move it into an always-on-top window so it isn't in the video. The toolbar menu has the same controls. When you stop, the recording opens with a player and **Download WebM**.
+Click **Record this tab** in the menu. After a 3-2-1 countdown on the toolbar icon, Hushshot records the tab's video and sound; turn on **Mic** to add your voice (Chrome asks once). A small bar on the page shows the time with **Pause**, **Stop** and **Discard**; drag it anywhere, or click **Pop out** to move it into an always-on-top window so it isn't in the video. The toolbar menu has the same controls. When you stop, the recording opens with a player and **Download MP4**, which plays in QuickTime, Windows, VLC, on phones and in video editors. (Settings → Recording → **File format** switches to WebM; a WebM recording can still be downloaded as MP4, converted on your computer.)
 
 - The tab keeps playing sound while it records, and only that tab is recorded, without a screen-picker dialog. It's recorded at the screen's real sharpness (2× on Retina), up to 1440p by default.
 - Recordings are saved every second to the extension's private storage, so a crash or a closed browser keeps everything up to that moment.
@@ -270,7 +270,7 @@ Only bundled languages are offered; nothing is downloaded at runtime. To add one
 
 ## Known limitations
 
-- **Recording:** videos are saved as WebM. Window and screen recording use Chrome's share dialog each time, and a window's own sound is recorded only where Chrome and the system offer it. The floating bar is part of the page, so it appears in the video until you pop it out; if the recorded tab moves to a new page, use the toolbar menu to stop.
+- **Recording:** videos are saved as MP4 (H.264 and AAC) on Chrome 126 or newer, otherwise WebM. Converting a WebM to MP4 re-encodes it on your computer, which takes a while for long recordings. Window and screen recording use Chrome's share dialog each time, and a window's own sound is recorded only where Chrome and the system offer it. The floating bar is part of the page, so it appears in the video until you pop it out; if the recorded tab moves to a new page, use the toolbar menu to stop.
 - **Resolution:** the Quality setting needs Sharp mode. With Sharp mode off, captures use your screen's pixel ratio.
 - **DevTools device emulation** is reset by a Sharp-mode capture if it was turned on. Chrome drops those settings when the capture finishes, so they can't be put back.
 - **Sticky and fixed elements** are detected heuristically. Elements that a script makes sticky only while you scroll may still repeat.

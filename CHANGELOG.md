@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: MP4 recordings
+
+- **Recordings are MP4** (H.264 video and AAC sound), so they play in QuickTime, Windows, VLC, on phones and in video editors. MP4 is now free for everyone. Settings → Recording → **File format** switches back to WebM if you prefer.
+- **Download MP4 for WebM recordings:** recordings saved as WebM (all recordings before this version) get a **Download MP4** button. Hushshot converts the video on your computer with Chrome's own encoders, shows how far along it is, can be cancelled, and keeps the MP4 so the next download is instant. Nothing is uploaded.
+
 ## 0.5.1 (2026-12-11): Window and screen recording fix
 
 - **Fixed:** Chrome's share dialog had no room in the small recorder window, so the list of windows and screens was hidden and **Share** stayed greyed out. The recorder window now grows to fit the dialog when you click **Choose what to record**, and shrinks back once you've picked.

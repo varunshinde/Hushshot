@@ -17,7 +17,7 @@ interface Vint {
 }
 
 /** An EBML element ID: 1–4 bytes, the length marker is kept as part of the ID. */
-function readId(b: Uint8Array, pos: number): { id: number; length: number } | null {
+export function readId(b: Uint8Array, pos: number): { id: number; length: number } | null {
   const first = b[pos];
   if (first === undefined || first === 0) return null;
   const length = Math.clz32(first) - 23; // 1 for 0x80.., 2 for 0x40.., …
@@ -28,7 +28,7 @@ function readId(b: Uint8Array, pos: number): { id: number; length: number } | nu
 }
 
 /** An EBML size: 1–8 bytes with the length marker removed. All ones means "unknown size". */
-function readSize(b: Uint8Array, pos: number): Vint | null {
+export function readSize(b: Uint8Array, pos: number): Vint | null {
   const first = b[pos];
   if (first === undefined || first === 0) return null;
   const length = Math.clz32(first) - 23;
@@ -56,7 +56,7 @@ function encodeSize(value: number, min = 1): Uint8Array {
   return out;
 }
 
-function readUint(b: Uint8Array, pos: number, len: number): number {
+export function readUint(b: Uint8Array, pos: number, len: number): number {
   let v = 0;
   for (let i = 0; i < len; i++) v = v * 256 + b[pos + i];
   return v;

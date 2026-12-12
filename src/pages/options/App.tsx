@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { buildFilename } from '../../lib/export/filename';
+import { mp4Supported } from '../../record/caps';
 import {
   advancedDefaults,
   BUNDLED_OCR_LANGUAGES,
@@ -226,6 +227,16 @@ export function App() {
                   ['720p', '720p'],
                   ['1080p', '1080p (Full HD)'],
                   ['1440p', '1440p'],
+                ])}
+              </Row>
+              <Row
+                id="recordFile"
+                name="File format"
+                help={mp4Supported() ? 'MP4 plays everywhere: QuickTime, Windows, VLC, phones and video editors. WebM plays in Chrome and some players.' : 'MP4 needs Chrome 126 or newer; recordings are saved as WebM until then.'}
+              >
+                {sel('recordFile', [
+                  ['mp4', 'MP4 (plays everywhere)'],
+                  ['webm', 'WebM'],
                 ])}
               </Row>
               <Row id="recordMaxMinutes" name="Stop after (minutes)" help="Recordings stop and save automatically after this long.">
