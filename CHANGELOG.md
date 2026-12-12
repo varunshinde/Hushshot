@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (2026-12-11): Window and screen recording fix
+
+- **Fixed:** Chrome's share dialog had no room in the small recorder window, so the list of windows and screens was hidden and **Share** stayed greyed out. The recorder window now grows to fit the dialog when you click **Choose what to record**, and shrinks back once you've picked.
+- The share dialog opens on **Window** (a tab has its own **Record this tab** button).
+- On a Mac, the recorder window says where to allow Chrome to record the screen if the list of windows is empty.
+- The recording page shows the video's own size.
+
 ## 0.5.0 (2026-12-05): Record a window or the screen
 
 - **Window or screen** in the menu opens a small recorder window. Click **Choose what to record** and Chrome asks which window or screen to share; then a timer, **Pause**, **Stop** and **Discard** (asks for a second click) are in that window. You can also stop from the toolbar icon or Chrome's "Stop sharing" bar.
