@@ -321,3 +321,39 @@ test('the popup opens the recorder window; the window asks before recording anyt
   expect(await sw(ext, 'recState')).toBeNull();
   expect(ext.monitor.foreign()).toEqual([]);
 });
+
+test("the recorder window grows to fit Chrome's share dialog, opens it on Window, and shrinks back if it's closed", async ({ ext }) => {
+  // In a small window Chrome's dialog has no room for its list, so nothing can be picked and Share stays greyed out.
+  await (await ext.hooks()).evaluate(() => chrome.storage.local.set({ tipsSeen: true }));
+  await sw(ext, 'saveSettings', { recordMic: false, recordCountdown: false });
+  const { tabId } = await ext.open('demo.html');
+  const popup = await ext.context.newPage();
+  await popup.goto(`chrome-extension://${ext.extId}/popup.html?tab=${tabId}`);
+  const opened = ext.context.waitForEvent('page', (p) => p.url().includes('/screenrec.html'));
+  await popup.getByRole('button', { name: /Window or screen/ }).click();
+  const rec = await opened;
+  await rec.getByRole('button', { name: 'Choose what to record' }).waitFor();
+  const size = () =>
+    ext.sw.evaluate(async () => {
+      const [t] = await chrome.tabs.query({ url: chrome.runtime.getURL('/screenrec.html') });
+      const w = await chrome.windows.get(t.windowId);
+      return `${w.type} ${w.width}x${w.height}`;
+    });
+  // Stand in for Chrome's dialog: note what was asked for, and close it when told to.
+  await rec.evaluate(() => {
+    const w = window as any;
+    navigator.mediaDevices.getDisplayMedia = (opts?: DisplayMediaStreamOptions) => {
+      w.__asked = opts;
+      return new Promise((_, reject) => (w.__closePicker = () => reject(new DOMException('Permission denied', 'NotAllowedError'))));
+    };
+  });
+  await rec.getByRole('button', { name: 'Choose what to record' }).click();
+  await expect.poll(() => rec.evaluate(() => !!(window as any).__asked)).toBe(true);
+  expect(await size()).toBe('popup 760x720');
+  expect(await rec.evaluate(() => ((window as any).__asked.video as MediaTrackConstraints).displaySurface)).toBe('window');
+  await rec.evaluate(() => (window as any).__closePicker());
+  await expect(rec.getByRole('button', { name: 'Choose what to record' })).toBeEnabled();
+  await expect.poll(size).toBe('popup 380x300');
+  await expect(rec.getByRole('alert')).toHaveCount(0);
+  expect(await sw(ext, 'recState')).toBeNull();
+});

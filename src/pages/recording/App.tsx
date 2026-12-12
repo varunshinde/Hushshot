@@ -57,6 +57,8 @@ function Player({ id }: { id: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null);
+  // The video's own size: a window or screen can change size after the recording was set up.
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 
   useEffect(() => {
     let u: string | null = null;
@@ -110,7 +112,7 @@ function Player({ id }: { id: string }) {
             <span>{fmtDate(meta.createdAt)}</span>
             <span>{fmtDuration(meta.durationMs)}</span>
             <span>{SOURCE_LABEL[meta.source ?? 'tab']}</span>
-            {meta.width > 0 && <span>{`${meta.width} × ${meta.height}${meta.fps === 60 ? ' · 60 fps' : ''}`}</span>}
+            {(size || meta.width > 0) && <span>{`${size?.w ?? meta.width} × ${size?.h ?? meta.height}${meta.fps === 60 ? ' · 60 fps' : ''}`}</span>}
             <span>{fmtBytes(blob?.size ?? meta.bytes)}</span>
             <span>{sound ? sound.charAt(0).toUpperCase() + sound.slice(1) : 'No sound'}</span>
           </p>
@@ -131,7 +133,14 @@ function Player({ id }: { id: string }) {
           {msg.text}
         </p>
       )}
-      <div class="stage">{url ? <video src={url} controls autoPlay={false} preload="metadata" aria-label="Recording" /> : <p class="muted">Preparing the video…</p>}</div>
+      <div class="stage">{url ? <video
+              src={url}
+              controls
+              autoPlay={false}
+              preload="metadata"
+              aria-label="Recording"
+              onLoadedMetadata={(e) => e.currentTarget.videoWidth > 0 && setSize({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
+            /> : <p class="muted">Preparing the video…</p>}</div>
     </main>
   );
 }

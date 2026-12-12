@@ -18,6 +18,35 @@ type Phase = 'idle' | 'picking' | 'countdown' | 'recording' | 'paused' | 'saving
 
 const TEST = import.meta.env.MODE === 'e2e' && new URLSearchParams(location.search).has('test');
 
+/** Chrome's share dialog is drawn inside this window: in a small one it hides the list, so nothing can be picked. */
+const PICKER_SIZE = { width: 760, height: 720 };
+/** The recorder's own size while recording. */
+const COMPACT_SIZE = { width: 380, height: 300 };
+
+/** Resize this recorder window around its centre, kept on the screen. Only the popup window; never a normal browser window. */
+async function resizeSelf(size: { width: number; height: number }) {
+  if (TEST) return;
+  try {
+    const win = await chrome.windows.getCurrent();
+    if (win.type !== 'popup' || win.id === undefined) return;
+    const s = screen as Screen & { availLeft?: number; availTop?: number };
+    const width = Math.min(size.width, s.availWidth);
+    const height = Math.min(size.height, s.availHeight);
+    if (win.width === width && win.height === height) return;
+    const minLeft = s.availLeft ?? 0;
+    const minTop = s.availTop ?? 0;
+    const cx = (win.left ?? minLeft) + (win.width ?? width) / 2;
+    const cy = (win.top ?? minTop) + (win.height ?? height) / 2;
+    const left = Math.round(Math.min(Math.max(cx - width / 2, minLeft), minLeft + s.availWidth - width));
+    const top = Math.round(Math.min(Math.max(cy - height / 2, minTop), minTop + s.availHeight - height));
+    await chrome.windows.update(win.id, { width, height, left, top });
+  } catch {
+    // Resizing is a convenience; the recording works without it.
+  }
+}
+
+const IS_MAC = /Mac/i.test(navigator.platform);
+
 export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -87,11 +116,14 @@ export function App() {
     const eff = effective(settings, caps);
     const cleanups: (() => void)[] = [];
     let display: MediaStream;
+    // Room for the share dialog's list of windows and screens.
+    await resizeSelf(PICKER_SIZE);
     try {
       display = TEST
         ? testSource(cleanups)
         : await navigator.mediaDevices.getDisplayMedia({
-            video: displayVideo(eff),
+            // Open the dialog on Window rather than Chrome Tab (a tab has its own Record button).
+            video: { ...displayVideo(eff), displaySurface: 'window' },
             audio: settings.recordTabAudio,
             // Not this window itself; whole-screen and window choices both offered.
             selfBrowserSurface: 'exclude',
@@ -100,10 +132,12 @@ export function App() {
           } as DisplayMediaStreamOptions);
     } catch (e) {
       setPhase('idle');
+      void resizeSelf(COMPACT_SIZE);
       // Closing the picker is not an error.
       if ((e as DOMException).name !== 'NotAllowedError') setError(`Chrome couldn't start the recording (${(e as Error).message}).`);
       return;
     }
+    void resizeSelf(COMPACT_SIZE);
     const surface = (display.getVideoTracks()[0]?.getSettings() as { displaySurface?: string } | undefined)?.displaySurface;
     const label = surface === 'monitor' ? 'Screen recording' : surface === 'browser' ? 'Tab recording' : 'Window recording';
     setWhat(surface === 'monitor' ? 'your screen' : surface === 'browser' ? 'a tab' : 'a window');
@@ -161,6 +195,11 @@ export function App() {
       <main class="sr">
         <h1>Record a window or your screen</h1>
         <p class="muted">Chrome will ask which window or screen to share. The video stays on this computer.</p>
+        {IS_MAC && (
+          <p class="muted hint">
+            No windows to pick? Allow Chrome in System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording, then reopen Chrome.
+          </p>
+        )}
         <div class="opts">
           <label class="inline">
             <input type="checkbox" checked={settings.recordTabAudio} onChange={(e) => update({ recordTabAudio: e.currentTarget.checked })} /> Sound
