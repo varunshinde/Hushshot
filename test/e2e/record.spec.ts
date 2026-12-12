@@ -108,13 +108,14 @@ test('a WebM recording downloads as MP4: converted on this computer, with sound,
   expect(Math.abs(mp4.duration - webmDuration)).toBeLessThan(0.5);
   expect(mp4.names).not.toContain('converting.tmp');
 
-  // The download is that MP4.
-  const dl = await ext.sw.evaluate(async () => (await chrome.downloads.search({ orderBy: ['-startTime'], limit: 1 }))[0]);
+  // The download is that MP4 (checked once Chrome has finished saving it).
+  const newest = () => ext.sw.evaluate(async () => (await chrome.downloads.search({ orderBy: ['-startTime'], limit: 1 }))[0]);
+  await expect.poll(async () => (await newest())?.state, { timeout: 30_000 }).toBe('complete');
+  const dl = await newest();
   // (Playwright saves downloads under random names, so check the type and who made it.)
   expect(dl.mime).toBe('video/mp4');
   expect(dl.byExtensionName).toMatch(/^Hushshot/);
-  await expect.poll(async () => (await ext.sw.evaluate(async (i) => (await chrome.downloads.search({ id: i }))[0].state, dl.id))).toBe('complete');
-  expect(dl.fileSize || (await ext.sw.evaluate(async (i) => (await chrome.downloads.search({ id: i }))[0].fileSize, dl.id))).toBe(mp4.size);
+  expect(dl.fileSize).toBe(mp4.size);
 
   // A second download reuses the copy: no "Making MP4…" again.
   await page.getByRole('button', { name: /Download MP4/ }).click();
@@ -124,16 +125,17 @@ test('a WebM recording downloads as MP4: converted on this computer, with sound,
   // Deleting the recording deletes the copy too.
   page.on('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: /Delete/ }).click();
-  const left = await ext.sw.evaluate(async (rid) => {
-    const root = await navigator.storage.getDirectory();
-    try {
-      await (await root.getDirectoryHandle('recordings')).getDirectoryHandle(rid);
-      return true;
-    } catch {
-      return false;
-    }
-  }, id);
-  expect(left).toBe(false);
+  const exists = () =>
+    ext.sw.evaluate(async (rid) => {
+      const root = await navigator.storage.getDirectory();
+      try {
+        await (await root.getDirectoryHandle('recordings')).getDirectoryHandle(rid);
+        return true;
+      } catch {
+        return false;
+      }
+    }, id);
+  await expect.poll(exists).toBe(false);
   await sw(ext, 'saveSettings', { recordFile: 'mp4' });
 });
 
