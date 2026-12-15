@@ -20,28 +20,25 @@ import {
   IconTrash,
   IconUndo,
 } from './icons';
+import { t as tr } from '../../i18n/t';
 
-const TOOLS: { t: AnnTool; label: string; key: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
-  { t: 'select', label: 'Select and move', key: 'V', Icon: IconPointer },
-  { t: 'arrow', label: 'Arrow', key: 'A', Icon: IconArrow },
-  { t: 'line', label: 'Line', key: 'L', Icon: IconLine },
-  { t: 'rect', label: 'Rectangle', key: 'R', Icon: IconRect },
-  { t: 'ellipse', label: 'Ellipse', key: 'O', Icon: IconEllipse },
-  { t: 'pen', label: 'Pen', key: 'P', Icon: IconPen },
-  { t: 'highlighter', label: 'Highlighter', key: 'H', Icon: IconHighlighter },
-  { t: 'text', label: 'Text', key: 'T', Icon: IconTextTool },
-  { t: 'step', label: 'Numbered step', key: 'N', Icon: IconStep },
-  { t: 'callout', label: 'Callout', key: 'K', Icon: IconCallout },
-  { t: 'stamp', label: 'Stamp', key: 'E', Icon: IconStamp },
-  { t: 'redact', label: 'Redact', key: 'B', Icon: IconRedact },
-  { t: 'spotlight', label: 'Spotlight', key: 'S', Icon: IconSpotlight },
+const TOOLS: { t: AnnTool; key: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
+  { t: 'select', key: 'V', Icon: IconPointer },
+  { t: 'arrow', key: 'A', Icon: IconArrow },
+  { t: 'line', key: 'L', Icon: IconLine },
+  { t: 'rect', key: 'R', Icon: IconRect },
+  { t: 'ellipse', key: 'O', Icon: IconEllipse },
+  { t: 'pen', key: 'P', Icon: IconPen },
+  { t: 'highlighter', key: 'H', Icon: IconHighlighter },
+  { t: 'text', key: 'T', Icon: IconTextTool },
+  { t: 'step', key: 'N', Icon: IconStep },
+  { t: 'callout', key: 'K', Icon: IconCallout },
+  { t: 'stamp', key: 'E', Icon: IconStamp },
+  { t: 'redact', key: 'B', Icon: IconRedact },
+  { t: 'spotlight', key: 'S', Icon: IconSpotlight },
 ];
 
-const REDACT_MODES: { m: RedactMode; label: string }[] = [
-  { m: 'pixelate', label: 'Pixelate' },
-  { m: 'blur', label: 'Blur' },
-  { m: 'box', label: 'Black box' },
-];
+const REDACT_MODES: RedactMode[] = ['pixelate', 'blur', 'box'];
 
 /** Which style controls apply to a tool or a selected annotation. */
 function controlsFor(kind: string) {
@@ -90,63 +87,63 @@ export function AnnotateBar({ editor: ed, scale, onFindPrivate }: Props) {
   return (
     <div class="ann-bar">
       <div class="ann-row">
-        <div class="seg ann-tools" role="radiogroup" aria-label="Annotation tool">
-          {TOOLS.map(({ t, label, key, Icon }) => (
+        <div class="seg ann-tools" role="radiogroup" aria-label={tr('ann.tools')}>
+          {TOOLS.map(({ t, key, Icon }) => (
             <button
               key={t}
               role="radio"
               aria-checked={ed.tool === t}
               aria-pressed={ed.tool === t}
-              aria-label={label}
-              title={`${label} (${key})`}
+              aria-label={tr(`ann.tool.${t}`)}
+              title={`${tr(`ann.tool.${t}`)} (${key})`}
               onClick={() => (ed.setTool(t), t !== 'select' && ed.setSelected(null))}
             >
               <Icon size={18} />
             </button>
           ))}
         </div>
-        <button class="icon-only" disabled={!ed.canUndo} onClick={ed.undo} aria-label="Undo" title="Undo (⌘Z)">
+        <button class="icon-only flip-rtl" disabled={!ed.canUndo} onClick={ed.undo} aria-label={tr('ann.undo')} title={`${tr('ann.undo')} (⌘Z)`}>
           <IconUndo />
         </button>
-        <button class="icon-only" disabled={!ed.canRedo} onClick={ed.redo} aria-label="Redo" title="Redo (⌘⇧Z)">
+        <button class="icon-only flip-rtl" disabled={!ed.canRedo} onClick={ed.redo} aria-label={tr('ann.redo')} title={`${tr('ann.redo')} (⌘⇧Z)`}>
           <IconRedo />
         </button>
-        <button onClick={onFindPrivate} title="Find email addresses, phone numbers, card numbers and keys to hide">
-          <IconShield /> Find private info
+        <button onClick={onFindPrivate} title={tr('ann.private.title')}>
+          <IconShield /> {tr('ann.private')}
         </button>
       </div>
-      <div class="ann-row ann-style" aria-label="Style">
+      <div class="ann-row ann-style" aria-label={tr('ann.style')}>
         {c.color && (
-          <div class="swatches" role="radiogroup" aria-label="Colour">
+          <div class="swatches" role="radiogroup" aria-label={tr('ann.colour')}>
             {COLORS.map((col) => (
               <button
                 key={col}
                 role="radio"
                 aria-checked={st.color === col}
-                aria-label={`Colour ${col}`}
+                aria-label={tr('ann.colourValue', { colour: col })}
                 class={`swatch${st.color === col ? ' on' : ''}`}
                 style={{ background: col }}
                 onClick={() => setStyle({ color: col })}
               />
             ))}
-            <input type="color" aria-label="Custom colour" value={st.color} onChange={(e) => setStyle({ color: e.currentTarget.value })} />
+            <input type="color" aria-label={tr('ann.customColour')} value={st.color} onChange={(e) => setStyle({ color: e.currentTarget.value })} />
           </div>
         )}
         {c.width && (
           <label class="inline">
-            Width
+            {tr('ann.width')}
             <input type="range" min={1} max={24} value={st.width} onInput={(e) => ed.setStyle({ width: Number(e.currentTarget.value) })} onChange={(e) => setStyle({ width: Number(e.currentTarget.value) })} />
           </label>
         )}
         {c.size && (
           <label class="inline">
-            Size
+            {tr('ann.size')}
             <input type="range" min={10} max={96} value={st.size} onInput={(e) => ed.setStyle({ size: Number(e.currentTarget.value) })} onChange={(e) => setStyle({ size: Number(e.currentTarget.value) })} />
           </label>
         )}
         {c.opacity && (
           <label class="inline">
-            Opacity
+            {tr('ann.opacity')}
             <input
               type="range"
               min={10}
@@ -160,20 +157,20 @@ export function AnnotateBar({ editor: ed, scale, onFindPrivate }: Props) {
         {c.fill && (
           <label class="inline">
             <input type="checkbox" checked={st.fill} onChange={(e) => setStyle({ fill: e.currentTarget.checked })} />
-            {kind === 'text' ? 'Background' : 'Filled'}
+            {tr(kind === 'text' ? 'ann.background' : 'ann.filled')}
           </label>
         )}
         {c.redact && (
-          <div class="seg" role="radiogroup" aria-label="Redaction style">
-            {REDACT_MODES.map(({ m, label }) => (
+          <div class="seg" role="radiogroup" aria-label={tr('ann.redactStyle')}>
+            {REDACT_MODES.map((m) => (
               <button key={m} role="radio" aria-checked={st.redact === m} aria-pressed={st.redact === m} onClick={() => setStyle({ redact: m })}>
-                {label}
+                {tr(`ann.redact.${m}`)}
               </button>
             ))}
           </div>
         )}
         {c.stamp && (
-          <div class="stamps" role="radiogroup" aria-label="Stamp">
+          <div class="stamps" role="radiogroup" aria-label={tr('ann.tool.stamp')}>
             {STAMPS.map((g) => (
               <button key={g} role="radio" aria-checked={st.stamp === g} class={st.stamp === g ? 'on' : ''} onClick={() => setStyle({ stamp: g })}>
                 {g}
@@ -181,11 +178,11 @@ export function AnnotateBar({ editor: ed, scale, onFindPrivate }: Props) {
             ))}
           </div>
         )}
-        {kind === 'redact' && <span class="muted small">Hidden pixels and text are removed from every download.</span>}
-        {kind === 'spotlight' && <span class="muted small">Dims everything outside the boxes you draw.</span>}
+        {kind === 'redact' && <span class="muted small">{tr('ann.redact.note')}</span>}
+        {kind === 'spotlight' && <span class="muted small">{tr('ann.spotlight.note')}</span>}
         {sel && (
-          <button onClick={() => ed.remove(sel.id)} aria-label="Delete annotation" title="Delete (⌫)">
-            <IconTrash /> Delete
+          <button onClick={() => ed.remove(sel.id)} aria-label={tr('ann.delete.label')} title={`${tr('ann.delete')} (⌫)`}>
+            <IconTrash /> {tr('ann.delete')}
           </button>
         )}
       </div>

@@ -1,5 +1,6 @@
 import type { CaptureEngine, Shot, ShotRequest } from './types';
 import { base64ToBytes, pngSize } from './types';
+import { tc } from '../../i18n/core';
 
 /**
  * Engine B: scroll-and-stitch with chrome.tabs.captureVisibleTab (PNG, native
@@ -25,7 +26,7 @@ export class ScrollEngine implements CaptureEngine {
       const wait = this.last + delay - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       const tab = await chrome.tabs.get(this.tabId);
-      if (!tab.active) throw new Error('The tab was switched away during capture. Keep it in front and try again.');
+      if (!tab.active) throw new Error(tc('bg.tabSwitched'));
       try {
         this.last = Date.now();
         const url = await chrome.tabs.captureVisibleTab(this.windowId, { format: 'png' });

@@ -1,5 +1,6 @@
 import { FileSystemWritableFileStreamTarget, Muxer } from 'mp4-muxer';
 import { readId, readSize, readUint } from './webm';
+import { t } from '../i18n/t';
 
 /**
  * Turns a WebM recording into an MP4 (H.264 video, AAC sound) that plays in
@@ -88,7 +89,7 @@ class Reader {
     return { b: this.buf, at: this.pos - this.bufStart };
   }
   async bytes(n: number): Promise<Uint8Array> {
-    if (!(await this.need(n))) throw new Error('The recording file ends early.');
+    if (!(await this.need(n))) throw new Error(t('mp4.endsEarly'));
     const { b, at } = this.view();
     this.pos += n;
     return b.slice(at, at + n);
@@ -223,7 +224,7 @@ export async function* demuxWebm(blob: Blob): AsyncGenerator<WebmItem> {
         if (!track || block.length < track.length + 3) break;
         const rel = new DataView(block.buffer, block.byteOffset + track.length, 2).getInt16(0);
         const flags = block[track.length + 2];
-        if (flags & 0x06) throw new Error('This recording uses a WebM layout Hushshot can’t convert (laced frames).');
+        if (flags & 0x06) throw new Error(t('mp4.laced'));
         yield {
           kind: 'frame',
           track: track.value,
@@ -276,15 +277,15 @@ function room(codec: { readonly decodeQueueSize?: number; readonly encodeQueueSi
  * Resolves when the file is complete; the stream is closed by the caller.
  */
 export async function webmToMp4(webm: Blob, out: FileSystemWritableFileStream, opts: ConvertOptions = {}): Promise<{ width: number; height: number; audio: 'aac' | 'opus' | null }> {
-  if (typeof VideoEncoder === 'undefined' || typeof VideoDecoder === 'undefined') throw new Error('This version of Chrome can’t convert video. Update Chrome and try again.');
+  if (typeof VideoEncoder === 'undefined' || typeof VideoDecoder === 'undefined') throw new Error(t('mp4.noWebCodecs'));
   const items = demuxWebm(webm);
   const first = await items.next();
-  if (first.done || first.value.kind !== 'tracks') throw new Error('This file isn’t a recording Hushshot can read.');
+  if (first.done || first.value.kind !== 'tracks') throw new Error(t('mp4.notRecording'));
   const vTrack = first.value.tracks.find((t) => t.type === 'video');
   const aTrack = first.value.tracks.find((t) => t.type === 'audio');
-  if (!vTrack) throw new Error('This recording has no video to convert.');
+  if (!vTrack) throw new Error(t('mp4.noVideoTrack'));
   const decoderCodec = DECODER_CODEC[vTrack.codec];
-  if (!decoderCodec) throw new Error(`This recording's video (${vTrack.codec}) can't be converted.`);
+  if (!decoderCodec) throw new Error(t('mp4.codec', { codec: vTrack.codec }));
 
   // H.264 needs even sizes.
   const width = Math.max(2, (vTrack.width ?? 1280) & ~1);
@@ -299,7 +300,7 @@ export async function webmToMp4(webm: Blob, out: FileSystemWritableFileStream, o
       break;
     }
   }
-  if (!encoderConfig) throw new Error('Chrome can’t make H.264 video on this computer, so MP4 isn’t available. Download the WebM instead.');
+  if (!encoderConfig) throw new Error(t('mp4.noH264'));
 
   // Sound: AAC plays everywhere; Opus in MP4 where Chrome has no AAC encoder (some Linux builds).
   let audioConfig: AudioEncoderConfig | null = null;
@@ -425,7 +426,7 @@ export async function webmToMp4(webm: Blob, out: FileSystemWritableFileStream, o
     }
   }
   for (const f of held.values()) send(f, null);
-  if (!seenKey && !failure) throw new Error('This recording has no video frames to convert.');
+  if (!seenKey && !failure) throw new Error(t('mp4.noFrames'));
 
   await decoder.flush().catch(fail);
   await aDecoder?.flush().catch(fail);

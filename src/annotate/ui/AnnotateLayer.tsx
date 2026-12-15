@@ -21,6 +21,7 @@ import {
   type Pt,
 } from '../model';
 import type { Editor } from './state';
+import { t } from '../../i18n/t';
 
 interface Props {
   rec: CaptureRecord;
@@ -418,9 +419,10 @@ function TextEditor(p: { a: Of<'text' | 'callout'>; L: (x: number) => number; T:
     <textarea
       ref={ref}
       class="ann-text"
-      aria-label={a.kind === 'callout' ? 'Callout text' : 'Text'}
+      aria-label={t(a.kind === 'callout' ? 'ann.calloutText' : 'ann.tool.text')}
       value={a.text}
-      placeholder="Type here"
+      placeholder={t('ann.typeHere')}
+      dir="auto"
       spellcheck={false}
       style={{
         left: `${p.L(box.x)}px`,

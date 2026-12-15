@@ -1,0 +1,54 @@
+# Chrome Web Store listing: Indonesian (id)
+
+In the developer dashboard, open Store listing, add the language Indonesian and paste the description below. The name and summary come from the extension itself. Screenshots: `store/images/id/`.
+
+**Description:**
+
+```
+Tangkap seluruh halaman web dengan ketajaman sempurna, beri anotasi, sembunyikan info pribadi, dan simpan setiap screenshot di komputer Anda sendiri.
+
+Baru di versi 0.7.0: Hushshot kini tersedia dalam bahasa Anda. Tersedia dalam English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский, dan Bahasa Indonesia, mengikuti bahasa Chrome, dan Anda dapat memilih bahasa lain di Setelan. Rekaman disimpan sebagai MP4, sehingga dapat diputar di QuickTime, Windows, VLC, dan ponsel. Juga sudah tersedia: editor anotasi dan penyembunyian yang benar-benar menghapus info pribadi. Gratis.
+
+Hushshot sama sekali tidak membuat permintaan jaringan. Tanpa akun, tanpa analisis, dan tanpa upload. Semua yang dibutuhkan, termasuk model pengenalan teks, sudah ada di dalam ekstensi.
+
+TANGKAP
+• Seluruh halaman, area yang terlihat, area yang Anda gambar, atau satu elemen
+• Mode Tajam menggambar ulang halaman pada 2×, 3×, atau 4×, sehingga teks tetap tajam saat diperbesar
+• Halaman panjang, halaman dengan area gulir sendiri, header lengket, dan gambar yang dimuat lambat ditangani untuk Anda
+• Banner cookie dan gelembung chat tidak ikut ditangkap secara default
+• Pintasan keyboard untuk setiap mode tangkapan
+
+REKAM TAB, JENDELA, ATAU LAYAR ANDA
+• Rekam video dan suara tab saat ini dengan sekali klik, tanpa pemilih layar; tambahkan mikrofon jika mau
+• Rekam jendela lain atau seluruh layar melalui dialog berbagi Chrome, dengan jendela kecil untuk Jeda, Berhenti, dan Buang
+• Setajam layar Anda (2× di Retina), hingga 1440p
+• Bilah kecil dengan pengatur waktu, Jeda, Berhenti, dan Buang; lepaskan ke jendela mengambang agar tidak ikut terekam
+• Disimpan setiap detik, sehingga rekaman tetap aman meski browser error atau ditutup; download sebagai MP4 yang dapat diputar di mana saja
+
+ANOTASI DAN SEMBUNYIKAN INFO PRIBADI
+• Panah, kotak, teks, langkah bernomor, balon teks, stempel, pena, dan stabilo, dengan urungkan untuk setiap perubahan
+• Buramkan, pikselkan, atau tutup hitam apa pun yang pribadi: piksel dan teks yang disembunyikan benar-benar dihapus dari setiap download
+• Cari info pribadi: menemukan alamat email, nomor telepon, nomor kartu, dan kunci API untuk Anda, di komputer Anda
+
+SIMPAN DAN BAGIKAN
+• Download PNG, JPEG, WebP, atau PDF dengan sekali klik; tombolnya mengingat pilihan Anda
+• PDF dengan gambar lossless, ukuran kertas, margin, dan batas halaman cerdas yang tidak memotong teks
+• PDF yang dapat dicari: setiap kata dapat ditemukan dan dipilih, termasuk kata di dalam gambar
+• Opsional: alamat halaman, tanggal tangkapan, dan nomor halaman di bagian bawah setiap halaman PDF
+• Salin gambar atau teks langsung ke papan klip
+
+PANGKAS, ZOOM, DAN TEKS
+• Pangkas dengan tuas, dan setiap download hanya menggunakan area itu
+• Zoom dengan gerakan cubit di trackpad, penggeser, atau keyboard
+• Pilih dan salin teks di mana saja pada tangkapan, bahkan dari diagram dan gambar, dengan pengenalan teks di perangkat (OCR)
+
+PRIBADI SEJAK AWAL
+• Tanpa akun, tanpa login, tanpa pelacakan, tanpa iklan, tanpa watermark, dan tanpa batas
+• Tangkapan disimpan di browser Anda dan hanya disimpan ke folder Download
+• Tanpa izin akses situs: Hushshot hanya menyentuh tab saat Anda mengklik ikonnya atau menekan pintasan
+
+Tentang peringatan saat instalasi: mode Tajam menggunakan izin debugger Chrome untuk menggambar halaman dengan resolusi lebih tinggi. Dialog instalasi Chrome menjelaskan secara umum semua hal yang dapat diizinkan oleh izin tersebut. Hushshot hanya menggunakannya pada tab yang sedang Anda tangkap, hanya selama tangkapan yang Anda mulai berjalan, dan tidak ada yang keluar dari komputer Anda. Anda dapat menonaktifkan mode Tajam di Setelan.
+
+Situs web dan bantuan (dalam bahasa Inggris): https://hushshot.app/
+Kode sumber dan fungsi setiap izin: https://github.com/varunshinde/Hushshot
+```

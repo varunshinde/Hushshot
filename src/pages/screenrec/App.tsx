@@ -5,6 +5,7 @@ import { newId } from '../../lib/storage/db';
 import { recordCaps } from '../../record/edition';
 import { displayVideo, effective, go, pause, prepare, resume, stop, testSource, type EndReason } from '../../record/recorder';
 import { fmtDuration } from '../shared/format';
+import { t } from '../../i18n/t';
 
 /**
  * The recorder window, for recording another window or the whole screen.
@@ -53,7 +54,7 @@ export function App() {
   const [elapsed, setElapsed] = useState(0);
   const [count, setCount] = useState(0);
   const [error, setError] = useState('');
-  const [what, setWhat] = useState('');
+  const [what, setWhat] = useState<'screen' | 'tab' | 'window'>('window');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const idRef = useRef<string | null>(null);
 
@@ -134,13 +135,14 @@ export function App() {
       setPhase('idle');
       void resizeSelf(COMPACT_SIZE);
       // Closing the picker is not an error.
-      if ((e as DOMException).name !== 'NotAllowedError') setError(`Chrome couldn't start the recording (${(e as Error).message}).`);
+      if ((e as DOMException).name !== 'NotAllowedError') setError(t('sr.startFailed', { error: (e as Error).message }));
       return;
     }
     void resizeSelf(COMPACT_SIZE);
     const surface = (display.getVideoTracks()[0]?.getSettings() as { displaySurface?: string } | undefined)?.displaySurface;
-    const label = surface === 'monitor' ? 'Screen recording' : surface === 'browser' ? 'Tab recording' : 'Window recording';
-    setWhat(surface === 'monitor' ? 'your screen' : surface === 'browser' ? 'a tab' : 'a window');
+    const kind = surface === 'monitor' ? 'screen' : surface === 'browser' ? 'tab' : 'window';
+    const label = t(`sr.title.${kind}`);
+    setWhat(kind);
     const id = newId();
     const release = () => {
       display.getTracks().forEach((t) => t.stop());
@@ -193,23 +195,21 @@ export function App() {
   if (phase === 'idle' || phase === 'picking') {
     return (
       <main class="sr">
-        <h1>Record a window or your screen</h1>
-        <p class="muted">Chrome will ask which window or screen to share. The video stays on this computer.</p>
+        <h1>{t('sr.heading')}</h1>
+        <p class="muted">{t('sr.intro')}</p>
         {IS_MAC && (
-          <p class="muted hint">
-            No windows to pick? Allow Chrome in System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording, then reopen Chrome.
-          </p>
+          <p class="muted hint">{t('sr.macHint')}</p>
         )}
         <div class="opts">
           <label class="inline">
-            <input type="checkbox" checked={settings.recordTabAudio} onChange={(e) => update({ recordTabAudio: e.currentTarget.checked })} /> Sound
+            <input type="checkbox" checked={settings.recordTabAudio} onChange={(e) => update({ recordTabAudio: e.currentTarget.checked })} /> {t('sr.sound')}
           </label>
           <label class="inline">
-            <input type="checkbox" checked={settings.recordMic} onChange={(e) => update({ recordMic: e.currentTarget.checked })} /> Microphone
+            <input type="checkbox" checked={settings.recordMic} onChange={(e) => update({ recordMic: e.currentTarget.checked })} /> {t('sr.mic')}
           </label>
         </div>
         <button class="primary big" disabled={phase === 'picking'} onClick={choose}>
-          <span class="dot" aria-hidden="true" /> Choose what to record
+          <span class="dot" aria-hidden="true" /> {t('sr.choose')}
         </button>
         {error && (
           <p class="notice err" role="alert">
@@ -225,35 +225,33 @@ export function App() {
       <div class="status" role="status">
         <span class="dot" aria-hidden="true" />
         {phase === 'countdown' ? (
-          <span class="big-time">Starting in {Math.max(count, 1)}…</span>
+          <span class="big-time">{t('sr.startingIn', { count: Math.max(count, 1) })}</span>
         ) : phase === 'saving' ? (
-          <span class="big-time">Saving…</span>
+          <span class="big-time">{t('sr.saving')}</span>
         ) : (
           <span class="big-time" role="timer">
             {fmtDuration(elapsed)}
           </span>
         )}
-        {phase === 'paused' && <span class="muted">Paused</span>}
+        {phase === 'paused' && <span class="muted">{t('sr.paused')}</span>}
       </div>
       <div class="controls">
         {phase === 'paused' ? (
-          <button onClick={() => control('resume')}>Resume</button>
+          <button onClick={() => control('resume')}>{t('sr.resume')}</button>
         ) : (
           <button disabled={phase !== 'recording'} onClick={() => control('pause')}>
-            Pause
+            {t('sr.pause')}
           </button>
         )}
         <button class="stop" disabled={phase === 'saving' || phase === 'countdown'} onClick={() => control('stop')}>
-          Stop
+          {t('sr.stop')}
         </button>
         <button class={confirmDiscard ? 'danger confirm' : 'danger'} disabled={phase === 'saving'} onClick={() => control('discard')}>
-          {confirmDiscard ? 'Discard?' : 'Discard'}
+          {t(confirmDiscard ? 'sr.discardConfirm' : 'sr.discard')}
         </button>
       </div>
       <p class="muted hint">
-        Recording {what}.{' '}
-        {what === 'your screen' ? 'This window shows in the video; minimize it if you like, the recording keeps going.' : 'This window is not in the video.'} You can also stop
-        from the Hushshot icon or Chrome's “Stop sharing” bar.
+        {t(`sr.live.${what}`)} {t('sr.live.stopHint')}
       </p>
       {error && (
         <p class="notice err" role="alert">

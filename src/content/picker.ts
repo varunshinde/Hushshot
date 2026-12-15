@@ -1,5 +1,6 @@
 import type { Rect } from '../lib/types';
 import { describe, isScrollable, scrollableAncestor } from './scroller';
+import { tc } from '../i18n/core';
 
 /**
  * Interactive selection overlays: drag a region (auto-scrolls near the
@@ -28,6 +29,7 @@ function label(root: ShadowRoot): HTMLDivElement {
 function hint(root: ShadowRoot, text: string) {
   const h = document.createElement('div');
   h.textContent = text;
+  h.dir = 'auto';
   h.style.cssText = 'position: fixed; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 12px; font: 13px/1.4 system-ui, sans-serif; color: #fff; background: rgba(17,24,39,.9); border-radius: 6px; pointer-events: none;';
   root.appendChild(h);
 }
@@ -48,7 +50,7 @@ export function selectRegion(): Promise<RegionResult | null> {
     root.appendChild(pane);
     const lab = label(root);
     lab.style.display = 'none';
-    hint(root, 'Drag to select an area · scrolls when you drag near an edge · Esc to cancel');
+    hint(root, tc('picker.region'));
 
     let start: { x: number; y: number } | null = null;
     let last = { cx: 0, cy: 0 };
@@ -159,8 +161,8 @@ export function selectElement(scrollable = false): Promise<ElementResult | null>
     hint(
       root,
       scrollable
-        ? 'Click the area that scrolls (or anywhere for the whole page) · Esc to cancel'
-        : 'Click an element to capture it · ↑ parent · ↓ child · Enter to confirm · Esc to cancel',
+        ? tc('picker.scroller')
+        : tc('picker.element'),
     );
     let current: Element | null = null;
     const stack: Element[] = [];
@@ -183,7 +185,7 @@ export function selectElement(scrollable = false): Promise<ElementResult | null>
       }
       const r = el === document.documentElement ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : el.getBoundingClientRect();
       Object.assign(box.style, { display: 'block', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-      const full = el === document.documentElement ? 'whole page' : describe(el);
+      const full = el === document.documentElement ? tc('picker.wholePage') : describe(el);
       const h = el === document.documentElement ? document.documentElement.scrollHeight : scrollable ? (el as HTMLElement).scrollHeight : r.height;
       lab.textContent = `${full} · ${Math.round(r.width)} × ${Math.round(h)}`;
       lab.style.display = 'block';

@@ -5,18 +5,14 @@ import { deleteRecording, getRecording, mp4Copy, readVideo, type RecordingMeta }
 import { fmtBytes, fmtDate, fmtDuration } from '../shared/format';
 import { IconDelete, IconDownload, IconMic, IconRecord } from '../shared/icons';
 import { RecordingTools } from './edition';
+import { t } from '../../i18n/t';
 
 const params = new URLSearchParams(location.search);
 
-const DEVICE = {
-  mic: { title: 'Use your microphone in recordings', what: 'Your voice is recorded', button: 'Allow microphone', name: 'Microphone' },
-  camera: { title: 'Show your camera in recordings', what: 'Your camera is recorded', button: 'Allow camera', name: 'Camera' },
-};
 
 /** One-time microphone or camera permission. The hidden recorder page can't ask, so this page does. */
 function GrantDevice({ kind }: { kind: 'mic' | 'camera' }) {
   const [state, setState] = useState<'ask' | 'ok' | 'denied'>('ask');
-  const d = DEVICE[kind];
   const allow = async () => {
     try {
       const s = await navigator.mediaDevices.getUserMedia(kind === 'mic' ? { audio: true } : { video: true });
@@ -31,21 +27,21 @@ function GrantDevice({ kind }: { kind: 'mic' | 'camera' }) {
   return (
     <main class="grant">
       <img src="/icons/icon-128.png" width="64" height="64" alt="" />
-      <h1>{d.title}</h1>
-      <p class="muted">Chrome asks once. {d.what} only while you record, and stays on this computer like everything else in Hushshot.</p>
+      <h1>{t(`grant.${kind}.title`)}</h1>
+      <p class="muted">{t(`grant.${kind}.intro`)}</p>
       {state === 'ask' && (
         <button class="primary big" onClick={allow}>
-          {kind === 'mic' ? <IconMic /> : <IconRecord />} {d.button}
+          {kind === 'mic' ? <IconMic /> : <IconRecord />} {t(`grant.${kind}.button`)}
         </button>
       )}
       {state === 'ok' && (
         <p class="notice ok" role="status">
-          {d.name} allowed. Click Record in the Hushshot menu again. This tab closes by itself.
+          {t(`grant.${kind}.ok`)}
         </p>
       )}
       {state === 'denied' && (
         <p class="notice err" role="alert">
-          Chrome blocked the {kind === 'mic' ? 'microphone' : 'camera'}. Click the icon at the right of the address bar to allow it, then try again.
+          {t(`grant.${kind}.denied`)}
         </p>
       )}
     </main>
@@ -69,28 +65,28 @@ function Player({ id }: { id: string }) {
       const m = (await getRecording(id)) ?? null;
       setMeta(m);
       if (!m) return;
-      document.title = `${m.title} · Hushshot recording`;
+      document.title = `${m.title} · ${t('title.recording')}`;
       const b = await readVideo(m);
       setBlob(b);
       u = URL.createObjectURL(b);
       setUrl(u);
-    })().catch((e) => setMsg({ text: `Couldn't open the recording: ${(e as Error).message}`, err: true }));
+    })().catch((e) => setMsg({ text: t('rec.openFailed', { error: (e as Error).message }), err: true }));
     return () => {
       if (u) URL.revokeObjectURL(u);
     };
   }, [id]);
 
-  if (meta === undefined) return <main class="pad muted">Loading…</main>;
+  if (meta === undefined) return <main class="pad muted">{t('common.loading')}</main>;
   if (meta === null)
     return (
       <main class="pad">
-        <p class="notice err">This recording doesn't exist any more. It may have been deleted.</p>
+        <p class="notice err">{t('rec.gone')}</p>
       </main>
     );
 
   const isMp4 = meta.mime === 'video/mp4';
   const fromTab = !meta.source || meta.source === 'tab' || meta.source === 'browser';
-  const sound = [meta.tabAudio && (fromTab ? 'Tab sound' : 'Sound'), meta.mic && 'microphone'].filter(Boolean).join(' + ');
+  const sound = t(`rec.sound.${meta.tabAudio ? (fromTab ? 'tab' : 'system') : 'none'}${meta.mic ? 'Mic' : ''}` as 'rec.sound.none');
 
   const save = async (href: string, ext: 'mp4' | 'webm') => {
     const s = await loadSettings();
@@ -100,7 +96,7 @@ function Player({ id }: { id: string }) {
   const download = async () => {
     if (!url) return;
     await save(url, isMp4 ? 'mp4' : 'webm');
-    setMsg({ text: 'Saved to your Downloads folder.' });
+    setMsg({ text: t('rec.saved') });
   };
   /** A WebM recording as MP4: converted on this computer the first time, then kept. */
   const downloadMp4 = async () => {
@@ -115,17 +111,17 @@ function Player({ id }: { id: string }) {
       await save(href, 'mp4');
       // The download has its own copy once it starts.
       setTimeout(() => URL.revokeObjectURL(href), 60_000);
-      setMsg({ text: 'Saved to your Downloads folder as MP4.' });
+      setMsg({ text: t('rec.savedMp4') });
     } catch (e) {
-      if ((e as DOMException).name === 'AbortError') setMsg({ text: 'Conversion cancelled.' });
-      else setMsg({ text: `Couldn't make an MP4: ${(e as Error).message}`, err: true });
+      if ((e as DOMException).name === 'AbortError') setMsg({ text: t('rec.convertCancelled') });
+      else setMsg({ text: t('rec.convertFailed', { error: (e as Error).message }), err: true });
     } finally {
       setConverting(null);
       abortRef.current = null;
     }
   };
   const remove = async () => {
-    if (!confirm('Delete this recording? This can’t be undone.')) return;
+    if (!confirm(t('rec.deleteConfirm'))) return;
     await deleteRecording(meta.id);
     setMeta(null);
   };
@@ -135,41 +131,41 @@ function Player({ id }: { id: string }) {
       <header class="rec-top">
         <img src="/icons/icon-32.png" width="22" height="22" alt="" />
         <div class="grow">
-          <h1>{meta.title}</h1>
+          <h1 dir="auto">{meta.title}</h1>
           <p class="meta">
-            <span>{fmtDate(meta.createdAt)}</span>
-            <span>{fmtDuration(meta.durationMs)}</span>
-            <span>{SOURCE_LABEL[meta.source ?? 'tab']}</span>
-            {(size || meta.width > 0) && <span>{`${size?.w ?? meta.width} × ${size?.h ?? meta.height}${meta.fps === 60 ? ' · 60 fps' : ''}`}</span>}
-            <span>{fmtBytes(blob?.size ?? meta.bytes)}</span>
-            <span>{sound ? sound.charAt(0).toUpperCase() + sound.slice(1) : 'No sound'}</span>
+            <span><bdi>{fmtDate(meta.createdAt)}</bdi></span>
+            <span><bdi>{fmtDuration(meta.durationMs)}</bdi></span>
+            <span>{t(`rec.source.${meta.source === 'browser' ? 'tab' : meta.source ?? 'tab'}`)}</span>
+            {(size || meta.width > 0) && <span><bdi>{`${size?.w ?? meta.width} × ${size?.h ?? meta.height}${meta.fps === 60 ? ' · 60 fps' : ''}`}</bdi></span>}
+            <span><bdi>{fmtBytes(blob?.size ?? meta.bytes)}</bdi></span>
+            <span>{sound}</span>
           </p>
         </div>
         {isMp4 ? (
           <button class="primary" disabled={!url} onClick={download}>
-            <IconDownload /> Download MP4
+            <IconDownload /> {t('rec.downloadMp4')}
           </button>
         ) : (
           <>
-            <button class="primary" disabled={!url || converting !== null} onClick={downloadMp4} title="Plays in QuickTime, Windows, VLC, phones and video editors">
-              <IconDownload /> {converting === null ? 'Download MP4' : `Making MP4… ${Math.round(converting * 100)}%`}
+            <button class="primary" disabled={!url || converting !== null} onClick={downloadMp4} title={t('rec.mp4.title')}>
+              <IconDownload /> {converting === null ? t('rec.downloadMp4') : t('rec.converting', { percent: Math.round(converting * 100) })}
             </button>
             {converting !== null ? (
-              <button onClick={() => abortRef.current?.abort()}>Cancel</button>
+              <button onClick={() => abortRef.current?.abort()}>{t('common.cancel')}</button>
             ) : (
-              <button disabled={!url} onClick={download} title="Chrome's own format; plays in Chrome and some players">
+              <button disabled={!url} onClick={download} title={t('rec.webm.title')}>
                 WebM
               </button>
             )}
           </>
         )}
         <RecordingTools meta={meta} blob={blob} flash={(text, err) => setMsg({ text, err })} />
-        <button class="danger" onClick={remove} title="Delete this recording">
-          <IconDelete /> Delete
+        <button class="danger" onClick={remove} title={t('rec.delete.title')}>
+          <IconDelete /> {t('rec.delete')}
         </button>
       </header>
       {meta.status === 'recovered' && (
-        <p class="notice warn">This recording was cut off (Chrome closed or crashed). Everything saved up to that moment is here.</p>
+        <p class="notice warn">{t('rec.recovered')}</p>
       )}
       {msg && (
         <p class={`notice ${msg.err ? 'err' : 'ok'}`} role="status">
@@ -181,18 +177,17 @@ function Player({ id }: { id: string }) {
               controls
               autoPlay={false}
               preload="metadata"
-              aria-label="Recording"
+              aria-label={t('common.recording')}
               onLoadedMetadata={(e) => e.currentTarget.videoWidth > 0 && setSize({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
-            /> : <p class="muted">Preparing the video…</p>}</div>
+            /> : <p class="muted">{t('rec.preparing')}</p>}</div>
     </main>
   );
 }
 
-const SOURCE_LABEL: Record<NonNullable<RecordingMeta['source']>, string> = { tab: 'Tab', browser: 'Tab', window: 'Window', screen: 'Screen' };
 
 export function App() {
   const grant = params.get('grant');
   if (grant === 'mic' || grant === 'camera') return <GrantDevice kind={grant} />;
   const id = params.get('id');
-  return id ? <Player id={id} /> : <main class="pad">No recording selected.</main>;
+  return id ? <Player id={id} /> : <main class="pad">{t('rec.none')}</main>;
 }

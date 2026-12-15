@@ -1,3 +1,5 @@
+import { LANG_PREFS, type LangPref } from '../i18n/langs';
+
 export type Quality = 1 | 2 | 3 | 4;
 export type EngineSetting = 'auto' | 'cdp' | 'scroll';
 export type StickyMode = 'once' | 'hide' | 'asis';
@@ -7,6 +9,8 @@ export type RecordQuality = '720p' | '1080p' | '1440p' | '2160p';
 export const RECORD_QUALITIES: RecordQuality[] = ['720p', '1080p', '1440p', '2160p'];
 
 export interface Settings {
+  /** Language of Hushshot's screens: Chrome's own (auto) or a chosen one. */
+  language: LangPref;
   /** Toolbar icon: open the capture menu, or capture the full page straight away. */
   toolbarClick: 'menu' | 'capture';
   quality: Quality;
@@ -97,6 +101,7 @@ export const DEFAULT_CHAT_SELECTORS = [
 ].join('\n');
 
 export const DEFAULT_SETTINGS: Settings = {
+  language: 'auto',
   toolbarClick: 'menu',
   quality: 2,
   engine: 'auto',
@@ -143,15 +148,9 @@ export const DEFAULT_SETTINGS: Settings = {
   recordCamBlur: true,
 };
 
-export const QUALITY_LABELS: Record<Quality, string> = {
-  1: 'Standard (1×)',
-  2: 'Sharp (2×)',
-  3: 'Extra sharp (3×)',
-  4: 'Maximum (4×)',
-};
-
 /** Settings shown under General; everything else is Advanced (and reset separately). */
 export const GENERAL_KEYS = [
+  'language',
   'toolbarClick',
   'quality',
   'hideCookieBanners',
@@ -200,6 +199,7 @@ export function sanitizeSettings(input: unknown): Settings {
     : d.ocrLanguages;
   const imageFormat = pick(i.imageFormat, ['png', 'jpeg', 'webp'] as const, d.imageFormat);
   return {
+    language: pick(i.language, LANG_PREFS, d.language),
     toolbarClick: pick(i.toolbarClick, ['menu', 'capture'] as const, d.toolbarClick),
     quality: pick(i.quality, [1, 2, 3, 4] as const, d.quality),
     engine: pick(i.engine, ['auto', 'cdp', 'scroll'] as const, d.engine),

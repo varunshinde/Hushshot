@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: Hushshot in your language
+
+- **10 languages:** English, Chinese (Simplified), Hindi, Spanish, Arabic, French, Bengali, Portuguese (Brazil), Russian and Indonesian. Every screen, message and menu is translated, along with the name and description Chrome shows on the Extensions page.
+- **Follows Chrome's language** automatically. To use another one, pick it in **Settings → General → Language**; the change applies at once.
+- **Arabic reads right to left:** every screen is mirrored, and sizes, dates and web addresses keep their own reading order.
+- Numbers use 0–9 in every language, as Chrome does.
+- The Chrome Web Store description and screenshots come in all 10 languages.
+- Still English for now: the line printed at the bottom of PDF pages (the PDF font has only Latin letters), and text recognition (OCR), which reads English text.
+
 ## 0.6.0 (2026-12-11): MP4 recordings
 
 - **Recordings are MP4** (H.264 video and AAC sound), so they play in QuickTime, Windows, VLC, on phones and in video editors. MP4 is now free for everyone. Settings → Recording → **File format** switches back to WebM if you prefer.

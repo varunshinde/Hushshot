@@ -2,12 +2,15 @@ import { useEffect, useState } from 'preact/hooks';
 import { predictSize } from '../../lib/capture/plan';
 import { restrictionReason } from '../../lib/capture/restricted';
 import { sendToBackground } from '../../lib/messages';
-import { loadSettings, QUALITY_LABELS, saveSettings, type Settings } from '../../lib/settings';
+import { loadSettings, saveSettings, type Settings } from '../../lib/settings';
 import { getBlob, listCaptures } from '../../lib/storage/db';
 import type { CaptureMode, CaptureSummary } from '../../lib/types';
 import { listRecordings, type RecordingMeta } from '../../record/store';
 import { fmtBytes, fmtDate, fmtDuration, fmtPx } from '../shared/format';
 import { IconArea, IconDelete, IconElement, IconGear, IconLock, IconMic, IconPause, IconPlay, IconRecord, IconScreen, IconStop, IconVisible } from '../shared/icons';
+import { tj } from '../../i18n/jsx';
+import { t } from '../../i18n/t';
+import { qualityLabel, qualityName } from '../shared/labels';
 
 interface RecState {
   id: string;
@@ -32,10 +35,10 @@ const COMMAND_FOR: Record<CaptureMode, string> = {
   element: 'capture-element',
 };
 
-const SMALL_MODES: { mode: CaptureMode; label: string; Icon: typeof IconVisible }[] = [
-  { mode: 'visible', label: 'Visible', Icon: IconVisible },
-  { mode: 'region', label: 'Area', Icon: IconArea },
-  { mode: 'element', label: 'Element', Icon: IconElement },
+const SMALL_MODES: { mode: CaptureMode; label: () => string; Icon: typeof IconVisible }[] = [
+  { mode: 'visible', label: () => t('popup.mode.visible'), Icon: IconVisible },
+  { mode: 'region', label: () => t('popup.mode.region'), Icon: IconArea },
+  { mode: 'element', label: () => t('popup.mode.element'), Icon: IconElement },
 ];
 
 export function App() {
@@ -77,16 +80,16 @@ export function App() {
       chrome.commands.getAll().then((cmds) => setShortcuts(Object.fromEntries(cmds.map((c) => [c.name ?? '', c.shortcut ?? '']))));
       // E2E builds only: ?tab=<id> targets a tab, so the popup can be opened as a page in tests.
       const forced = import.meta.env.MODE === 'e2e' ? Number(new URLSearchParams(location.search).get('tab')) : 0;
-      const [t] = forced ? [await chrome.tabs.get(forced)] : await chrome.tabs.query({ active: true, currentWindow: true });
-      setTab(t ?? null);
-      if (!t?.id) setError('No active tab to capture.');
-      const blocked = restrictionReason(t?.url, await chrome.extension.isAllowedFileSchemeAccess());
+      const [active] = forced ? [await chrome.tabs.get(forced)] : await chrome.tabs.query({ active: true, currentWindow: true });
+      setTab(active ?? null);
+      if (!active?.id) setError(t('popup.noTab'));
+      const blocked = restrictionReason(active?.url, await chrome.extension.isAllowedFileSchemeAccess());
       if (blocked) setError(blocked);
-      else if (t?.id) {
+      else if (active?.id) {
         try {
-          await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['/capture.js'] });
+          await chrome.scripting.executeScript({ target: { tabId: active.id }, files: ['/capture.js'] });
           const [r] = await chrome.scripting.executeScript({
-            target: { tabId: t.id },
+            target: { tabId: active.id },
             func: () => (globalThis as unknown as { __localCapture: { measure(): Measure } }).__localCapture.measure(),
           });
           setMeasure(r.result as Measure);
@@ -106,7 +109,7 @@ export function App() {
     })();
   }, []);
 
-  if (!settings) return <div class="pad muted">Loading…</div>;
+  if (!settings) return <div class="pad muted">{t('common.loading')}</div>;
 
   const update = async (patch: Partial<Settings>) => setSettings(await saveSettings(patch));
   const usesSharp = settings.engine !== 'scroll';
@@ -125,7 +128,7 @@ export function App() {
       window.close();
     } catch (e) {
       setStarting(false);
-      setStartError(`Couldn't start the capture: ${(e as Error).message}`);
+      setStartError(t('popup.captureFailed', { error: (e as Error).message }));
     }
   };
 
@@ -149,7 +152,7 @@ export function App() {
         await chrome.tabs.create({ url: chrome.runtime.getURL('/recording.html?grant=camera') });
         return window.close();
       }
-      setStartError(`Couldn't start recording: ${(e as Error).message}`);
+      setStartError(t('popup.recordFailed', { error: (e as Error).message }));
     }
   };
 
@@ -161,12 +164,12 @@ export function App() {
       window.close();
     } catch (e) {
       setRecBusy(false);
-      setStartError(`Couldn't start recording: ${(e as Error).message}`);
+      setStartError(t('popup.recordFailed', { error: (e as Error).message }));
     }
   };
 
   const recControl = async (action: 'pause' | 'resume' | 'stop' | 'discard') => {
-    if (action === 'discard' && !confirm('Discard this recording? It will be deleted.')) return;
+    if (action === 'discard' && !confirm(t('popup.discardConfirm'))) return;
     setRecBusy(true);
     try {
       await sendToBackground({ target: 'background', type: 'rec-control', action });
@@ -189,35 +192,31 @@ export function App() {
   };
 
   const fullKey = shortcuts[COMMAND_FOR.full];
-  const qualityName = usesSharp ? QUALITY_LABELS[settings.quality].replace(/ \(.*/, '') : 'Screen quality';
+  const quality = usesSharp ? qualityName(settings.quality) : t('popup.screenQuality');
 
   return (
     <main>
       <header class="row">
         <img src="/icons/icon-32.png" width="22" height="22" alt="" />
         <strong class="grow">Hushshot</strong>
-        <span class="offline" title="Nothing leaves your computer: no account, no uploads, no network requests.">
-          <IconLock size={12} /> Offline
+        <span class="offline" title={t('popup.offline.title')}>
+          <IconLock size={12} /> {t('popup.offline')}
         </span>
-        <button class="icon-btn" onClick={() => chrome.runtime.openOptionsPage()} title="Settings" aria-label="Settings">
+        <button class="icon-btn" onClick={() => chrome.runtime.openOptionsPage()} title={t('popup.settings')} aria-label={t('popup.settings')}>
           <IconGear />
         </button>
       </header>
 
       {!tipsSeen && (
-        <section class="tips" aria-label="Tips">
-          <p>
-            <b>Welcome.</b> A few things that help:
-          </p>
+        <section class="tips" aria-label={t('popup.tips')}>
+          <p>{tj('popup.tips.welcome', { welcome: <b>{t('popup.tips.welcomeWord')}</b> })}</p>
           <ul>
-            <li>{fullKey ? <kbd>{fullKey}</kbd> : 'A keyboard shortcut'} captures the full page from any tab.</li>
-            <li>
-              Press <kbd>Esc</kbd> to cancel a capture.
-            </li>
-            <li>Files are saved to Downloads{settings.downloadFolder ? `/${settings.downloadFolder}` : ''}.</li>
-            {usesSharp && <li>While capturing, Chrome shows a bar saying this extension is debugging the tab. That's how Sharp mode draws the page at 2×–4×; it closes when the capture ends.</li>}
+            <li>{fullKey ? tj('popup.tips.shortcut', { key: <kbd dir="ltr">{fullKey}</kbd> }) : t('popup.tips.shortcutUnset')}</li>
+            <li>{tj('popup.tips.esc', { key: <kbd>{t('key.esc')}</kbd> })}</li>
+            <li>{settings.downloadFolder ? tj('popup.tips.folder', { folder: <span dir="ltr">{settings.downloadFolder}</span> }) : t('popup.tips.folderNone')}</li>
+            {usesSharp && <li>{t('popup.tips.debugBar')}</li>}
           </ul>
-          <button onClick={dismissTips}>Got it</button>
+          <button onClick={dismissTips}>{t('popup.tips.ok')}</button>
         </section>
       )}
 
@@ -233,98 +232,98 @@ export function App() {
       )}
 
       {rec && (
-        <section class={`rec-live ${rec.phase}`} aria-label="Recording">
+        <section class={`rec-live ${rec.phase}`} aria-label={t('popup.rec.label')}>
           <span class="dot" aria-hidden="true" />
           <b class="grow" role="timer">
-            {rec.phase === 'paused' ? 'Paused' : rec.phase === 'recording' ? 'Recording' : 'Starting'} {fmtDuration(rec.elapsedMs)}
+            {t(rec.phase === 'paused' ? 'popup.rec.paused' : rec.phase === 'recording' ? 'popup.rec.recording' : 'popup.rec.starting', { time: fmtDuration(rec.elapsedMs) })}
           </b>
           {rec.phase === 'paused' ? (
-            <button disabled={recBusy} onClick={() => recControl('resume')} title="Resume">
-              <IconPlay /> Resume
+            <button disabled={recBusy} onClick={() => recControl('resume')} title={t('popup.rec.resume')}>
+              <IconPlay /> {t('popup.rec.resume')}
             </button>
           ) : (
-            <button disabled={recBusy || rec.phase !== 'recording'} onClick={() => recControl('pause')} title="Pause">
-              <IconPause /> Pause
+            <button disabled={recBusy || rec.phase !== 'recording'} onClick={() => recControl('pause')} title={t('popup.rec.pause')}>
+              <IconPause /> {t('popup.rec.pause')}
             </button>
           )}
-          <button class="stop" disabled={recBusy} onClick={() => recControl('stop')} title="Stop and save">
-            <IconStop /> Stop
+          <button class="stop" disabled={recBusy} onClick={() => recControl('stop')} title={t('popup.rec.stop.title')}>
+            <IconStop /> {t('popup.rec.stop')}
           </button>
-          <button class="icon-btn" disabled={recBusy} onClick={() => recControl('discard')} title="Discard" aria-label="Discard recording">
+          <button class="icon-btn" disabled={recBusy} onClick={() => recControl('discard')} title={t('popup.rec.discard')} aria-label={t('popup.rec.discard.label')}>
             <IconDelete />
           </button>
         </section>
       )}
 
       <button class="capture-main" disabled={disabled} onClick={() => capture('full')} aria-keyshortcuts={fullKey || undefined}>
-        <span class="label">Capture full page</span>
-        {fullKey && <kbd>{fullKey}</kbd>}
+        <span class="label">{t('popup.full')}</span>
+        {fullKey && <kbd dir="ltr">{fullKey}</kbd>}
         <span class="sub">
           {starting
-            ? 'Starting…'
+            ? t('popup.starting')
             : est
-              ? `${qualityName} · about ${fmtBytes(est.pngMB * 1048576)} · ${fmtPx(est.width, est.height)}${measure!.height > settings.maxHeightCss ? ' (capped)' : ''}`
-              : 'The whole page, top to bottom'}
+              ? t(measure!.height > settings.maxHeightCss ? 'popup.estimate.capped' : 'popup.estimate', { quality, size: fmtBytes(est.pngMB * 1048576), px: fmtPx(est.width, est.height) })
+              : t('popup.full.sub')}
         </span>
       </button>
 
-      <section class="modes" aria-label="Other capture modes">
+      <section class="modes" aria-label={t('popup.modes')}>
         {SMALL_MODES.map(({ mode, label, Icon }) => {
           const key = shortcuts[COMMAND_FOR[mode]];
           return (
-            <button key={mode} disabled={disabled} onClick={() => capture(mode)} title={key ? `${label} (${key})` : label}>
+            <button key={mode} disabled={disabled} onClick={() => capture(mode)} title={key ? `${label()} (${key})` : label()}>
               <Icon size={18} />
-              <span>{label}</span>
-              {key && <small>{key}</small>}
+              <span>{label()}</span>
+              {key && <small dir="ltr">{key}</small>}
             </button>
           );
         })}
       </section>
 
       <div class="row quality">
-        <span class="muted grow">Quality</span>
+        <span class="muted grow">{t('popup.quality')}</span>
         {usesSharp ? (
-          <select value={settings.quality} onChange={(e) => update({ quality: Number(e.currentTarget.value) as Settings['quality'] })} aria-label="Quality">
+          <select value={settings.quality} onChange={(e) => update({ quality: Number(e.currentTarget.value) as Settings['quality'] })} aria-label={t('popup.quality')}>
             {([1, 2, 3, 4] as const).map((q) => (
               <option key={q} value={q}>
-                {QUALITY_LABELS[q]}
+                {qualityLabel(q)}
               </option>
             ))}
           </select>
         ) : (
-          <button class="link" onClick={() => update({ engine: 'auto' })} title="Sharp mode is off in Settings">
-            Screen ({measure?.dpr ?? 1}×) · Turn on Sharp mode
+          <button class="link" onClick={() => update({ engine: 'auto' })} title={t('popup.sharpOff.title')}>
+            {t('popup.sharpOff', { scale: measure?.dpr ?? 1 })}
           </button>
         )}
       </div>
       {!rec && (
-        <section class="record" aria-label="Record">
-          <button class="rec-btn" disabled={disabled || recBusy} onClick={startRecording} title={shortcuts['record-tab'] ? `Record this tab (${shortcuts['record-tab']})` : 'Record this tab'}>
-            <IconRecord /> Record this tab
+        <section class="record" aria-label={t('popup.record')}>
+          <button class="rec-btn" disabled={disabled || recBusy} onClick={startRecording} title={shortcuts['record-tab'] ? `${t('popup.recordTab')} (${shortcuts['record-tab']})` : t('popup.recordTab')}>
+            <IconRecord /> {t('popup.recordTab')}
           </button>
-          <button class="rec-btn alt" disabled={recBusy} onClick={startScreenRecording} title="Record another window or your whole screen">
-            <IconScreen /> Window or screen
+          <button class="rec-btn alt" disabled={recBusy} onClick={startScreenRecording} title={t('popup.recordScreen.title')}>
+            <IconScreen /> {t('popup.recordScreen')}
           </button>
-          <label class="switch" title="Record your voice too">
+          <label class="switch" title={t('popup.mic.title')}>
             <input type="checkbox" checked={settings.recordMic} onChange={(e) => toggleMic(e.currentTarget.checked)} />
-            <IconMic size={14} /> Mic
+            <IconMic size={14} /> {t('popup.mic')}
           </label>
-          <label class="switch" title="Record the tab's own sound">
-            <input type="checkbox" checked={settings.recordTabAudio} onChange={(e) => update({ recordTabAudio: e.currentTarget.checked })} /> Tab sound
+          <label class="switch" title={t('popup.tabSound.title')}>
+            <input type="checkbox" checked={settings.recordTabAudio} onChange={(e) => update({ recordTabAudio: e.currentTarget.checked })} /> {t('popup.tabSound')}
           </label>
         </section>
       )}
-      {measure && measure.root !== 'page' && <p class="muted small">This page scrolls inside a panel ({measure.root}). It's captured automatically.</p>}
+      {measure && measure.root !== 'page' && <p class="muted small">{t('popup.panel', { panel: measure.root })}</p>}
 
       {recent.length > 0 && (
-        <section aria-label="Recent captures">
-          <h2>Recent</h2>
+        <section aria-label={t('popup.recent.label')}>
+          <h2>{t('popup.recent')}</h2>
           <ul class="recent">
             {recent.map((c) => (
               <li key={c.id}>
-                <a href={chrome.runtime.getURL(`/preview.html?id=${c.id}`)} target="_blank" rel="noreferrer" title={`${c.title || 'Untitled'}\n${fmtDate(c.createdAt)} · ${fmtPx(c.width, c.height)}`}>
+                <a href={chrome.runtime.getURL(`/preview.html?id=${c.id}`)} target="_blank" rel="noreferrer" title={`${c.title || t('common.untitled')}\n${fmtDate(c.createdAt)} · ${fmtPx(c.width, c.height)}`}>
                   {c.thumb ? <img src={c.thumb} alt="" /> : <span class="ph" />}
-                  <span class="t">{c.title || 'Untitled'}</span>
+                  <span class="t" dir="auto">{c.title || t('common.untitled')}</span>
                 </a>
               </li>
             ))}
@@ -333,16 +332,16 @@ export function App() {
       )}
 
       {recordings.length > 0 && (
-        <section aria-label="Recent recordings">
-          <h2>Recordings</h2>
+        <section aria-label={t('popup.recordings.label')}>
+          <h2>{t('popup.recordings')}</h2>
           <ul class="recordings">
             {recordings.map((r) => (
               <li key={r.id}>
                 <a href={chrome.runtime.getURL(`/recording.html?id=${r.id}`)} target="_blank" rel="noreferrer">
                   <IconPlay size={12} />
-                  <span class="t grow">{r.title || 'Recording'}</span>
-                  <span class="muted">{r.status === 'recording' ? 'recording…' : fmtDuration(r.durationMs)}</span>
-                  {r.status === 'recovered' && <span class="tag">recovered</span>}
+                  <span class="t grow" dir="auto">{r.title || t('common.recording')}</span>
+                  <span class="muted">{r.status === 'recording' ? t('popup.recordings.live') : fmtDuration(r.durationMs)}</span>
+                  {r.status === 'recovered' && <span class="tag">{t('popup.recordings.recovered')}</span>}
                 </a>
               </li>
             ))}
@@ -351,11 +350,11 @@ export function App() {
       )}
 
       <footer class="row">
-        <button class="link" disabled={disabled} onClick={() => capture('full', true)} title="For app pages where the wrong part scrolls">
-          Pick scroll area…
+        <button class="link" disabled={disabled} onClick={() => capture('full', true)} title={t('popup.pickScroll.title')}>
+          {t('popup.pickScroll')}
         </button>
         <span class="grow" />
-        <span class="muted">Esc cancels a capture</span>
+        <span class="muted">{t('popup.escCancels')}</span>
       </footer>
     </main>
   );

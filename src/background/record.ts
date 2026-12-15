@@ -5,6 +5,7 @@ import { newId } from '../lib/storage/db';
 import { recordCaps, toggleDraw } from '../record/edition';
 import { deleteRecording, listRecordings, updateRecording } from '../record/store';
 import { sendToOffscreen } from './offscreen';
+import { tc } from '../i18n/core';
 
 /**
  * Screen recording controller. The recorder itself runs in the offscreen
@@ -69,7 +70,7 @@ async function hostAlive(state: RecState): Promise<boolean> {
 async function toHost<T>(state: RecState, msg: { type: 'rec-go' } | { type: 'rec-control'; action: RecAction }): Promise<T> {
   if (state.host !== 'window') return sendToOffscreen<T>(msg);
   const reply = (await chrome.runtime.sendMessage({ ...msg, target: 'screenrec', id: state.id })) as { ok: boolean; value?: T; error?: string } | undefined;
-  if (!reply) throw new Error('The recorder window did not answer.');
+  if (!reply) throw new Error(tc('bg.recorderSilent'));
   if (!reply.ok) throw new Error(reply.error);
   return reply.value as T;
 }
@@ -106,7 +107,7 @@ export async function startRecording(tabId: number, opts: { test?: boolean } = {
   await ensureIdle();
   const tab = await chrome.tabs.get(tabId);
   if (restrictionReason(tab.url, await chrome.extension.isAllowedFileSchemeAccess())) {
-    throw new Error("Chrome doesn't let extensions record this page (like chrome:// pages or the Web Store). Switch to a regular web page and try again.");
+    throw new Error(tc('bg.recordRestricted'));
   }
   const settings = await loadSettings();
   const test = !!opts.test && import.meta.env.MODE === 'e2e';
@@ -156,7 +157,7 @@ async function runCountdown(id: string, countdown: boolean) {
 export async function startScreenRecording(): Promise<void> {
   await ensureIdle();
   const w = await chrome.windows.create({ url: chrome.runtime.getURL('/screenrec.html'), type: 'popup', width: 380, height: 300, focused: true });
-  if (!w?.id) throw new Error("Couldn't open the recorder window.");
+  if (!w?.id) throw new Error(tc('bg.recorderOpenFailed'));
 }
 
 /** The recorder window has a stream and is about to set up: remember it before anything is saved. */
@@ -227,7 +228,7 @@ async function finish(id: string, saved: boolean, openResult: boolean) {
 
 export async function controlRecording(action: RecAction, openResult = true): Promise<{ id?: string; saved?: boolean; elapsedMs?: number }> {
   const state = await getRecState();
-  if (!state) throw new Error('Nothing is being recorded.');
+  if (!state) throw new Error(tc('rec.nothingRecording'));
   if (action === 'pause' || action === 'resume') {
     const elapsedMs = await toHost<number>(state, { type: 'rec-control', action });
     await onTick(state.id, elapsedMs, action === 'pause');

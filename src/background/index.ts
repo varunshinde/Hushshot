@@ -7,6 +7,8 @@ import { printTabToPdf } from './engines/cdp';
 import { ensureOffscreen, ocrInOffscreen } from './offscreen';
 import { controlRecording, drawFromBar, fromBar, getRecState, onEnded, onTabUpdated, onTick, onRecorderClosed, recoverInterrupted, startRecording, startScreenRecording, toggleRecording, windowFailed, windowReady, windowStarting } from './record';
 import { listRecordings } from '../record/store';
+import { tc } from '../i18n/core';
+import { initCoreI18n } from '../i18n/core';
 
 const COMMANDS: Record<string, CaptureMode> = {
   'capture-visible': 'visible',
@@ -39,9 +41,9 @@ async function printPdf(id: string): Promise<string> {
   try {
     tab = await chrome.tabs.get(rec.sourceTabId);
   } catch {
-    throw new Error('The original tab is closed. Vector PDF prints the live page, so reopen it and capture again.');
+    throw new Error(tc('bg.vectorTabClosed'));
   }
-  if (tab.url !== rec.url) throw new Error('The original tab has navigated away. Vector PDF prints the live page.');
+  if (tab.url !== rec.url) throw new Error(tc('bg.vectorTabMoved'));
   const bytes = await printTabToPdf(tab.id!);
   const key = `${id}/vector.pdf`;
   await putBlob(key, new Blob([bytes as BlobPart], { type: 'application/pdf' }));
@@ -99,6 +101,7 @@ async function applyToolbarClick() {
 }
 
 export function main() {
+  void initCoreI18n();
   void applyToolbarClick();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.settings) void applyToolbarClick();

@@ -1,0 +1,69 @@
+{
+ "fr": [
+  "ann.style",
+  "ann.tool.ellipse",
+  "ann.tool.rect",
+  "opt.pdfOrientation",
+  "opt.pdfOrientation.portrait",
+  "opt.recordQuality.1080p",
+  "popup.mode.visible",
+  "popup.rec.pause",
+  "pv.format",
+  "pv.oneImage",
+  "pv.zoom",
+  "quality.1",
+  "quality.1.short",
+  "quality.4",
+  "quality.4.short",
+  "recbar.pause",
+  "sr.pause"
+ ],
+ "es": [
+  "opt.recordQuality.1080p",
+  "opt.tab.general",
+  "popup.mode.visible",
+  "pv.zoom"
+ ],
+ "pt-BR": [
+  "opt.downloads",
+  "pv.zoom"
+ ],
+ "ru": [
+  "opt.pdfPaper.letter",
+  "pv.paper.legal",
+  "pv.paper.letter"
+ ],
+ "id": [
+  "group.reset",
+  "opt.pdfMargins.normal",
+  "opt.pdfPaper.letter",
+  "popup.mode.region",
+  "popup.offline",
+  "popup.tips",
+  "pv.cropped.edit",
+  "pv.download",
+  "pv.format",
+  "pv.paper.legal",
+  "pv.paper.letter",
+  "pv.zoom",
+  "rec.downloadMp4"
+ ],
+ "zh-CN": [
+  "pv.paper.legal",
+  "pv.paper.letter"
+ ],
+ "hi": [
+  "opt.pdfPaper.letter",
+  "pv.paper.legal",
+  "pv.paper.letter"
+ ],
+ "bn": [
+  "opt.pdfPaper.letter",
+  "pv.paper.legal",
+  "pv.paper.letter"
+ ],
+ "ar": [
+  "pv.paper.legal",
+  "pv.paper.letter"
+ ]
+}

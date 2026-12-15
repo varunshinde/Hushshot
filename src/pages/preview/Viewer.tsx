@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { autoScrollSpeed, dragCrop, HANDLES, isWholeImage, rectFromPoints, type Handle } from '../../lib/geometry/view';
 import type { CaptureRecord, Rect, Word } from '../../lib/types';
+import { t } from '../../i18n/t';
 
 export type Tool = 'pan' | 'select' | 'crop' | 'annotate';
 
@@ -214,7 +215,7 @@ export function Viewer(p: Props) {
             class="cut"
             data-cut={i}
             role="slider"
-            aria-label={`Page break ${i + 1}`}
+            aria-label={t('pv.pageBreak', { n: i + 1 })}
             aria-valuenow={c}
             tabIndex={0}
             style={{ left: 0, width: '100%', top: `${c * z - 6}px` }}
@@ -244,7 +245,7 @@ export function Viewer(p: Props) {
         <div
           class="crop-box"
           data-handle="move"
-          aria-label="Crop area"
+          aria-label={t('pv.cropArea')}
           style={{ left: `${L(box.x)}px`, top: `${T(box.y)}px`, width: `${box.width * z}px`, height: `${box.height * z}px` }}
         >
           <span class="crop-size">

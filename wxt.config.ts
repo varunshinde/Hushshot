@@ -2,6 +2,7 @@ import { defineConfig } from 'wxt';
 import preact from '@preact/preset-vite';
 import { resolve } from 'node:path';
 import { OPTIONAL_PERMISSIONS, PERMISSIONS } from './src/lib/manifest-permissions';
+import { manifestLocales } from './scripts/manifest-locales';
 
 /**
  * E2E builds (`wxt build --mode e2e`) differ from production only in the
@@ -23,7 +24,9 @@ export default defineConfig({
     const e2e = mode === 'e2e';
     return {
       name: e2e ? 'Hushshot (E2E)' : 'Hushshot',
-      description: 'Private, offline full-page screenshots and screen recording, with annotation, redaction, searchable PDFs and OCR. No uploads.',
+      // Chrome shows these in its own language, from _locales (written in build:publicAssets below).
+      default_locale: 'en',
+      description: '__MSG_extDescription__',
       minimum_chrome_version: '120',
       permissions: PERMISSIONS,
       ...(OPTIONAL_PERMISSIONS.length ? { optional_permissions: OPTIONAL_PERMISSIONS } : {}),
@@ -38,12 +41,12 @@ export default defineConfig({
         default_icon: { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png', 48: 'icons/icon-48.png' },
       },
       commands: {
-        'capture-visible': { suggested_key: { default: 'Alt+Shift+S' }, description: 'Capture visible area' },
-        'capture-full': { suggested_key: { default: 'Alt+Shift+F' }, description: 'Capture full page' },
-        'capture-region': { suggested_key: { default: 'Alt+Shift+R' }, description: 'Capture a region' },
-        'capture-element': { suggested_key: { default: 'Alt+Shift+E' }, description: 'Capture an element' },
+        'capture-visible': { suggested_key: { default: 'Alt+Shift+S' }, description: '__MSG_cmdCaptureVisible__' },
+        'capture-full': { suggested_key: { default: 'Alt+Shift+F' }, description: '__MSG_cmdCaptureFull__' },
+        'capture-region': { suggested_key: { default: 'Alt+Shift+R' }, description: '__MSG_cmdCaptureRegion__' },
+        'capture-element': { suggested_key: { default: 'Alt+Shift+E' }, description: '__MSG_cmdCaptureElement__' },
         // No default key: Chrome allows four suggested shortcuts. Set one at chrome://extensions/shortcuts.
-        'record-tab': { description: 'Start or stop recording this tab' },
+        'record-tab': { description: '__MSG_cmdRecordTab__' },
       },
     };
   },
@@ -55,6 +58,7 @@ export default defineConfig({
         { absoluteSrc: resolve(nm, 'tesseract.js/dist/worker.min.js'), relativeDest: 'ocr/worker.min.js' },
         { absoluteSrc: resolve(nm, 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js'), relativeDest: 'ocr/core/tesseract-core-simd-lstm.wasm.js' },
         { absoluteSrc: resolve(nm, '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'), relativeDest: 'ocr/lang/eng.traineddata.gz' },
+        ...manifestLocales(),
       );
     },
   },

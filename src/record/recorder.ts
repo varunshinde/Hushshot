@@ -2,6 +2,7 @@ import { RECORD_QUALITIES, type RecordQuality, type Settings } from '../lib/sett
 import { FREE_RECORD_CAPS, mp4Supported, type RecordCaps } from './caps';
 import { transformVideo } from './edition';
 import { deleteRecording, putRecording, updateRecording, writeChunk, type RecordingMeta, type RecordingSource } from './store';
+import { tc } from '../i18n/core';
 
 /**
  * The recorder. For a tab it runs in the offscreen document and turns a
@@ -151,7 +152,7 @@ async function tabSource(streamId: string, s: Settings, e: Effective, viewport?:
     });
   } catch (e) {
     const err = e as DOMException;
-    throw new Error(`Chrome couldn't start recording this tab (${err.name}: ${err.message}). Click Record again.`);
+    throw new Error(tc('rec.startFailed', { error: `${err.name}: ${err.message}` }));
   }
 }
 
@@ -170,7 +171,7 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
       (req.test && import.meta.env.MODE === 'e2e' ? testSource(cleanups) : await tabSource(req.streamId ?? '', s, eff, req.viewport));
     streams.push(tab);
     const sourceVideo = tab.getVideoTracks()[0];
-    if (!sourceVideo) throw new Error('Chrome gave no video to record.');
+    if (!sourceVideo) throw new Error(tc('rec.noVideo'));
     // Pages and windows are mostly text: keep detail sharp rather than motion smooth.
     sourceVideo.contentHint = 'detail';
     const surface = (sourceVideo.getSettings() as MediaTrackSettings & { displaySurface?: string }).displaySurface;
@@ -187,7 +188,7 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
         mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
         streams.push(mic);
       } catch {
-        throw Object.assign(new Error('Hushshot needs permission to use your microphone. Allow it once, then start again.'), { code: 'mic-permission' });
+        throw Object.assign(new Error(tc('rec.micPermission')), { code: 'mic-permission' });
       }
     }
 
@@ -291,7 +292,7 @@ export async function prepare(req: PrepareRequest, onEnd: (id: string, reason: E
 /** Start recording (after the countdown). onTick runs every second with the recorded time. */
 export function go(onTick: (id: string, elapsedMs: number, paused: boolean) => void): void {
   const s = active;
-  if (!s) throw new Error('Nothing to record.');
+  if (!s) throw new Error(tc('rec.nothing'));
   s.recorder.start(1000);
   s.runningSince = performance.now();
   s.ticker = setInterval(() => {
@@ -321,7 +322,7 @@ export function resume(): number {
 /** Stop and save (or delete, when discarding). Waits until every chunk is on disk. */
 export function stop(discard = false): Promise<{ id: string; saved: boolean }> {
   const s = active;
-  if (!s) return Promise.reject(new Error('Nothing is being recorded.'));
+  if (!s) return Promise.reject(new Error(tc('rec.nothingRecording')));
   s.stopping ??= (async () => {
     const durationMs = Math.round(elapsed(s));
     s.runningSince = null;

@@ -1,3 +1,6 @@
+import { initCoreI18n, tc } from '../i18n/core';
+import { getLang } from '../i18n/t';
+import { langInfo } from '../i18n/langs';
 /**
  * Floating recording controls, injected into the tab being recorded: timer,
  * Pause/Resume, Stop, Discard and Pop out. It is part of the page, so it
@@ -21,7 +24,7 @@ const CSS = `
   .paused .dot { background: #9aa0a6; animation: none; }
   @keyframes blink { 50% { opacity: .3; } }
   @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
-  .time { font-variant-numeric: tabular-nums; min-width: 38px; margin-right: 4px; }
+  .time { font-variant-numeric: tabular-nums; min-width: 38px; margin-inline-end: 4px; direction: ltr; }
   button { all: unset; box-sizing: border-box; height: 28px; min-width: 28px; padding: 0 8px; border-radius: 999px; display: inline-flex;
     align-items: center; justify-content: center; gap: 5px; cursor: pointer; color: #fff; font: inherit; font-weight: 600; font-size: 12px; }
   button:hover { background: rgba(255, 255, 255, .14); }
@@ -55,19 +58,30 @@ const fmt = (ms: number) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 };
 
-function button(cls: string, label: string, html: string): HTMLButtonElement {
+/** A <span> holding text (never parsed as HTML: translations are text). */
+function withText(text: string): HTMLSpanElement {
+  const s = document.createElement('span');
+  s.textContent = text;
+  return s;
+}
+
+function button(cls: string, label: string, icon: string, text?: string): HTMLButtonElement {
   const b = document.createElement('button');
   b.className = cls;
   b.title = label;
   b.setAttribute('aria-label', label);
-  b.innerHTML = html;
+  b.innerHTML = icon;
+  if (text) b.append(withText(text));
   return b;
 }
 
-export function installRecBar() {
+const getDir = () => langInfo(getLang()).dir;
+
+export async function installRecBar() {
   const w = window as unknown as { __hushshotRecBar?: boolean };
   if (w.__hushshotRecBar) return;
   w.__hushshotRecBar = true;
+  await initCoreI18n();
 
   const host = document.createElement('hushshot-recbar');
   host.style.cssText = 'all: initial; position: fixed; left: 16px; bottom: 16px; z-index: 2147483647;';
@@ -80,10 +94,11 @@ export function installRecBar() {
   const bar = document.createElement('div');
   bar.className = 'bar';
   bar.setAttribute('role', 'toolbar');
-  bar.setAttribute('aria-label', 'Hushshot recording');
+  bar.setAttribute('aria-label', tc('recbar.label'));
+  bar.dir = getDir();
   const grip = document.createElement('div');
   grip.className = 'grip pip-hide';
-  grip.title = 'Drag to move';
+  grip.title = tc('recbar.move');
   grip.innerHTML = ICON.grip;
   const dot = document.createElement('span');
   dot.className = 'dot';
@@ -91,11 +106,11 @@ export function installRecBar() {
   time.className = 'time';
   time.setAttribute('role', 'timer');
   time.textContent = '0:00';
-  const pauseBtn = button('pause', 'Pause', ICON.pause);
-  const stopBtn = button('stop', 'Stop and save', `${ICON.stop}<span>Stop</span>`);
-  const discardBtn = button('discard', 'Discard', ICON.trash);
-  const drawBtn = button('draw hidden', 'Draw on the page (Esc stops)', ICON.draw);
-  const popBtn = button('popout pip-hide', 'Pop out (keeps the controls out of the recording)', ICON.popout);
+  const pauseBtn = button('pause', tc('recbar.pause'), ICON.pause);
+  const stopBtn = button('stop', tc('recbar.stop.title'), ICON.stop, tc('recbar.stop'));
+  const discardBtn = button('discard', tc('recbar.discard'), ICON.trash);
+  const drawBtn = button('draw hidden', tc('recbar.draw'), ICON.draw);
+  const popBtn = button('popout pip-hide', tc('recbar.popout'), ICON.popout);
   bar.append(grip, dot, time, pauseBtn, stopBtn, discardBtn, drawBtn, popBtn);
   shadow.appendChild(bar);
   document.documentElement.appendChild(host);
@@ -122,7 +137,8 @@ export function installRecBar() {
       return;
     }
     discardBtn.classList.add('confirm');
-    discardBtn.innerHTML = `${ICON.trash}<span>Discard?</span>`;
+    discardBtn.innerHTML = ICON.trash;
+    discardBtn.append(withText(tc('recbar.discardConfirm')));
     confirmTimer = setTimeout(() => {
       discardBtn.classList.remove('confirm');
       discardBtn.innerHTML = ICON.trash;
@@ -180,7 +196,7 @@ export function installRecBar() {
       const st = pip.document.createElement('style');
       st.textContent = `${CSS} html, body { margin: 0; height: 100%; background: #14161c; } body { display: grid; place-items: center; } .bar { box-shadow: none; }`;
       pip.document.head.appendChild(st);
-      pip.document.title = 'Hushshot recording';
+      pip.document.title = tc('recbar.label');
       bar.classList.add('in-pip');
       pip.document.body.appendChild(bar);
       host.style.display = 'none';
@@ -211,8 +227,8 @@ export function installRecBar() {
       paused = !!m.paused;
       bar.classList.toggle('paused', paused);
       pauseBtn.innerHTML = paused ? ICON.play : ICON.pause;
-      pauseBtn.title = paused ? 'Resume' : 'Pause';
-      pauseBtn.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
+      pauseBtn.title = tc(paused ? 'recbar.resume' : 'recbar.pause');
+      pauseBtn.setAttribute('aria-label', tc(paused ? 'recbar.resume' : 'recbar.pause'));
     } else if (m.type === 'caps') drawBtn.classList.toggle('hidden', !m.draw);
     else if (m.type === 'draw') {
       drawBtn.classList.toggle('on', !!m.on);

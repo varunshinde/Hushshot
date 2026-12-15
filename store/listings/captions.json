@@ -1,0 +1,112 @@
+{
+  "en": {
+    "slides": [
+      ["The whole page, pixel-sharp", "Capture entire web pages at 2× to 4×, then download PNG or PDF in one click."],
+      ["Record a tab, a window or your screen", "Video, sound and your voice, saved as MP4. Nothing is uploaded."],
+      ["Mark it up, hide what's private", "Arrows, boxes and text. Blur or pixelate private details, really removed from every download."],
+      ["Copy text, even from images", "On-device text recognition reads charts, screenshots and pictures. Nothing is uploaded."],
+      ["One click from the toolbar", "Full page, visible area, a region or a single element. No account, no analytics, no uploads."]
+    ],
+    "tile": "Private screenshots & screen recording",
+    "marquee": "Sharp 2×–4× captures · screen recording · searchable PDFs · nothing leaves your computer"
+  },
+  "zh-CN": {
+    "slides": [
+      ["整个页面，像素级清晰", "以 2× 至 4× 截取整个网页，一键下载 PNG 或 PDF。"],
+      ["录制标签页、窗口或屏幕", "画面、声音和您的语音，保存为 MP4。不上传任何内容。"],
+      ["添加标注，遮盖私密信息", "箭头、方框和文字。对私密信息进行模糊或像素化处理，并从每个下载文件中真正删除。"],
+      ["复制文字，图片中的也可以", "设备上的文字识别可读取图表、截图和图片中的文字。不上传任何内容。"],
+      ["在工具栏中一键截图", "整个页面、可见区域、选定区域或单个元素。无需账号，没有统计分析，不上传任何内容。"]
+    ],
+    "tile": "私密的截图和屏幕录制",
+    "marquee": "2×–4× 清晰截图 · 屏幕录制 · 可搜索的 PDF · 所有内容都不会离开您的电脑"
+  },
+  "hi": {
+    "slides": [
+      ["पूरा पेज, एकदम साफ़", "पूरे वेब पेज को 2× से 4× पर कैप्चर करें, फिर एक क्लिक में PNG या PDF डाउनलोड करें।"],
+      ["टैब, विंडो या स्क्रीन रिकॉर्ड करें", "वीडियो, टैब की आवाज़ और आपकी आवाज़, MP4 के तौर पर सेव। कुछ भी अपलोड नहीं होता।"],
+      ["एनोटेट करें, निजी जानकारी छिपाएं", "तीर, बॉक्स, और टेक्स्ट। निजी जानकारी को धुंधला या पिक्सलेट करें, जो हर डाउनलोड से सच में हट जाती है।"],
+      ["टेक्स्ट कॉपी करें, इमेज से भी", "डिवाइस पर ही टेक्स्ट पहचानने की सुविधा चार्ट, स्क्रीनशॉट, और तस्वीरें पढ़ती है। कुछ भी अपलोड नहीं होता।"],
+      ["टूलबार से बस एक क्लिक", "पूरा पेज, दिख रहा हिस्सा, कोई हिस्सा या एक एलिमेंट। न खाता, न आंकड़े, न अपलोड।"]
+    ],
+    "tile": "निजी स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग",
+    "marquee": "2×–4× साफ़ कैप्चर · स्क्रीन रिकॉर्डिंग · खोजी जा सकने वाली PDF · कुछ भी आपके कंप्यूटर से बाहर नहीं जाता"
+  },
+  "es": {
+    "slides": [
+      ["La página entera, con nitidez perfecta", "Captura páginas web completas de 2× a 4× y descarga PNG o PDF con un clic."],
+      ["Graba una pestaña, una ventana o tu pantalla", "Video, sonido y tu voz, guardados en MP4. No se sube nada."],
+      ["Anota y oculta lo privado", "Flechas, recuadros y texto. Desenfoca o pixela los datos privados, que se eliminan de verdad de cada descarga."],
+      ["Copia texto, incluso de imágenes", "El reconocimiento de texto en el dispositivo lee gráficos, capturas de pantalla e imágenes. No se sube nada."],
+      ["A un clic desde la barra de herramientas", "La página entera, el área visible, un área o un solo elemento. Sin cuenta, sin estadísticas, sin subidas."]
+    ],
+    "tile": "Capturas y grabación de pantalla privadas",
+    "marquee": "Capturas nítidas de 2× a 4× · grabación de pantalla · PDF con búsqueda · nada sale de tu computadora"
+  },
+  "ar": {
+    "slides": [
+      ["الصفحة بأكملها، بوضوح تام", "التقط صفحات ويب كاملة بمقياس 2× إلى 4×، ثم نزِّلها بتنسيق PNG أو PDF بنقرة واحدة."],
+      ["سجِّل علامة تبويب أو نافذة أو شاشتك", "الفيديو وصوت علامة التبويب وصوتك، محفوظة بتنسيق MP4. لا يتم تحميل أي شيء إلى الإنترنت."],
+      ["أضِف تعليقات توضيحية، وأخفِ المعلومات الخاصة", "أسهم ومربعات ونصوص. موِّه المعلومات الخاصة أو قسِّمها إلى مربعات، فتُزال فعلاً من كل ملف يتم تنزيله."],
+      ["انسخ النص، حتى من الصور", "يقرأ التعرّف على النصوص على الجهاز الرسوم البيانية ولقطات الشاشة والصور. لا يتم تحميل أي شيء إلى الإنترنت."],
+      ["بنقرة واحدة من شريط الأدوات", "الصفحة بأكملها، أو الجزء المرئي، أو منطقة، أو عنصر واحد. بلا حساب، وبلا إحصاءات، وبلا تحميل إلى الإنترنت."]
+    ],
+    "tile": "لقطات شاشة وتسجيل شاشة بخصوصية تامة",
+    "marquee": "لقطات واضحة بمقياس 2×–4× · تسجيل الشاشة · ملفات PDF قابلة للبحث · لا يغادر أي شيء جهاز الكمبيوتر"
+  },
+  "fr": {
+    "slides": [
+      ["Toute la page, d'une netteté parfaite", "Capturez des pages web entières en 2× à 4×, puis téléchargez-les en PNG ou PDF en un clic."],
+      ["Enregistrez un onglet, une fenêtre ou votre écran", "Vidéo, son et votre voix, sauvegardés en MP4. Rien n'est envoyé en ligne."],
+      ["Annotez, masquez ce qui est privé", "Flèches, cadres et texte. Floutez ou pixelisez les informations privées, réellement retirées de chaque téléchargement."],
+      ["Copiez du texte, même dans les images", "La reconnaissance de texte sur l'appareil lit les graphiques, les captures et les images. Rien n'est envoyé en ligne."],
+      ["À un clic de la barre d'outils", "Toute la page, la zone visible, une zone ou un seul élément. Aucun compte, aucune statistique, aucun envoi."]
+    ],
+    "tile": "Captures d'écran et enregistrement d'écran privés",
+    "marquee": "Captures nettes en 2×–4× · enregistrement d'écran · PDF consultables · rien ne quitte votre ordinateur"
+  },
+  "bn": {
+    "slides": [
+      ["পুরো পৃষ্ঠা, একদম স্পষ্ট", "পুরো ওয়েব পৃষ্ঠা 2× থেকে 4×-এ ক্যাপচার করুন, তারপর এক ক্লিকে PNG বা PDF ডাউনলোড করুন।"],
+      ["ট্যাব, উইন্ডো বা স্ক্রিন রেকর্ড করুন", "ভিডিও, ট্যাবের সাউন্ড ও আপনার কণ্ঠস্বর, MP4 হিসেবে সেভ হয়। কিছুই আপলোড হয় না।"],
+      ["অ্যানোটেট করুন, ব্যক্তিগত তথ্য লুকান", "তীর, বাক্স ও টেক্সট। ব্যক্তিগত তথ্য ঝাপসা বা পিক্সেলেট করুন, যা প্রতিটি ডাউনলোড থেকে সত্যিই সরানো হয়।"],
+      ["টেক্সট কপি করুন, ছবি থেকেও", "ডিভাইসেই টেক্সট শনাক্তকরণ চার্ট, স্ক্রিনশট ও ছবি পড়ে। কিছুই আপলোড হয় না।"],
+      ["টুলবার থেকে এক ক্লিকে", "পুরো পৃষ্ঠা, দৃশ্যমান অংশ, কোনো অংশ বা একটি এলিমেন্ট। কোনো অ্যাকাউন্ট নেই, পরিসংখ্যান নেই, আপলোড নেই।"]
+    ],
+    "tile": "ব্যক্তিগত স্ক্রিনশট ও স্ক্রিন রেকর্ডিং",
+    "marquee": "2×–4× স্পষ্ট ক্যাপচার · স্ক্রিন রেকর্ডিং · খোঁজা যায় এমন PDF · কিছুই আপনার কম্পিউটারের বাইরে যায় না"
+  },
+  "pt-BR": {
+    "slides": [
+      ["A página inteira, com nitidez perfeita", "Capture páginas da Web inteiras de 2× a 4× e baixe em PNG ou PDF com um clique."],
+      ["Grave uma guia, uma janela ou a sua tela", "Vídeo, som e a sua voz, salvos em MP4. Nada é enviado."],
+      ["Faça anotações e oculte o que é privado", "Setas, caixas e texto. Desfoque ou pixelize dados privados, removidos de verdade de todos os downloads."],
+      ["Copie texto, até de imagens", "O reconhecimento de texto no dispositivo lê gráficos, capturas de tela e imagens. Nada é enviado."],
+      ["A um clique na barra de ferramentas", "A página inteira, a área visível, uma área ou um único elemento. Sem conta, sem estatísticas, sem uploads."]
+    ],
+    "tile": "Capturas e gravação de tela privadas",
+    "marquee": "Capturas nítidas de 2× a 4× · gravação de tela · PDFs pesquisáveis · nada sai do seu computador"
+  },
+  "ru": {
+    "slides": [
+      ["Вся страница в идеальной четкости", "Снимайте веб-страницы целиком в масштабе от 2× до 4× и скачивайте PNG или PDF одним нажатием."],
+      ["Запись вкладки, окна или экрана", "Видео, звук и ваш голос сохраняются в MP4. Ничего не загружается в сеть."],
+      ["Пометки и скрытие личных данных", "Стрелки, рамки и текст. Размывайте или пикселизируйте личные данные — они действительно удаляются из каждого скачанного файла."],
+      ["Копируйте текст даже с изображений", "Распознавание текста на устройстве читает диаграммы, снимки экрана и изображения. Ничего не загружается в сеть."],
+      ["Одно нажатие на панели инструментов", "Вся страница, видимая часть, область или отдельный элемент. Без аккаунта, без аналитики, без загрузок в сеть."]
+    ],
+    "tile": "Конфиденциальные снимки и запись экрана",
+    "marquee": "Четкие снимки 2×–4× · запись экрана · PDF с поиском · ничего не покидает ваш компьютер"
+  },
+  "id": {
+    "slides": [
+      ["Seluruh halaman, tajam sempurna", "Tangkap seluruh halaman web pada 2× hingga 4×, lalu download PNG atau PDF dengan sekali klik."],
+      ["Rekam tab, jendela, atau layar Anda", "Video, suara tab, dan suara Anda, disimpan sebagai MP4. Tidak ada yang di-upload."],
+      ["Beri anotasi, sembunyikan yang pribadi", "Panah, kotak, dan teks. Buramkan atau pikselkan info pribadi, benar-benar dihapus dari setiap download."],
+      ["Salin teks, bahkan dari gambar", "Pengenalan teks di perangkat membaca diagram, screenshot, dan gambar. Tidak ada yang di-upload."],
+      ["Sekali klik dari toolbar", "Seluruh halaman, area yang terlihat, sebuah area, atau satu elemen. Tanpa akun, tanpa analisis, tanpa upload."]
+    ],
+    "tile": "Screenshot dan perekaman layar yang privat",
+    "marquee": "Tangkapan tajam 2×–4× · perekaman layar · PDF yang dapat dicari · tidak ada yang keluar dari komputer Anda"
+  }
+}

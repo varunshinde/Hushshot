@@ -1,5 +1,6 @@
 import type { Settings } from '../../lib/settings';
 import { base64ToBytes, pngSize, type CaptureEngine, type Shot, type ShotRequest } from './types';
+import { tc } from '../../i18n/core';
 
 /**
  * Engine A: Chrome DevTools Protocol. Re-rasterises the page at a configurable
@@ -20,7 +21,7 @@ export class CdpEngine implements CaptureEngine {
 
   async send<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T> {
     if (!this.target) throw new Error('Debugger not attached');
-    if (this.detachedExternally) throw new Error('The debugger was detached (the "started debugging" bar was dismissed).');
+    if (this.detachedExternally) throw new Error(tc('bg.debuggerDetached'));
     return (await chrome.debugger.sendCommand(this.target, method, params)) as T;
   }
 

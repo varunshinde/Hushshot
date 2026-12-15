@@ -1,12 +1,11 @@
+import { tc } from '../../i18n/core';
 /**
  * Pages Chrome never lets an extension capture or script. Checked up front so
  * the user gets a clear message instead of a silent failure.
  */
-export const RESTRICTED_MESSAGE =
-  "Chrome doesn't allow capturing this page. Browser pages (chrome://, about:, the New Tab page), the Chrome Web Store and other extensions' pages are protected.";
+export const RESTRICTED_MESSAGE = () => tc('restricted.page');
 
-export const FILE_URL_MESSAGE =
-  'To capture local files, enable "Allow access to file URLs" for Hushshot in chrome://extensions.';
+export const FILE_URL_MESSAGE = () => tc('restricted.fileUrls');
 
 const BLOCKED_SCHEMES = ['chrome:', 'chrome-untrusted:', 'chrome-search:', 'chrome-extension:', 'edge:', 'about:', 'devtools:', 'view-source:', 'brave:', 'opera:', 'vivaldi:'];
 const BLOCKED_HOSTS = ['chromewebstore.google.com', 'microsoftedge.microsoft.com'];
@@ -17,13 +16,13 @@ export function restrictionReason(url: string | undefined, fileAccess = false): 
   try {
     u = new URL(url);
   } catch {
-    return RESTRICTED_MESSAGE;
+    return RESTRICTED_MESSAGE();
   }
-  if (BLOCKED_SCHEMES.includes(u.protocol)) return RESTRICTED_MESSAGE;
-  if (BLOCKED_HOSTS.includes(u.hostname)) return RESTRICTED_MESSAGE;
-  if (u.hostname === 'chrome.google.com' && u.pathname.startsWith('/webstore')) return RESTRICTED_MESSAGE;
-  if (u.protocol === 'file:' && !fileAccess) return FILE_URL_MESSAGE;
-  if (!['http:', 'https:', 'file:'].includes(u.protocol)) return RESTRICTED_MESSAGE;
+  if (BLOCKED_SCHEMES.includes(u.protocol)) return RESTRICTED_MESSAGE();
+  if (BLOCKED_HOSTS.includes(u.hostname)) return RESTRICTED_MESSAGE();
+  if (u.hostname === 'chrome.google.com' && u.pathname.startsWith('/webstore')) return RESTRICTED_MESSAGE();
+  if (u.protocol === 'file:' && !fileAccess) return FILE_URL_MESSAGE();
+  if (!['http:', 'https:', 'file:'].includes(u.protocol)) return RESTRICTED_MESSAGE();
   return null;
 }
 

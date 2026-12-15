@@ -4,6 +4,7 @@ import { elementTarget, selectElement, selectRegion } from './picker';
 import { chooseScroller, currentScroller, prepare, restore, setTileState, type PrepOptions } from './prep';
 import { nextFrame, sleep } from './scroller';
 import { collectText, type TextRequest } from './text';
+import { initCoreI18n } from '../i18n/core';
 
 /**
  * Capture-side API installed in the page's isolated world. The service worker
@@ -52,12 +53,14 @@ const api = {
   },
 
   async selectRegion() {
+    await initCoreI18n();
     const r = await selectRegion();
     selection = r ? { root: null, rect: r.rect, label: 'region' } : null;
     return r ? { rect: r.rect } : null;
   },
 
   async selectElement() {
+    await initCoreI18n();
     const r = await selectElement(false);
     selection = r ? { root: r.root, rect: r.rect, label: r.label } : null;
     return r ? { rect: r.rect, label: r.label, inner: !!r.root } : null;
@@ -103,6 +106,7 @@ const api = {
     if ((opts.mode === 'element' || opts.mode === 'region') && selection) root = selection.root;
     else if (opts.mode === 'full' && pickedContainer !== undefined) root = pickedContainer;
     else if (opts.mode === 'visible') root = null;
+    await initCoreI18n();
     const res = await prepare({ ...opts, root }, () => cancelled);
     return { ...res, selection: opts.mode === 'element' || opts.mode === 'region' ? selection?.rect ?? null : null, cancelled };
   },
@@ -145,5 +149,6 @@ declare global {
 }
 
 export function install() {
+  void initCoreI18n();
   if (!globalThis.__localCapture) globalThis.__localCapture = api;
 }

@@ -1,5 +1,6 @@
 import type { StickyMode } from '../lib/settings';
 import { documentScroller, documentScrolls, elementScroller, largestScrollable, nextFrame, sleep, type Scroller } from './scroller';
+import { tc } from '../i18n/core';
 
 /**
  * Page preparation for clean captures, fully reverted by `restore()`:
@@ -238,7 +239,7 @@ export async function prepare(opts: PrepOptions, isCancelled: () => boolean): Pr
     else scroller.scrollTo(0, 0);
   }
   const stuck = await settle(opts.maxWaitMs);
-  if (stuck > 0) warnings.push(`${stuck} image${stuck === 1 ? '' : 's'} didn't load before the ${Math.round(opts.maxWaitMs / 100) / 10}s timeout.`);
+  if (stuck > 0) warnings.push(tc('warn.imagesStuck', { count: stuck, seconds: Math.round(opts.maxWaitMs / 100) / 10 }));
   // Pause animations that started during the prepass (lazy content, carousels).
   freezeMotion(s);
 
@@ -248,8 +249,8 @@ export async function prepare(opts: PrepOptions, isCancelled: () => boolean): Pr
   const content = scroller.contentSize();
   const win = scroller.window();
   const capped = opts.mode === 'full' && content.height > opts.maxHeightCss;
-  if (capped) warnings.push(`Page is ${content.height.toLocaleString()} px tall; capture was capped at ${opts.maxHeightCss.toLocaleString()} CSS px (change in settings).`);
-  if (scroller.kind === 'element') warnings.push(`Captured the inner scroll container ${scroller.label}. Use "Choose scroll area" if this is wrong.`);
+  if (capped) warnings.push(tc('warn.pageCapped', { height: content.height, max: opts.maxHeightCss }));
+  if (scroller.kind === 'element') warnings.push(tc('warn.innerScroller', { label: scroller.label }));
   return {
     rootKind: scroller.kind,
     rootLabel: scroller.label,

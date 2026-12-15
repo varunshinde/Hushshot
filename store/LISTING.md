@@ -16,7 +16,7 @@ Upload the same zip that's attached to the GitHub release, so both are byte-for-
 ```
 Capture entire web pages in pixel-sharp quality, mark them up, hide private details, and keep every screenshot on your own computer.
 
-New in 0.6.0: recordings save as MP4, so they play in QuickTime, Windows, VLC and on phones. Record any window, your whole screen or a tab with its sound and your voice, as sharp as your screen. Also built in: an annotation editor and redaction that really removes private details. Free.
+New in 0.7.0: Hushshot speaks your language. It's in English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский and Bahasa Indonesia, follows Chrome's language, and lets you pick another in Settings. Recordings save as MP4, so they play in QuickTime, Windows, VLC and on phones. Also built in: an annotation editor and redaction that really removes private details. Free.
 
 Hushshot makes no network requests at all. There's no account, no analytics and no upload. Everything it needs, including the text-recognition model, is inside the extension.
 
@@ -63,7 +63,7 @@ Source code and what each permission is for: https://github.com/varunshinde/Hush
 ```
 
 - **Category:** Productivity › Tools
-- **Language:** English
+- **Language:** English (the default). Add the other nine languages under "Add a language", with the description from `store/listings/<language>.md` and the images from `store/images/<language>/`. The name and summary come from the extension itself in each language.
 - **Store icon (128×128):** `public/icons/icon-128.png`
 - **Screenshots (1280×800), in this order:** `1-full-page.png`, `2-record.png`, `3-annotate.png`, `4-copy-text.png`, `5-popup.png`
 - **Small promo tile (440×280):** `promo-small-440x280.png`

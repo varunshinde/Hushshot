@@ -3,6 +3,7 @@ import { go, pause, prepare, resume, stop } from '../record/recorder';
 import { sanitizeSettings, type Settings } from '../lib/settings';
 import { finalize } from './finalize';
 import { runOcr } from './ocr';
+import { initCoreI18n } from '../i18n/core';
 
 /** One OCR run at a time; later requests queue behind it. */
 let ocrQueue: Promise<unknown> = Promise.resolve();
@@ -37,6 +38,7 @@ async function handle(msg: OffscreenRequest): Promise<unknown> {
 }
 
 export function main() {
+  void initCoreI18n();
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg?.target !== 'offscreen') return false;
     if (!isTrustedSender(sender, msg)) {

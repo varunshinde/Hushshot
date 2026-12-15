@@ -7,7 +7,7 @@ header strong { font-size: 14px; }
 .icon-btn:hover:not(:disabled) { background: var(--bg-2); }
 
 .capture-main {
-  display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; align-items: center; text-align: left;
+  display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; align-items: center; text-align: start;
   background: var(--accent-gradient, var(--accent)); color: var(--accent-fg); border: 0; border-radius: 10px; padding: 14px 16px;
 }
 .capture-main:hover:not(:disabled) { background: var(--accent-gradient, var(--accent)); filter: brightness(1.05); }
@@ -23,12 +23,12 @@ header strong { font-size: 14px; }
 
 .quality { gap: 8px; }
 .quality select { min-width: 150px; }
-button.link { background: none; border: none; color: var(--accent-text); padding: 0; text-align: left; }
+button.link { background: none; border: none; color: var(--accent-text); padding: 0; text-align: start; }
 button.link:hover:not(:disabled) { background: none; text-decoration: underline; }
 
 .tips { background: var(--bg-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; }
 .tips p { margin: 0; }
-.tips ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.tips ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 3px; }
 .tips button { justify-self: start; }
 .sharp-note { margin: 0; line-height: 1.45; }
 

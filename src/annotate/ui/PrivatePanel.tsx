@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { CaptureRecord, Rect } from '../../lib/types';
 import { IconClose } from '../../pages/shared/icons';
-import { findSensitive, KIND_LABEL, type Finding } from '../detect';
+import { findSensitive, kindLabel, type Finding } from '../detect';
 import { intersects, newAnnotationId } from '../model';
 import type { Editor } from './state';
+import { t } from '../../i18n/t';
 
 /** Auto-redact suggestions: private details found in the text layer, redacted on request. */
 export function PrivatePanel({ rec, editor: ed, onClose, onDone }: { rec: CaptureRecord; editor: Editor; onClose: () => void; onDone: (n: number) => void }) {
@@ -23,27 +24,27 @@ export function PrivatePanel({ rec, editor: ed, onClose, onDone }: { rec: Captur
     onDone(chosen.length);
   };
   return (
-    <aside class="panel" aria-label="Find private info">
+    <aside class="panel" aria-label={t('ann.private')}>
       <div class="row">
-        <h2 class="grow">Find private info</h2>
-        <button class="icon-only" onClick={onClose} aria-label="Close">
+        <h2 class="grow">{t('ann.private')}</h2>
+        <button class="icon-only" onClick={onClose} aria-label={t('common.close')}>
           <IconClose />
         </button>
       </div>
       {!rec.words.length ? (
-        <p class="muted small">This capture has no text to search. Use ⋯ → Read text in images first.</p>
+        <p class="muted small">{t('priv.noText')}</p>
       ) : !findings.length ? (
-        <p class="muted small">Nothing found. Checked for email addresses, phone numbers, card numbers and API keys. Check the image yourself before sharing.</p>
+        <p class="muted small">{t('priv.none')}</p>
       ) : (
         <>
-          <p class="muted small">Found on this device. Choose what to hide:</p>
+          <p class="muted small">{t('priv.found')}</p>
           <ul class="findings">
             {findings.map((f, i) => (
               <li key={i}>
                 <label class="inline">
                   <input type="checkbox" checked={!off.has(i)} onChange={() => setOff((s) => (s.has(i) ? new Set([...s].filter((x) => x !== i)) : new Set([...s, i])))} />
                   <span>
-                    <b>{KIND_LABEL[f.kind]}</b>
+                    <b>{kindLabel(f.kind)}</b>
                     <code>{f.text.length > 40 ? `${f.text.slice(0, 37)}…` : f.text}</code>
                   </span>
                 </label>
@@ -51,9 +52,9 @@ export function PrivatePanel({ rec, editor: ed, onClose, onDone }: { rec: Captur
             ))}
           </ul>
           <button class="primary big" disabled={!chosen.length} onClick={redact}>
-            Redact {chosen.length} item{chosen.length === 1 ? '' : 's'}
+            {t('priv.redact', { count: chosen.length })}
           </button>
-          <p class="muted small">Uses the redaction style chosen in the toolbar. Text found only in images needs “Read text in images” first.</p>
+          <p class="muted small">{t('priv.note')}</p>
         </>
       )}
     </aside>

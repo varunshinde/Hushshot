@@ -9,6 +9,7 @@ import { CdpEngine } from './engines/cdp';
 import { ScrollEngine } from './engines/scroll';
 import { CaptureCancelled, type CaptureEngine } from './engines/types';
 import { finalizeInOffscreen } from './offscreen';
+import { tc } from '../i18n/core';
 
 export interface CaptureRequest {
   mode: CaptureMode;
@@ -52,15 +53,14 @@ async function pickEngine(s: Settings): Promise<{ engine: CaptureEngine; note?: 
   if (granted) return { engine: new CdpEngine() };
   return {
     engine: new ScrollEngine(),
-    note:
-      'Sharp mode isn\'t available (Chrome has turned off its "debugger" permission for this extension), so this was captured at your screen\'s resolution. Reinstall the extension to restore Sharp mode.',
+    note: tc('warn.noDebugger'),
   };
 }
 
 async function resolveTab(tabId?: number): Promise<chrome.tabs.Tab> {
   if (tabId !== undefined) return chrome.tabs.get(tabId);
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  if (!tab?.id) throw new CaptureError('No active tab to capture.', 'no-tab');
+  if (!tab?.id) throw new CaptureError(tc('bg.noTab'), 'no-tab');
   return tab;
 }
 
@@ -86,7 +86,7 @@ export async function runCapture(req: CaptureRequest): Promise<CaptureOutcome> {
     const id = await capture(tab, req);
     return { ok: true, id, warnings: [] };
   } catch (e) {
-    if (e instanceof CaptureCancelled) return { ok: false, cancelled: true, error: 'Capture cancelled.', code: 'cancelled' };
+    if (e instanceof CaptureCancelled) return { ok: false, cancelled: true, error: tc('bg.cancelled'), code: 'cancelled' };
     failed = true;
     const code = e instanceof CaptureError ? e.code : 'error';
     return { ok: false, error: (e as Error).message ?? String(e), code };
@@ -104,7 +104,7 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
   const settings = { ...(await loadSettings()), ...req.settings } as Settings;
   const fileAccess = await chrome.extension.isAllowedFileSchemeAccess();
   const blocked = restrictionReason(tab.url, fileAccess);
-  if (blocked) throw new CaptureError(blocked, blocked === FILE_URL_MESSAGE ? 'file-access' : 'restricted');
+  if (blocked) throw new CaptureError(blocked, blocked === FILE_URL_MESSAGE() ? 'file-access' : 'restricted');
 
   await injectContent(tabId);
   const checkCancel = () => {
@@ -166,14 +166,14 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
       target = { x: 0, y: 0, width: settings.fullWidth ? prep.content.width : prep.window.width, height: prep.content.height };
     } else {
       const sel = prep.selection;
-      if (!sel) throw new CaptureError('Nothing was selected.', 'selection');
+      if (!sel) throw new CaptureError(tc('bg.nothingSelected'), 'selection');
       target = { ...sel, height: Math.min(sel.height, settings.maxHeightCss) };
-      if (sel.height > settings.maxHeightCss) warnings.push(`Selection was capped at ${settings.maxHeightCss.toLocaleString()} CSS px.`);
+      if (sel.height > settings.maxHeightCss) warnings.push(tc('warn.selectionCapped', { max: settings.maxHeightCss }));
     }
     const estScale = engine.kind === 'cdp' ? settings.quality : prep.dpr;
     if (target.width * estScale > MAX_CANVAS_SIDE) {
       target.width = Math.floor(MAX_CANVAS_SIDE / estScale);
-      warnings.push(`Width was limited to ${target.width} CSS px to stay within Chrome's canvas size limit.`);
+      warnings.push(tc('warn.widthLimited', { width: target.width }));
     }
 
     const maxStepCss = Math.floor(settings.maxTileHeight / estScale);
@@ -277,7 +277,7 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
     await engine.end().catch(() => {});
   }
 
-  if (!geoms.length) throw new CaptureError('Nothing to capture: the selected area is empty.', 'empty');
+  if (!geoms.length) throw new CaptureError(tc('bg.emptyArea'), 'empty');
   const width = Math.round(target.width * scale);
   const height = Math.round(target.height * scale);
   const rec: CaptureRecord = {

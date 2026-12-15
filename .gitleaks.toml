@@ -1,0 +1,8 @@
+# Gitleaks settings: the default rules, plus one exception.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The label of the 'API key or token' redaction type in each language: UI text, not a secret"
+regexTarget = "line"
+regexes = ['''["']redact\.kind\.key["']\s*:''']

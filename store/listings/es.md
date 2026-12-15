@@ -1,0 +1,54 @@
+# Chrome Web Store listing: Spanish (es)
+
+In the developer dashboard, open Store listing, add the language Spanish and paste the description below. The name and summary come from the extension itself. Screenshots: `store/images/es/`.
+
+**Description:**
+
+```
+Captura páginas web completas con una nitidez perfecta, anótalas, oculta los datos privados y guarda cada captura en tu propia computadora.
+
+Novedad en la versión 0.7.0: Hushshot habla tu idioma. Está disponible en English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский y Bahasa Indonesia; usa el idioma de Chrome y puedes elegir otro en la configuración. Las grabaciones se guardan en MP4, así que se reproducen en QuickTime, Windows, VLC y en teléfonos. También incluye un editor de anotaciones y una ocultación que elimina de verdad los datos privados. Gratis.
+
+Hushshot no hace ninguna solicitud de red. Sin cuenta, sin estadísticas y sin subidas. Todo lo que necesita, incluido el modelo de reconocimiento de texto, está dentro de la extensión.
+
+CAPTURA
+• La página entera, el área visible, un área que dibujes o un solo elemento
+• El modo Nitidez vuelve a dibujar la página a 2×, 3× o 4×, para que el texto se vea nítido al acercar
+• Páginas largas, páginas con su propia área desplazable, encabezados fijos e imágenes diferidas: todo se resuelve por ti
+• Los avisos de cookies y las burbujas de chat se quitan de forma predeterminada
+• Atajos de teclado para cada modo de captura
+
+GRABA UNA PESTAÑA, UNA VENTANA O TU PANTALLA
+• Graba el video y el sonido de la pestaña actual con un clic, sin selector de pantalla; añade tu micrófono si quieres
+• Graba cualquier otra ventana o toda la pantalla con el cuadro de compartir de Chrome, con una pequeña ventana para Pausar, Detener y Descartar
+• Tan nítido como tu pantalla (2× en Retina), hasta 1440p
+• Una pequeña barra con el cronómetro, Pausar, Detener y Descartar; sepárala en una ventana flotante para que no salga en el video
+• Se guarda cada segundo, así que un fallo o un navegador cerrado no hacen perder la grabación; descárgala en MP4, que se reproduce en todas partes
+
+ANOTA Y OCULTA LOS DATOS PRIVADOS
+• Flechas, recuadros, texto, pasos numerados, globos, sellos, lápiz y resaltador, y puedes deshacer cada cambio
+• Desenfoca, pixela o tapa con negro lo que sea privado: los píxeles y el texto ocultados se eliminan de verdad de cada descarga
+• Buscar datos privados: encuentra por ti direcciones de correo, números de teléfono y de tarjeta y claves de API, en tu computadora
+
+GUARDA Y COMPARTE
+• Descarga PNG, JPEG, WebP o PDF con un clic; el botón recuerda tu elección
+• PDF con imágenes sin pérdida, tamaño de papel, márgenes y saltos de página inteligentes que no cortan el texto
+• PDF con búsqueda: cada palabra se puede buscar y seleccionar, incluso las que están dentro de imágenes
+• Opcional: dirección de la página, fecha de captura y número de página al pie de cada página del PDF
+• Copia la imagen o el texto directamente al portapapeles
+
+RECORTA, ACERCA Y LEE EL TEXTO
+• Recorta con controladores, y cada descarga usa solo esa área
+• Acerca con el gesto de pellizcar, un control deslizante o el teclado
+• Selecciona y copia texto en cualquier parte de una captura, incluso en gráficos e imágenes, con reconocimiento de texto en el dispositivo (OCR)
+
+PRIVADO POR DISEÑO
+• Sin cuenta, sin inicio de sesión, sin seguimiento, sin anuncios, sin marca de agua y sin límites
+• Las capturas se almacenan en tu navegador y solo se guardan en tu carpeta Descargas
+• Sin permisos de acceso a sitios: Hushshot solo actúa en una pestaña cuando haces clic en su icono o pulsas un atajo
+
+Sobre la advertencia al instalar: el modo Nitidez usa el permiso «debugger» de Chrome para dibujar la página a mayor resolución. El cuadro de instalación de Chrome describe en general todo lo que ese permiso podría permitir. Hushshot lo usa solo en la pestaña que capturas, solo mientras se realiza una captura que tú iniciaste, y nada sale nunca de tu computadora. Puedes desactivar el modo Nitidez en la configuración.
+
+Sitio web y ayuda (en inglés): https://hushshot.app/
+Código fuente y para qué sirve cada permiso: https://github.com/varunshinde/Hushshot
+```

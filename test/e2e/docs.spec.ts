@@ -2,9 +2,17 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { decode, expect, test, type Img } from './harness';
+import { label, msg } from './lang';
 
-/** Writes the README screenshots to ./docs/images from the generic demo page (run with DOCS=1). */
-const OUT = resolve(import.meta.dirname, '../../docs/images');
+/**
+ * Writes the README screenshots to ./docs/images from the generic demo page (run with DOCS=1).
+ * With DOCS_LANG=<code> it shows Hushshot in that language and writes to ./.output/store-shots/<code>,
+ * for the Chrome Web Store images in that language.
+ */
+const LANG = process.env.DOCS_LANG ?? 'en';
+const OUT = process.env.DOCS_LANG
+  ? resolve(import.meta.dirname, '../../.output/store-shots', LANG)
+  : resolve(import.meta.dirname, '../../docs/images');
 test.skip(!process.env.DOCS, 'set DOCS=1 to write README screenshots');
 test.setTimeout(240_000);
 
@@ -36,6 +44,7 @@ test('write README screenshots', async ({ ext }) => {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   const save = (name: string, data: Buffer) => writeFileSync(join(OUT, name), data);
+  await ext.sw.evaluate((language) => (globalThis as any).__lcTest.saveSettings({ language }), LANG);
 
   // The page as you'd see it in the browser: cookie banner and chat bubble included.
   const demo = await ext.open('demo.html');
@@ -76,20 +85,20 @@ test('write README screenshots', async ({ ext }) => {
   const preview = await ext.context.newPage();
   await preview.setViewportSize({ width: 1440, height: 900 });
   await preview.goto(`chrome-extension://${ext.extId}/preview.html?id=${cap.id}`);
-  await preview.getByRole('button', { name: /Download PNG/ }).waitFor();
+  await preview.getByRole('button', { name: label(LANG, 'pv.downloadAs', { format: 'PNG' }) }).waitFor();
   await preview.waitForTimeout(1500);
   save('result.png', await preview.screenshot());
 
-  await preview.getByRole('button', { name: 'Choose format' }).click();
-  await preview.getByRole('menuitem', { name: /Download options/ }).click();
+  await preview.getByRole('button', { name: msg(LANG, 'pv.chooseFormat') }).click();
+  await preview.getByRole('menuitem', { name: label(LANG, 'pv.options.menu') }).click();
   await preview.getByRole('radio', { name: 'PDF' }).click();
   await preview.waitForTimeout(1500);
   save('export-pdf.png', await preview.screenshot());
   await preview.getByRole('radio', { name: 'PNG' }).click();
-  await preview.getByRole('button', { name: 'Close options' }).click();
+  await preview.getByRole('button', { name: msg(LANG, 'pv.options.close') }).click();
 
   // Crop mode: the whole page fits on screen; pull the bottom edge up to keep the top of the article.
-  await preview.getByRole('button', { name: /^Crop/ }).click();
+  await preview.getByRole('button', { name: label(LANG, 'pv.crop', {}, { start: true }) }).click();
   await preview.waitForTimeout(400);
   const s1 = (await preview.locator('.h-s').boundingBox())!;
   await preview.mouse.move(s1.x + 7, s1.y + 7);
@@ -98,11 +107,11 @@ test('write README screenshots', async ({ ext }) => {
   await preview.mouse.up();
   await preview.waitForTimeout(300);
   save('crop.png', await preview.screenshot());
-  await preview.getByRole('button', { name: 'Cancel' }).click();
+  await preview.getByRole('button', { name: msg(LANG, 'common.cancel'), exact: true }).click();
   await preview.waitForTimeout(300);
 
   // Scroll to the canvas chart (text only OCR can read) and drag a box over it in "Select text" mode.
-  await preview.getByRole('button', { name: 'Select text' }).click();
+  await preview.getByRole('button', { name: msg(LANG, 'pv.select') }).click();
   let box = (await preview.locator('.canvas').boundingBox())!;
   const z = box.width / rec.width;
   await preview.locator('.viewport').evaluate((el, top) => (el.scrollTop = top), chart.y0 * z - 260);
@@ -118,10 +127,10 @@ test('write README screenshots', async ({ ext }) => {
 
   // The annotation editor: a highlight box, an arrow, a numbered step, a callout and a pixelated redaction.
   await preview.waitForTimeout(3500); // let the "Copied" message from the last step fade
-  await preview.getByRole('button', { name: 'Move' }).click();
+  await preview.getByRole('button', { name: msg(LANG, 'pv.move'), exact: true }).click();
   await preview.locator('.viewport').evaluate((el) => (el.scrollTop = 0));
   await preview.waitForTimeout(300);
-  await preview.getByRole('button', { name: /^Annotate/ }).click();
+  await preview.getByRole('button', { name: label(LANG, 'pv.annotate', {}, { start: true }) }).click();
   await preview.waitForTimeout(300);
   const at = async (key: string, x0: number, y0: number, x1: number, y1: number) => {
     const c = (await preview.locator('.canvas').boundingBox())!;

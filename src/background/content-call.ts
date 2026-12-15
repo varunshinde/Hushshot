@@ -1,5 +1,6 @@
 import type { ContentApi } from '../content';
 import { isRestrictedError, RESTRICTED_MESSAGE } from '../lib/capture/restricted';
+import { tc } from '../i18n/core';
 
 export class CaptureError extends Error {
   constructor(message: string, readonly code: string = 'error') {
@@ -13,7 +14,7 @@ export async function injectContent(tabId: number): Promise<void> {
     await chrome.scripting.executeScript({ target: { tabId }, files: ['/capture.js'] });
   } catch (e) {
     const msg = String((e as Error).message ?? e);
-    if (isRestrictedError(msg)) throw new CaptureError(RESTRICTED_MESSAGE, 'restricted');
+    if (isRestrictedError(msg)) throw new CaptureError(RESTRICTED_MESSAGE(), 'restricted');
     throw new CaptureError(`Couldn't access this page: ${msg}`, 'inject');
   }
 }
@@ -41,7 +42,7 @@ export async function callContent<M extends Method>(
     args: [method, args as unknown[]],
   });
   const r = res?.result as { ok: boolean; value?: unknown; error?: string } | undefined;
-  if (!r) throw new CaptureError('No result from the page (it may have navigated).', 'page');
+  if (!r) throw new CaptureError(tc('bg.noPageResult'), 'page');
   if (!r.ok) throw new CaptureError(r.error ?? 'Page script failed', 'page');
   return r.value as Awaited<ReturnType<ContentApi[M]>>;
 }

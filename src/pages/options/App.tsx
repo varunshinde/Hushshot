@@ -7,20 +7,20 @@ import {
   BUNDLED_OCR_LANGUAGES,
   DEFAULT_SETTINGS,
   loadSettings,
-  QUALITY_LABELS,
   sanitizeSettings,
   saveSettings,
   type Settings,
 } from '../../lib/settings';
+import { tj } from '../../i18n/jsx';
+import { LANGS, langInfo, resolveLang, type LangPref } from '../../i18n/langs';
+import { onLanguageChange } from '../../i18n/page';
+import { t } from '../../i18n/t';
+import { qualityLabel } from '../shared/labels';
 
 type Opt<T> = [T, string][];
 type Tab = 'general' | 'shortcuts' | 'advanced' | 'backup';
-const TABS: [Tab, string][] = [
-  ['general', 'General'],
-  ['shortcuts', 'Shortcuts'],
-  ['advanced', 'Advanced'],
-  ['backup', 'Backup & reset'],
-];
+const TABS: Tab[] = ['general', 'shortcuts', 'advanced', 'backup'];
+const tabName = (tab: Tab) => t(`opt.tab.${tab}`);
 
 /** One setting: name and explanation on the left, the control on the right. */
 function Row({ name, help, children, id }: { name: string; help?: ComponentChildren; children: ComponentChildren; id?: string }) {
@@ -47,15 +47,22 @@ function Group({ title, children }: { title: string; children: ComponentChildren
 }
 
 const RESULT_KEYS: [string, string][] = [
-  ['⌘S / Ctrl+S', 'Download in the current format'],
-  ['⌘C / Ctrl+C', 'Copy the image (or the selected words)'],
-  ['⌘⇧C / Ctrl+Shift+C', 'Copy all text'],
-  ['C', 'Crop · Enter to finish, Esc to cancel'],
-  ['T', 'Select text'],
-  ['H', 'Move around'],
-  ['+ / −, pinch', 'Zoom in and out'],
-  ['0 · F · 1', 'Fit width · Fit page · Actual pixels'],
+  ['⌘S / Ctrl+S', 'download'],
+  ['⌘C / Ctrl+C', 'copy'],
+  ['⌘⇧C / Ctrl+Shift+C', 'copyText'],
+  ['C', 'crop'],
+  ['T', 'text'],
+  ['H', 'move'],
+  ['+ / −', 'zoom'],
+  ['0 · F · 1', 'fit'],
 ];
+
+/** Command names in Hushshot's language (Chrome's list follows Chrome's own language). */
+const commandName = (c: chrome.commands.Command) => {
+  const key = `cmd.${c.name}`;
+  const name = t(key as 'cmd.capture-full');
+  return name === key ? c.description || c.name || '' : name;
+};
 
 export function App() {
   const [s, setS] = useState<Settings | null>(null);
@@ -63,7 +70,7 @@ export function App() {
   const [msg, setMsg] = useState('');
   const [tab, setTab] = useState<Tab>(() => {
     const h = location.hash.slice(1) as Tab;
-    return TABS.some(([t]) => t === h) ? h : 'general';
+    return TABS.includes(h) ? h : 'general';
   });
 
   useEffect(() => {
@@ -71,9 +78,11 @@ export function App() {
     chrome.commands.getAll().then(setCommands);
     const onHash = () => {
       const h = location.hash.slice(1) as Tab;
-      if (TABS.some(([t]) => t === h)) setTab(h);
+      if (TABS.includes(h)) setTab(h);
     };
     window.addEventListener('hashchange', onHash);
+    // A new language: reload so every label switches over.
+    onLanguageChange(() => location.reload());
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   if (!s) return null;
@@ -105,12 +114,12 @@ export function App() {
   const number = (key: keyof Settings, min: number, max: number, step = 1) => (
     <input id={key} type="number" min={min} max={max} step={step} value={s[key] as number} onChange={(e) => set({ [key]: Number(e.currentTarget.value) } as Partial<Settings>)} />
   );
-  const go = (t: Tab) => {
-    setTab(t);
-    history.replaceState(null, '', `#${t}`);
+  const go = (next: Tab) => {
+    setTab(next);
+    history.replaceState(null, '', `#${next}`);
   };
 
-  const example = buildFilename(s.filenameTemplate, { title: 'A Weekend on the Coast Trail', date: new Date(), part: 1, total: 1, ext: s.downloadFormat === 'jpeg' ? 'jpg' : s.downloadFormat });
+  const example = buildFilename(s.filenameTemplate, { title: t('opt.exampleTitle'), date: new Date(), part: 1, total: 1, ext: s.downloadFormat === 'jpeg' ? 'jpg' : s.downloadFormat });
 
   const exportJson = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' }));
@@ -124,33 +133,45 @@ export function App() {
     if (!file) return;
     try {
       setS(await saveSettings(sanitizeSettings(JSON.parse(await file.text()))));
-      flash('Settings imported.');
+      flash(t('opt.imported'));
     } catch (e) {
-      flash(`Import failed: ${(e as Error).message}`);
+      flash(t('opt.importFailed', { error: (e as Error).message }));
     }
   };
 
   return (
     <div class="shell">
-      <nav class="side" aria-label="Settings sections">
+      <nav class="side" aria-label={t('opt.sections')}>
         <div class="brand">
           <img src="/icons/icon-32.png" width="24" height="24" alt="" />
           <span>Hushshot</span>
         </div>
-        {TABS.map(([t, label]) => (
-          <a key={t} href={`#${t}`} aria-current={tab === t ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(t))}>
-            {label}
+        {TABS.map((id) => (
+          <a key={id} href={`#${id}`} aria-current={tab === id ? 'page' : undefined} onClick={(e) => (e.preventDefault(), go(id))}>
+            {tabName(id)}
           </a>
         ))}
-        <p class="privacy">Everything runs on this computer. No account, no uploads, no network requests.</p>
+        <p class="privacy">{t('opt.privacy')}</p>
       </nav>
 
       <main>
         {tab === 'general' && (
           <>
-            <h1>General</h1>
-            <Group title="Capturing">
-              <Row id="sharp" name="Sharp mode" help="Draws the page again at 2× to 4× so text stays crisp. While it captures, Chrome shows a bar saying this extension is debugging the tab; it closes when the capture ends. Off: captures use your screen’s resolution.">
+            <h1>{tabName('general')}</h1>
+            <Group title={t('group.language')}>
+              <Row id="language" name={t('opt.language')} help={t('opt.language.help')}>
+                <select id="language" value={s.language} onChange={(e) => set({ language: e.currentTarget.value as LangPref })}>
+                  <option value="auto">{t('opt.language.auto', { name: langInfo(resolveLang('auto')).name })}</option>
+                  {LANGS.map((l) => (
+                    <option key={l.code} value={l.code} lang={l.code} dir={l.dir}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+              </Row>
+            </Group>
+            <Group title={t('group.capturing')}>
+              <Row id="sharp" name={t('opt.sharp')} help={t('opt.sharp.help')}>
                 <input
                   id="sharp"
                   type="checkbox"
@@ -160,95 +181,95 @@ export function App() {
                   onChange={(e) => set({ engine: e.currentTarget.checked ? 'auto' : 'scroll' })}
                 />
               </Row>
-              <Row id="quality" name="Quality" help={s.engine !== 'scroll' ? 'Higher is sharper and larger. Sharp (2×) suits most pages.' : 'Turn on Sharp mode to choose. Without it, captures use your screen’s resolution.'}>
-                {sel('quality', ([1, 2, 3, 4] as const).map((q) => [q, QUALITY_LABELS[q]]), true)}
+              <Row id="quality" name={t('opt.quality')} help={s.engine !== 'scroll' ? t('opt.quality.help') : t('opt.quality.helpOff')}>
+                {sel('quality', ([1, 2, 3, 4] as const).map((q) => [q, qualityLabel(q)]), true)}
               </Row>
-              <Row id="toolbarClick" name="Clicking the toolbar icon">
+              <Row id="toolbarClick" name={t('opt.toolbarClick')}>
                 {sel('toolbarClick', [
-                  ['menu', 'Shows the capture menu'],
-                  ['capture', 'Captures the full page right away'],
+                  ['menu', t('opt.toolbarClick.menu')],
+                  ['capture', t('opt.toolbarClick.capture')],
                 ])}
               </Row>
             </Group>
 
-            <Group title="Clean pages">
-              <Row id="hideCookieBanners" name="Hide cookie banners" help="Removed from the screenshot only. The page itself isn’t changed.">
+            <Group title={t('group.cleanpages')}>
+              <Row id="hideCookieBanners" name={t('opt.hideCookieBanners')} help={t('opt.hideCookieBanners.help')}>
                 {toggle('hideCookieBanners')}
               </Row>
-              <Row id="hideChatWidgets" name="Hide chat bubbles">
+              <Row id="hideChatWidgets" name={t('opt.hideChatWidgets')}>
                 {toggle('hideChatWidgets')}
               </Row>
-              <Row id="stickyMode" name="Sticky headers" help="Stops a site’s top bar from repeating down a long screenshot.">
+              <Row id="stickyMode" name={t('opt.stickyMode')} help={t('opt.stickyMode.help')}>
                 {sel('stickyMode', [
-                  ['once', 'Show once, at the top'],
-                  ['hide', 'Hide'],
-                  ['asis', 'Leave as they are'],
+                  ['once', t('opt.stickyMode.once')],
+                  ['hide', t('opt.stickyMode.hide')],
+                  ['asis', t('opt.stickyMode.asis')],
                 ])}
               </Row>
             </Group>
 
-            <Group title="Saving">
-              <Row id="downloadFormat" name="Download as" help="The result page’s Download button uses this. Choosing another format there updates it.">
+            <Group title={t('group.saving')}>
+              <Row id="downloadFormat" name={t('opt.downloadFormat')} help={t('opt.downloadFormat.help')}>
                 {sel('downloadFormat', [
-                  ['png', 'PNG (lossless image)'],
-                  ['pdf', 'PDF (searchable pages)'],
-                  ['jpeg', 'JPEG (smaller image)'],
-                  ['webp', 'WebP (smallest image)'],
+                  ['png', t('opt.downloadFormat.png')],
+                  ['pdf', t('opt.downloadFormat.pdf')],
+                  ['jpeg', t('opt.downloadFormat.jpeg')],
+                  ['webp', t('opt.downloadFormat.webp')],
                 ])}
               </Row>
-              <Row id="pdfPaper" name="PDF paper">
+              <Row id="pdfPaper" name={t('opt.pdfPaper')}>
                 {sel('pdfPaper', [
                   ['a4', 'A4'],
-                  ['letter', 'US Letter'],
-                  ['legal', 'Legal'],
-                  ['continuous', 'One long page'],
+                  ['letter', t('opt.pdfPaper.letter')],
+                  ['legal', t('opt.pdfPaper.legal')],
+                  ['continuous', t('opt.pdfPaper.continuous')],
                 ])}
               </Row>
-              <Row id="downloadFolder" name="Save to" help={<>Example file: {example}</>}>
+              <Row id="downloadFolder" name={t('opt.downloadFolder')} help={tj('opt.example', { file: <span dir="ltr">{example}</span> })}>
                 <span class="row folder">
-                  <span class="muted">Downloads /</span>
-                  <input id="downloadFolder" type="text" value={s.downloadFolder} placeholder="(top level)" onChange={(e) => set({ downloadFolder: e.currentTarget.value })} />
+                  <span class="muted">{t('opt.downloads')} /</span>
+                  <input id="downloadFolder" type="text" value={s.downloadFolder} placeholder={t('opt.downloadFolder.top')} onChange={(e) => set({ downloadFolder: e.currentTarget.value })} />
                 </span>
               </Row>
             </Group>
 
-            <Group title="Recording">
-              <Row id="recordTabAudio" name="Record the tab's sound" help="You still hear the tab while it records.">
+            <Group title={t('group.recording')}>
+              <Row id="recordTabAudio" name={t('opt.recordTabAudio')} help={t('opt.recordTabAudio.help')}>
                 {toggle('recordTabAudio')}
               </Row>
-              <Row id="recordMic" name="Record the microphone" help="Chrome asks once for permission. Your voice is recorded only while you record.">
+              <Row id="recordMic" name={t('opt.recordMic')} help={t('opt.recordMic.help')}>
                 {toggle('recordMic')}
               </Row>
-              <Row id="recordCountdown" name="Count down 3-2-1 first" help="Shown on the toolbar icon, so it isn't in the recording.">
+              <Row id="recordCountdown" name={t('opt.recordCountdown')} help={t('opt.recordCountdown.help')}>
                 {toggle('recordCountdown')}
               </Row>
-              <Row id="recordQuality" name="Largest size" help="Smaller tabs are recorded at their own size. Larger takes more space.">
+              <Row id="recordQuality" name={t('opt.recordQuality')} help={t('opt.recordQuality.help')}>
                 {sel('recordQuality', [
                   ['720p', '720p'],
-                  ['1080p', '1080p (Full HD)'],
+                  ['1080p', t('opt.recordQuality.1080p')],
                   ['1440p', '1440p'],
                 ])}
               </Row>
               <Row
                 id="recordFile"
-                name="File format"
-                help={mp4Supported() ? 'MP4 plays everywhere: QuickTime, Windows, VLC, phones and video editors. WebM plays in Chrome and some players.' : 'MP4 needs Chrome 126 or newer; recordings are saved as WebM until then.'}
+                name={t('opt.recordFile')}
+                help={mp4Supported() ? t('opt.recordFile.help') : t('opt.recordFile.helpOld')}
               >
                 {sel('recordFile', [
-                  ['mp4', 'MP4 (plays everywhere)'],
+                  ['mp4', t('opt.recordFile.mp4')],
                   ['webm', 'WebM'],
                 ])}
               </Row>
-              <Row id="recordMaxMinutes" name="Stop after (minutes)" help="Recordings stop and save automatically after this long.">
+              <Row id="recordMaxMinutes" name={t('opt.recordMaxMinutes')} help={t('opt.recordMaxMinutes.help')}>
                 {number('recordMaxMinutes', 1, 240)}
               </Row>
             </Group>
 
-            <Group title="Text">
-              <Row id="ocrMode" name="Read text in images" help="On-device text recognition for pictures, charts and canvas. Nothing is uploaded.">
+            <Group title={t('group.text')}>
+              <Row id="ocrMode" name={t('opt.ocrMode')} help={t('opt.ocrMode.help')}>
                 {sel('ocrMode', [
-                  ['auto', 'Automatically after each capture'],
-                  ['demand', 'Only when I ask'],
+                  ['auto', t('opt.ocrMode.auto')],
+                  ['demand', t('opt.ocrMode.demand')],
                 ])}
               </Row>
             </Group>
@@ -257,24 +278,24 @@ export function App() {
 
         {tab === 'shortcuts' && (
           <>
-            <h1>Shortcuts</h1>
-            <Group title="Capture from any tab">
+            <h1>{tabName('shortcuts')}</h1>
+            <Group title={t('group.capturefromanytab')}>
               {commands
                 .filter((c) => c.name && !c.name.startsWith('_'))
                 .map((c) => (
-                  <Row key={c.name} name={c.description ?? c.name!}>
-                    {c.shortcut ? <kbd>{c.shortcut}</kbd> : <span class="muted">Not set</span>}
+                  <Row key={c.name} name={commandName(c)}>
+                    {c.shortcut ? <kbd dir="ltr">{c.shortcut}</kbd> : <span class="muted">{t('opt.notSet')}</span>}
                   </Row>
                 ))}
               <div class="row">
-                <button onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}>Change shortcuts</button>
-                <span class="muted small">Chrome manages these keys. Press Esc to cancel any capture.</span>
+                <button onClick={() => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}>{t('opt.changeShortcuts')}</button>
+                <span class="muted small">{t('opt.shortcutsNote')}</span>
               </div>
             </Group>
-            <Group title="On the result page">
+            <Group title={t('group.ontheresultpage')}>
               {RESULT_KEYS.map(([k, d]) => (
-                <Row key={k} name={d}>
-                  <kbd>{k}</kbd>
+                <Row key={k} name={t(`opt.key.${d}` as 'opt.key.copy')}>
+                  <kbd dir="ltr">{k}</kbd>
                 </Row>
               ))}
             </Group>
@@ -284,127 +305,127 @@ export function App() {
         {tab === 'advanced' && (
           <>
             <div class="row heading">
-              <h1 class="grow">Advanced</h1>
-              <button onClick={async () => (setS(await saveSettings(advancedDefaults())), flash('Advanced settings reset.'))}>Reset advanced settings</button>
+              <h1 class="grow">{tabName('advanced')}</h1>
+              <button onClick={async () => (setS(await saveSettings(advancedDefaults())), flash(t('opt.advancedReset')))}>{t('opt.resetAdvanced')}</button>
             </div>
-            <p class="muted intro">The defaults work for most pages. Change these if a site captures oddly or you need a specific output.</p>
+            <p class="muted intro">{t('opt.advancedIntro')}</p>
 
-            <Group title="Capture method">
-              <Row id="engine" name="Method" help="Automatic uses Sharp mode and falls back to Compatibility mode if Sharp mode isn’t available. Compatibility mode scrolls the page and stitches screenshots at your screen’s resolution; the Sharp mode switch in General sets this too.">
+            <Group title={t('group.capturemethod')}>
+              <Row id="engine" name={t('opt.engine')} help={t('opt.engine.help')}>
                 {sel('engine', [
-                  ['auto', 'Automatic'],
-                  ['cdp', 'Sharp mode only'],
-                  ['scroll', 'Compatibility mode'],
+                  ['auto', t('opt.engine.auto')],
+                  ['cdp', t('opt.engine.cdp')],
+                  ['scroll', t('opt.engine.scroll')],
                 ])}
               </Row>
-              <Row id="cdpStrategy" name="Sharp mode tiling" help="Scrolling keeps fixed footers and chat bubbles at the bottom. Single render is faster but can pin fixed footers over the first screen.">
+              <Row id="cdpStrategy" name={t('opt.cdpStrategy')} help={t('opt.cdpStrategy.help')}>
                 {sel('cdpStrategy', [
-                  ['scroll', 'Scroll the page (recommended)'],
-                  ['beyond', 'Single render'],
+                  ['scroll', t('opt.cdpStrategy.scroll')],
+                  ['beyond', t('opt.cdpStrategy.beyond')],
                 ])}
               </Row>
-              <Row id="maxTileHeight" name="Tile height (device px)" help="Lower it if very tall captures come out blank.">
+              <Row id="maxTileHeight" name={t('opt.maxTileHeight')} help={t('opt.maxTileHeight.help')}>
                 {number('maxTileHeight', 1024, 16384, 256)}
               </Row>
-              <Row id="colorScheme" name="Colour scheme" help="Sharp mode only.">
+              <Row id="colorScheme" name={t('opt.colorScheme')} help={t('opt.colorScheme.help')}>
                 {sel('colorScheme', [
-                  ['asis', 'As the page shows it'],
-                  ['light', 'Force light'],
-                  ['dark', 'Force dark'],
+                  ['asis', t('opt.colorScheme.asis')],
+                  ['light', t('opt.colorScheme.light')],
+                  ['dark', t('opt.colorScheme.dark')],
                 ])}
               </Row>
             </Group>
 
-            <Group title="Page loading">
-              <Row id="lazyPrepass" name="Load lazy images first" help="Scrolls through the page before capturing so images that load on scroll are there.">
+            <Group title={t('group.pageloading')}>
+              <Row id="lazyPrepass" name={t('opt.lazyPrepass')} help={t('opt.lazyPrepass.help')}>
                 {toggle('lazyPrepass')}
               </Row>
-              <Row id="maxWaitMs" name="Wait for images (ms)" help="Longest wait for images, fonts and network to settle.">
+              <Row id="maxWaitMs" name={t('opt.maxWaitMs')} help={t('opt.maxWaitMs.help')}>
                 {number('maxWaitMs', 0, 30000, 250)}
               </Row>
-              <Row id="maxHeightCss" name="Longest page (CSS px)" help="Endless-scroll pages stop here; you’ll be told when it happens.">
+              <Row id="maxHeightCss" name={t('opt.maxHeightCss')} help={t('opt.maxHeightCss.help')}>
                 {number('maxHeightCss', 1000, 200000, 1000)}
               </Row>
-              <Row id="fullWidth" name="Capture full width" help="Also capture content that scrolls sideways.">
+              <Row id="fullWidth" name={t('opt.fullWidth')} help={t('opt.fullWidth.help')}>
                 {toggle('fullWidth')}
               </Row>
             </Group>
 
-            <Group title="Cleanup rules">
-              <Row id="cookieSelectors" name="Cookie banner selectors" help="CSS selectors, one per line.">
+            <Group title={t('group.cleanuprules')}>
+              <Row id="cookieSelectors" name={t('opt.cookieSelectors')} help={t('opt.cookieSelectors.help')}>
                 <textarea id="cookieSelectors" rows={5} value={s.cookieSelectors} onChange={(e) => set({ cookieSelectors: e.currentTarget.value })} />
               </Row>
-              <Row id="chatSelectors" name="Chat bubble selectors" help="CSS selectors, one per line.">
+              <Row id="chatSelectors" name={t('opt.chatSelectors')} help={t('opt.chatSelectors.help')}>
                 <textarea id="chatSelectors" rows={5} value={s.chatSelectors} onChange={(e) => set({ chatSelectors: e.currentTarget.value })} />
               </Row>
               <div class="row">
-                <button onClick={() => set({ cookieSelectors: DEFAULT_SETTINGS.cookieSelectors, chatSelectors: DEFAULT_SETTINGS.chatSelectors })}>Restore default selectors</button>
+                <button onClick={() => set({ cookieSelectors: DEFAULT_SETTINGS.cookieSelectors, chatSelectors: DEFAULT_SETTINGS.chatSelectors })}>{t('opt.restoreSelectors')}</button>
               </div>
             </Group>
 
-            <Group title="Files">
-              <Row id="filenameTemplate" name="File name" help={<>Tokens: {'{title} {date} {time} {part}'} · Example: {example}</>}>
+            <Group title={t('group.files')}>
+              <Row id="filenameTemplate" name={t('opt.filenameTemplate')} help={tj('opt.filenameTemplate.help', { tokens: <span dir="ltr">{'{title} {date} {time} {part}'}</span>, file: <span dir="ltr">{example}</span> })}>
                 <input id="filenameTemplate" type="text" value={s.filenameTemplate} onChange={(e) => set({ filenameTemplate: e.currentTarget.value })} />
               </Row>
-              <Row id="maxSegmentHeight" name="Maximum part height (px)" help="Long images are split into parts no taller than this, between lines of text.">
+              <Row id="maxSegmentHeight" name={t('opt.maxSegmentHeight')} help={t('opt.maxSegmentHeight.help')}>
                 {number('maxSegmentHeight', 500, 16000, 100)}
               </Row>
-              <Row id="segmentOverlap" name="Repeat at each break" help="Repeats a strip of the previous part at the top of the next one.">
+              <Row id="segmentOverlap" name={t('opt.segmentOverlap')} help={t('opt.segmentOverlap.help')}>
                 {sel('segmentOverlap', [
-                  [0, 'Nothing'],
+                  [0, t('opt.segmentOverlap.0')],
                   [40, '40 px'],
                   [80, '80 px'],
                 ], true)}
               </Row>
-              <Row id="multiPart" name="Save parts as">
+              <Row id="multiPart" name={t('opt.multiPart')}>
                 {sel('multiPart', [
-                  ['separate', 'Separate files'],
-                  ['zip', 'One .zip file'],
+                  ['separate', t('opt.multiPart.separate')],
+                  ['zip', t('opt.multiPart.zip')],
                 ])}
               </Row>
-              <Row id="lossyQuality" name="JPEG and WebP quality" help="0.5 to 1. Higher is sharper and larger.">
+              <Row id="lossyQuality" name={t('opt.lossyQuality')} help={t('opt.lossyQuality.help')}>
                 {number('lossyQuality', 0.5, 1, 0.01)}
               </Row>
-              <Row id="openPreview" name="Open the result page after each capture">
+              <Row id="openPreview" name={t('opt.openPreview')}>
                 {toggle('openPreview')}
               </Row>
             </Group>
 
-            <Group title="PDF">
-              <Row id="pdfMargins" name="Margins">
+            <Group title={t('group.pdf')}>
+              <Row id="pdfMargins" name={t('opt.pdfMargins')}>
                 {sel('pdfMargins', [
-                  ['none', 'None'],
-                  ['small', 'Small'],
-                  ['normal', 'Normal'],
+                  ['none', t('opt.pdfMargins.none')],
+                  ['small', t('opt.pdfMargins.small')],
+                  ['normal', t('opt.pdfMargins.normal')],
                 ])}
               </Row>
-              <Row id="pdfOrientation" name="Orientation">
+              <Row id="pdfOrientation" name={t('opt.pdfOrientation')}>
                 {sel('pdfOrientation', [
-                  ['auto', 'Automatic'],
-                  ['portrait', 'Portrait'],
-                  ['landscape', 'Landscape'],
+                  ['auto', t('opt.pdfOrientation.auto')],
+                  ['portrait', t('opt.pdfOrientation.portrait')],
+                  ['landscape', t('opt.pdfOrientation.landscape')],
                 ])}
               </Row>
-              <Row id="pdfStamp" name="Add page address and date" help="Prints the page’s address, the capture date and the page number at the bottom of each page.">
+              <Row id="pdfStamp" name={t('opt.pdfStamp')} help={t('opt.pdfStamp.help')}>
                 {toggle('pdfStamp')}
               </Row>
-              <Row id="pdfSmaller" name="Smaller PDFs" help="Uses JPEG images. Slightly less sharp.">
+              <Row id="pdfSmaller" name={t('opt.pdfSmaller')} help={t('opt.pdfSmaller.help')}>
                 {toggle('pdfSmaller')}
               </Row>
             </Group>
 
-            <Group title="Text recognition">
-              <Row id="ocrWholeImage" name="Read the whole image" help="Automatic does this only when the page has almost no real text, such as canvas apps.">
+            <Group title={t('group.textrecognition')}>
+              <Row id="ocrWholeImage" name={t('opt.ocrWholeImage')} help={t('opt.ocrWholeImage.help')}>
                 {sel('ocrWholeImage', [
-                  ['auto', 'Automatic'],
-                  ['always', 'Always'],
-                  ['never', 'Never (pictures and charts only)'],
+                  ['auto', t('opt.ocrWholeImage.auto')],
+                  ['always', t('opt.ocrWholeImage.always')],
+                  ['never', t('opt.ocrWholeImage.never')],
                 ])}
               </Row>
-              <Row id="ocrThreshold" name="Clean up noisy backgrounds" help="Can help with textured or low-contrast images.">
+              <Row id="ocrThreshold" name={t('opt.ocrThreshold')} help={t('opt.ocrThreshold.help')}>
                 {toggle('ocrThreshold')}
               </Row>
-              <Row name="Languages" help="Only languages bundled with the extension are offered. See the README to add one.">
+              <Row name={t('opt.languages')} help={t('opt.languages.help')}>
                 <span class="row">
                   {BUNDLED_OCR_LANGUAGES.map((l) => (
                     <label class="inline" key={l}>
@@ -424,22 +445,22 @@ export function App() {
 
         {tab === 'backup' && (
           <>
-            <h1>Backup &amp; reset</h1>
-            <Group title="Settings file">
-              <Row name="Save your settings" help="A small JSON file you can import on another computer.">
-                <button onClick={exportJson}>Export settings</button>
+            <h1>{tabName('backup')}</h1>
+            <Group title={t('group.settingsfile')}>
+              <Row name={t('opt.saveyoursettings')} help={t('opt.saveyoursettings.help')}>
+                <button onClick={exportJson}>{t('opt.export')}</button>
               </Row>
-              <Row name="Load settings from a file">
+              <Row name={t('opt.loadsettingsfromafile')}>
                 <label class="button">
-                  Import settings
+                  {t('opt.import')}
                   <input type="file" accept="application/json,.json" class="sr-only" onChange={(e) => importJson(e.currentTarget.files?.[0])} />
                 </label>
               </Row>
             </Group>
-            <Group title="Reset">
-              <Row name="Reset everything" help="Puts every setting back to its default. Your saved captures are kept.">
-                <button class="danger" onClick={async () => (setS(await saveSettings(DEFAULT_SETTINGS)), flash('All settings reset.'))}>
-                  Reset all settings
+            <Group title={t('group.reset')}>
+              <Row name={t('opt.reseteverything')} help={t('opt.reseteverything.help')}>
+                <button class="danger" onClick={async () => (setS(await saveSettings(DEFAULT_SETTINGS)), flash(t('opt.allReset')))}>
+                  {t('opt.resetAll')}
                 </button>
               </Row>
             </Group>

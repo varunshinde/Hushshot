@@ -1,5 +1,6 @@
 import { groupLines } from '../lib/text/words';
 import type { Rect, Word } from '../lib/types';
+import { t } from '../i18n/t';
 
 /**
  * Offline auto-redact suggestions: finds emails, phone numbers, card numbers
@@ -15,12 +16,7 @@ export interface Finding {
   rect: Rect;
 }
 
-export const KIND_LABEL: Record<SensitiveKind, string> = {
-  email: 'Email address',
-  phone: 'Phone number',
-  card: 'Card number',
-  key: 'API key or token',
-};
+export const kindLabel = (kind: SensitiveKind): string => t(`redact.kind.${kind}`);
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}/gi;
 const PHONE = /(?:\+\d{1,3}[\s.-]?)?(?:\(\d{1,4}\)[\s.-]?)?\d{2,4}(?:[\s.-]\d{2,4}){1,4}/g;

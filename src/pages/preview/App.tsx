@@ -25,7 +25,7 @@ import {
 } from '../../lib/geometry/view';
 import { renderArea, TileSource } from '../../lib/image/render';
 import { onEvent, sendToBackground } from '../../lib/messages';
-import { loadSettings, QUALITY_LABELS, saveSettings, type Settings } from '../../lib/settings';
+import { loadSettings, saveSettings, type Settings } from '../../lib/settings';
 import { deleteCapture, getBlob, getCapture, updateCapture } from '../../lib/storage/db';
 import { toMarkdown, toPlainText, wordsForArea, wordsInRect } from '../../lib/text/words';
 import type { CaptureRecord, Rect, Word } from '../../lib/types';
@@ -41,14 +41,16 @@ import { PrivatePanel } from '../../annotate/ui/PrivatePanel';
 import { useAnnotations } from '../../annotate/ui/state';
 import { composedFits, composes, renderComposed } from '../../edition';
 import { useEdition } from './edition';
+import { t } from '../../i18n/t';
+import { qualityLabel } from '../shared/labels';
 
 type ZoomMode = 'fit-width' | 'fit-page' | 'custom';
 
-const FORMATS: { f: ExportFormat; name: string; hint: string }[] = [
-  { f: 'png', name: 'PNG', hint: 'Lossless image' },
-  { f: 'pdf', name: 'PDF', hint: 'Pages with searchable text' },
-  { f: 'jpeg', name: 'JPEG', hint: 'Smaller image' },
-  { f: 'webp', name: 'WebP', hint: 'Smallest image' },
+const FORMATS: { f: ExportFormat; name: string; hint: () => string }[] = [
+  { f: 'png', name: 'PNG', hint: () => t('pv.fmt.png') },
+  { f: 'pdf', name: 'PDF', hint: () => t('pv.fmt.pdf') },
+  { f: 'jpeg', name: 'JPEG', hint: () => t('pv.fmt.jpeg') },
+  { f: 'webp', name: 'WebP', hint: () => t('pv.fmt.webp') },
 ];
 const FORMAT_NAME = Object.fromEntries(FORMATS.map((x) => [x.f, x.name])) as Record<ExportFormat, string>;
 
@@ -69,22 +71,17 @@ async function download(file: ExportedFile, folder: string) {
   }
 }
 
-const ERROR_HELP: Record<string, string> = {
-  restricted: 'Switch to a regular web page and try again.',
-  busy: 'Wait for the current capture to finish, or press Esc on that page to cancel it.',
-  'no-tab': 'Click into the page you want to capture, then try again.',
-  missing: 'It may have been deleted. Take a new capture from the toolbar icon.',
-};
+const ERROR_HELP = ['restricted', 'busy', 'no-tab', 'missing'];
 
 function ErrorPage({ code, message }: { code: string; message: string }) {
   return (
     <main class="error-page">
       <img src="/icons/icon-48.png" width="40" height="40" alt="" />
-      <h1>{code === 'restricted' ? "This page can't be captured" : code === 'missing' ? 'Capture not found' : 'The capture didn’t finish'}</h1>
+      <h1>{t(code === 'restricted' ? 'pv.err.restricted.title' : code === 'missing' ? 'pv.err.missing.title' : 'pv.err.failed.title')}</h1>
       <p class={`notice ${code === 'restricted' ? 'warn' : 'err'}`} role="alert">
         {message}
       </p>
-      <p class="muted">{ERROR_HELP[code] ?? 'Reload the page and try again. If it keeps happening, try Visible area, or turn off Sharp mode under Settings → Advanced.'}</p>
+      <p class="muted">{t(ERROR_HELP.includes(code) ? (`pv.err.${code}` as 'pv.err.busy') : 'pv.err.other')}</p>
     </main>
   );
 }
@@ -93,8 +90,8 @@ export function App() {
   const params = new URLSearchParams(location.search);
   const id = params.get('id');
   const errCode = params.get('error');
-  if (errCode) return <ErrorPage code={errCode} message={params.get('message') ?? 'Unknown error'} />;
-  if (!id) return <ErrorPage code="missing" message="No capture selected." />;
+  if (errCode) return <ErrorPage code={errCode} message={params.get('message') ?? t('pv.err.unknown')} />;
+  if (!id) return <ErrorPage code="missing" message={t('pv.err.noneSelected')} />;
   return <Preview id={id} />;
 }
 
@@ -281,7 +278,7 @@ function Preview({ id }: { id: string }) {
     try {
       await fn((progress) => setBusy({ label, progress }));
     } catch (e) {
-      flash(`${label} failed: ${(e as Error).message}`, 'err');
+      flash(t('pv.failed', { action: label, error: (e as Error).message }), 'err');
     } finally {
       setBusy(null);
     }
@@ -310,18 +307,18 @@ function Preview({ id }: { id: string }) {
     setTool('pan');
     setZoomMode('fit-width');
     requestAnimationFrame(() => viewportRef.current?.scrollTo(0, 0));
-    flash(crop ? `Cropped to ${fmtPx(crop.width, crop.height)}` : 'Showing the whole capture');
+    flash(crop ? t('pv.croppedTo', { size: fmtPx(crop.width, crop.height) }) : t('pv.showingWhole'));
   };
   const removeCrop = async () => {
     await updateCapture(id, (r) => void ((r.crop = null), (r.splits = null)));
     await reload();
-    flash('Crop removed');
+    flash(t('pv.cropRemoved'));
   };
 
   const copySelection = useCallback(async () => {
     if (!selection.length) return;
     await navigator.clipboard.writeText(toPlainText(selection));
-    flash(`Copied ${selection.length} word${selection.length === 1 ? '' : 's'}`);
+    flash(t('pv.copiedWords', { count: selection.length }));
   }, [selection]);
 
   // Actions below need the loaded record; keyboard handling refers to them through a ref.
@@ -385,9 +382,9 @@ function Preview({ id }: { id: string }) {
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
-  if (rec === undefined || !settings) return <main class="loading muted">Loading capture…</main>;
-  if (rec === null) return <ErrorPage code="missing" message="This capture no longer exists." />;
-  if (rec.status !== 'ready') return <main class="loading muted">Preparing capture…</main>;
+  if (rec === undefined || !settings) return <main class="loading muted">{t('pv.loading')}</main>;
+  if (rec === null) return <ErrorPage code="missing" message={t('pv.err.gone')} />;
+  if (rec.status !== 'ready') return <main class="loading muted">{t('pv.preparing')}</main>;
 
   const update = async (patch: Partial<Settings>) => {
     setSettings(await saveSettings(patch));
@@ -409,7 +406,7 @@ function Preview({ id }: { id: string }) {
   const ectx = { rec, area, tiles: tilesRef.current, editor: ed, settings, panel, setPanel, closeMenu: () => setMenu(null), guard, flash };
 
   const doExport = (f: ExportFormat = format) =>
-    guard(`Saving ${FORMAT_NAME[f]}`, async (progress) => {
+    guard(t('pv.saving', { format: FORMAT_NAME[f] }), async (progress) => {
       const tiles = tilesRef.current!;
       const p = f === format && plan ? plan : await planSplits(rec, tiles, settings, f);
       if (f === 'pdf') {
@@ -419,7 +416,7 @@ function Preview({ id }: { id: string }) {
         if (files.length > 1 && settings.multiPart === 'zip') await download(await exportZip(rec, settings, files), settings.downloadFolder);
         else for (const file of files) await download(file, settings.downloadFolder);
       }
-      flash(`Saved to Downloads${settings.downloadFolder ? `/${settings.downloadFolder}` : ''}`);
+      flash(settings.downloadFolder ? t('pv.savedTo', { folder: settings.downloadFolder }) : t('pv.saved'));
     });
 
   const pickFormat = async (f: ExportFormat) => {
@@ -430,32 +427,32 @@ function Preview({ id }: { id: string }) {
 
   const copyImage = () =>
     canCopyImage
-      ? guard('Copy image', async () => {
+      ? guard(t('pv.copyImage'), async () => {
           const canvas = await renderComposed(tilesRef.current!, rec, area);
           const blob = await canvas.convertToBlob({ type: 'image/png' });
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          flash('Image copied');
+          flash(t('pv.imageCopied'));
         })
-      : flash('This capture is too large to copy. Crop it first, or download it instead.', 'err');
+      : flash(t('pv.tooLargeToCopy'), 'err');
 
   const copyText = async () => {
-    if (!words.length) return flash('No text found in this capture.', 'err');
+    if (!words.length) return flash(t('pv.noText'), 'err');
     await navigator.clipboard.writeText(toPlainText(words));
-    flash(`Copied ${words.length.toLocaleString()} words`);
+    flash(t('pv.copiedWords', { count: words.length }));
   };
   actions.current = { download: () => doExport(), copyImage, copyText };
 
   const exportText = (kind: 'txt' | 'md') =>
-    guard('Export text', async () => {
+    guard(t('pv.exportText'), async () => {
       setMenu(null);
       const body = kind === 'md' ? toMarkdown(words, rec.title) : toPlainText(words);
       const name = buildFilename(settings.filenameTemplate, { title: rec.title, date: new Date(rec.createdAt), ext: kind });
       await download({ name, blob: new Blob([body], { type: kind === 'md' ? 'text/markdown' : 'text/plain' }) }, settings.downloadFolder);
-      flash(`Saved ${kind === 'md' ? 'Markdown' : 'text'} file`);
+      flash(t(kind === 'md' ? 'pv.savedMd' : 'pv.savedTxt'));
     });
 
   const vectorPdf = () =>
-    guard('Vector PDF', async () => {
+    guard(t('pv.vectorPdf'), async () => {
       setMenu(null);
       const key = await sendToBackground<string>({ target: 'background', type: 'print-pdf', id });
       const blob = await getBlob(key);
@@ -470,19 +467,20 @@ function Preview({ id }: { id: string }) {
 
   const remove = async () => {
     setMenu(null);
-    if (!confirm('Delete this capture? Files you already downloaded are kept.')) return;
+    if (!confirm(t('pv.deleteConfirm'))) return;
     await deleteCapture(id);
     window.close();
   };
 
-  const quality = rec.engine === 'cdp' ? QUALITY_LABELS[Math.round(rec.scale) as Settings['quality']] ?? `${Number(rec.scale.toFixed(2))}×` : `Screen quality (${Number(rec.scale.toFixed(2))}×)`;
+  const scaleText = `${Number(rec.scale.toFixed(2))}×`;
+  const quality = rec.engine === 'cdp' ? ([1, 2, 3, 4].includes(rec.scale) ? qualityLabel(rec.scale as Settings['quality']) : scaleText) : t('pv.screenQuality', { scale: scaleText });
   const ocrNote = (() => {
-    if (ocr) return `Reading text in images… ${Math.round(ocr.progress * 100)}%`;
-    if (rec.ocr.status === 'running') return 'Reading text in images…';
-    if (rec.ocr.status === 'error') return 'Reading text in images failed';
+    if (ocr) return t('pv.ocr.progress', { percent: Math.round(ocr.progress * 100) });
+    if (rec.ocr.status === 'running') return t('pv.ocr.running');
+    if (rec.ocr.status === 'error') return t('pv.ocr.failed');
     return '';
   })();
-  const partsLabel = format === 'pdf' ? `${segs.length} PDF page${segs.length === 1 ? '' : 's'}` : segs.length > 1 && !composed ? `${segs.length} parts` : '1 image';
+  const partsLabel = format === 'pdf' ? t('pv.pdfPages', { count: segs.length }) : segs.length > 1 && !composed ? t('pv.parts', { count: segs.length }) : t('pv.oneImage');
   const percent = Math.round(percentOf(z, dpr));
 
   return (
@@ -490,80 +488,80 @@ function Preview({ id }: { id: string }) {
       <header class="top">
         <img class="logo" src="/icons/icon-32.png" width="24" height="24" alt="" />
         <div class="title">
-          <h1 title={rec.title}>{rec.title || 'Untitled'}</h1>
+          <h1 title={rec.title} dir="auto">{rec.title || t('common.untitled')}</h1>
           <p class="meta">
-            <a href={rec.url} target="_blank" rel="noreferrer" class="url" title={rec.url}>
+            <a href={rec.url} target="_blank" rel="noreferrer" class="url" title={rec.url} dir="ltr">
               {rec.url.replace(/^https?:\/\//, '')}
             </a>
-            <span>{fmtPx(area.width, area.height)}</span>
+            <span><bdi>{fmtPx(area.width, area.height)}</bdi></span>
             <span>{quality}</span>
             <span>{partsLabel}</span>
-            <span title={fmtDate(rec.createdAt)}>{fmtDate(rec.createdAt)}</span>
+            <span title={fmtDate(rec.createdAt)}><bdi>{fmtDate(rec.createdAt)}</bdi></span>
             {ocrNote && <span class="ocr">{ocrNote}</span>}
           </p>
         </div>
         <div class="actions">
           <span class="split">
-            <button class="primary" disabled={!!busy || !plan} onClick={() => doExport()} title="Download (⌘S)">
-              <IconDownload /> Download {FORMAT_NAME[format]}
+            <button class="primary" disabled={!!busy || !plan} onClick={() => doExport()} title={`${t('pv.download')} (⌘S)`}>
+              <IconDownload /> {t('pv.downloadAs', { format: FORMAT_NAME[format] })}
             </button>
-            <button class="primary" aria-label="Choose format" aria-haspopup="menu" aria-expanded={menu === 'download'} onClick={() => setMenu(menu === 'download' ? null : 'download')}>
+            <button class="primary" aria-label={t('pv.chooseFormat')} aria-haspopup="menu" aria-expanded={menu === 'download'} onClick={() => setMenu(menu === 'download' ? null : 'download')}>
               <IconChevron />
             </button>
             <Popover open={menu === 'download'} onClose={() => setMenu(null)}>
               {FORMATS.map((x) => (
                 <button key={x.f} role="menuitem" class={x.f === format ? 'on' : ''} onClick={() => pickFormat(x.f)}>
                   <b>{x.name}</b>
-                  <span>{x.hint}</span>
+                  <span>{x.hint()}</span>
                 </button>
               ))}
               <hr />
               <button role="menuitem" onClick={() => (setMenu(null), setPanel('options'))}>
-                <b>Download options…</b>
-                <span>Paper size, page breaks, file name</span>
+                <b>{t('pv.options.menu')}</b>
+                <span>{t('pv.options.menuHint')}</span>
               </button>
             </Popover>
           </span>
-          <button disabled={!!busy} onClick={copyImage} title={canCopyImage ? 'Copy image (⌘C)' : 'Too large to copy. Crop it first.'}>
-            <IconCopy /> Copy image
+          <button disabled={!!busy} onClick={copyImage} title={canCopyImage ? `${t('pv.copyImage')} (⌘C)` : t('pv.tooLargeShort')}>
+            <IconCopy /> {t('pv.copyImage')}
           </button>
-          <button disabled={!words.length} onClick={copyText} title="Copy all text (⌘⇧C)">
-            <IconText /> Copy text
+          <button disabled={!words.length} onClick={copyText} title={`${t('pv.copyAllText')} (⌘⇧C)`}>
+            <IconText /> {t('pv.copyText')}
           </button>
           <span class="split">
-            <button class="icon-only" aria-label="More actions" aria-haspopup="menu" aria-expanded={menu === 'more'} onClick={() => setMenu(menu === 'more' ? null : 'more')}>
+            <button class="icon-only" aria-label={t('pv.more')} aria-haspopup="menu" aria-expanded={menu === 'more'} onClick={() => setMenu(menu === 'more' ? null : 'more')}>
               <IconMore />
             </button>
             <Popover open={menu === 'more'} onClose={() => setMenu(null)}>
               <button role="menuitem" disabled={!words.length} onClick={() => exportText('txt')}>
-                <b>Save text (.txt)</b>
+                <b>{t('pv.saveTxt')}</b>
               </button>
               <button role="menuitem" disabled={!words.length} onClick={() => exportText('md')}>
-                <b>Save as Markdown (.md)</b>
-                <span>Keeps headings and lists</span>
+                <b>{t('pv.saveMd')}</b>
+                <span>{t('pv.saveMd.hint')}</span>
               </button>
               <button role="menuitem" disabled={rec.ocr.status === 'running' || !!ocr} onClick={runOcr}>
-                <b>{rec.ocr.status === 'done' ? 'Read text in images again' : 'Read text in images'}</b>
-                <span>On-device; adds text from pictures and charts</span>
+                <b>{t(rec.ocr.status === 'done' ? 'pv.ocr.again' : 'pv.ocr.run')}</b>
+                <span>{t('pv.ocr.hint')}</span>
               </button>
               {rec.engine === 'cdp' && (
                 <button
                   role="menuitem"
                   disabled={hasRedactions || !!rec.edits?.items.length}
                   onClick={vectorPdf}
-                  title="Prints the live page with real vector text. The layout follows the site's print styles."
+                  title={t('pv.printPdf.title')}
                 >
-                  <b>Print-style PDF</b>
-                  <span>{hasRedactions ? 'Not available: it would show redacted text' : rec.edits?.items.length ? 'Not available with annotations' : 'Real text, from the open tab'}</span>
+                  <b>{t('pv.printPdf')}</b>
+                  <span>{t(hasRedactions ? 'pv.printPdf.redacted' : rec.edits?.items.length ? 'pv.printPdf.annotated' : 'pv.printPdf.hint')}</span>
                 </button>
               )}
               {edition.menu(ectx)}
               <a role="menuitem" href={rec.url} target="_blank" rel="noreferrer" onClick={() => setMenu(null)}>
-                <b>Open original page</b>
+                <b>{t('pv.openOriginal')}</b>
               </a>
               <hr />
               <button role="menuitem" class="danger" onClick={remove}>
-                <b>Delete capture</b>
+                <b>{t('pv.delete')}</b>
               </button>
             </Popover>
           </span>
@@ -580,7 +578,7 @@ function Preview({ id }: { id: string }) {
         </ul>
       )}
 
-      <div class={`toolbar${annotating && !editing ? ' annotating' : ''}`} role="toolbar" aria-label="View tools">
+      <div class={`toolbar${annotating && !editing ? ' annotating' : ''}`} role="toolbar" aria-label={t('pv.viewTools')}>
         {annotating && !editing ? (
           <AnnotateBar
             editor={ed}
@@ -591,62 +589,62 @@ function Preview({ id }: { id: string }) {
           <div class="crop-bar">
             <IconCrop />
             <span>
-              <b>Crop</b> · {fmtPx(cropBox!.width, cropBox!.height)}
-              <span class="muted hint"> · Drag the edges or corners, or draw a new box</span>
+              <b>{t('pv.crop')}</b> · {fmtPx(cropBox!.width, cropBox!.height)}
+              <span class="muted hint"> · {t('pv.crop.hint')}</span>
             </span>
-            <button onClick={() => setCropBox({ ...full })}>Whole capture</button>
-            <button onClick={cancelCrop}>Cancel</button>
+            <button onClick={() => setCropBox({ ...full })}>{t('pv.crop.whole')}</button>
+            <button onClick={cancelCrop}>{t('common.cancel')}</button>
             <button class="primary" onClick={finishCrop}>
-              Done cropping
+              {t('pv.crop.done')}
             </button>
           </div>
         ) : (
           <>
-            <div class="seg" role="group" aria-label="Tool">
-              <button aria-pressed={tool === 'pan'} onClick={() => setTool('pan')} title="Move around (H)">
-                <IconHand /> Move
+            <div class="seg" role="group" aria-label={t('pv.tool')}>
+              <button aria-pressed={tool === 'pan'} onClick={() => setTool('pan')} title={`${t('pv.move.title')} (H)`}>
+                <IconHand /> {t('pv.move')}
               </button>
-              <button aria-pressed={tool === 'select'} onClick={() => setTool('select')} title="Drag a box to copy its text (T)">
-                <IconSelectText /> Select text
+              <button aria-pressed={tool === 'select'} onClick={() => setTool('select')} title={`${t('pv.select.title')} (T)`}>
+                <IconSelectText /> {t('pv.select')}
               </button>
-              <button onClick={startCrop} title="Crop (C)">
-                <IconCrop /> Crop
+              <button onClick={startCrop} title={`${t('pv.crop')} (C)`}>
+                <IconCrop /> {t('pv.crop')}
               </button>
             </div>
-            <button onClick={startAnnotating} title="Draw arrows, shapes and text, or hide private details">
-              <IconPen /> Annotate
+            <button onClick={startAnnotating} title={t('pv.annotate.title')}>
+              <IconPen /> {t('pv.annotate')}
             </button>
             {edition.toolbar(ectx)}
             {rec.crop && (
               <span class="chip">
-                Cropped
-                <button onClick={startCrop}>Edit</button>
-                <button onClick={removeCrop}>Remove</button>
+                {t('pv.cropped')}
+                <button onClick={startCrop}>{t('pv.cropped.edit')}</button>
+                <button onClick={removeCrop}>{t('pv.cropped.remove')}</button>
               </span>
             )}
             {rec.splits && (
-              <button onClick={() => updateCapture(id, (r) => void (r.splits = null)).then(reload)} title="Back to automatic page breaks">
-                Reset page breaks
+              <button onClick={() => updateCapture(id, (r) => void (r.splits = null)).then(reload)} title={t('pv.resetBreaks.title')}>
+                {t('pv.resetBreaks')}
               </button>
             )}
-            {selection.length > 0 && <button onClick={copySelection}>Copy {selection.length} selected words</button>}
+            {selection.length > 0 && <button onClick={copySelection}>{t('pv.copySelected', { count: selection.length })}</button>}
           </>
         )}
         {annotating && !editing ? (
           <button class="primary" onClick={() => (setAnnotating(false), setPanel(null), ed.setSelected(null))}>
-            Done
+            {t('pv.done')}
           </button>
         ) : (
           <span class="grow" />
         )}
-        <div class="zoom" role="group" aria-label="Zoom">
-          <button aria-pressed={zoomMode === 'fit-page'} onClick={() => setZoomMode('fit-page')} title="Show the whole capture (F)">
-            Fit page
+        <div class="zoom" role="group" aria-label={t('pv.zoom')}>
+          <button aria-pressed={zoomMode === 'fit-page'} onClick={() => setZoomMode('fit-page')} title={`${t('pv.fitPage.title')} (F)`}>
+            {t('pv.fitPage')}
           </button>
-          <button aria-pressed={zoomMode === 'fit-width'} onClick={() => setZoomMode('fit-width')} title="Fit the width (0)">
-            Fit width
+          <button aria-pressed={zoomMode === 'fit-width'} onClick={() => setZoomMode('fit-width')} title={`${t('pv.fitWidth.title')} (0)`}>
+            {t('pv.fitWidth')}
           </button>
-          <button class="icon-only" onClick={() => zoomTo(stepZoom(z, -1, dpr, limits))} aria-label="Zoom out" title="Zoom out (−)">
+          <button class="icon-only" onClick={() => zoomTo(stepZoom(z, -1, dpr, limits))} aria-label={t('pv.zoomOut')} title={`${t('pv.zoomOut')} (−)`}>
             <IconMinus />
           </button>
           <input
@@ -655,20 +653,21 @@ function Preview({ id }: { id: string }) {
             max={1000}
             value={Math.round(sliderOf(z, limits) * 1000)}
             onInput={(e) => zoomTo(zoomOfSlider(Number(e.currentTarget.value) / 1000, limits))}
-            aria-label="Zoom"
+            aria-label={t('pv.zoom')}
             aria-valuetext={`${percent}%`}
           />
-          <button class="icon-only" onClick={() => zoomTo(stepZoom(z, 1, dpr, limits))} aria-label="Zoom in" title="Zoom in (+)">
+          <button class="icon-only" onClick={() => zoomTo(stepZoom(z, 1, dpr, limits))} aria-label={t('pv.zoomIn')} title={`${t('pv.zoomIn')} (+)`}>
             <IconPlus />
           </button>
-          <button class="pct" onClick={() => zoomTo(1 / dpr)} title="Actual pixels (1)">
+          <button class="pct" onClick={() => zoomTo(1 / dpr)} title={`${t('pv.actualPixels')} (1)`}>
             {percent}%
           </button>
         </div>
       </div>
 
       <div class="body">
-        <section class="viewport" ref={viewportRef} aria-label="Capture preview">
+        {/* The image is laid out in its own coordinates, so it never mirrors for right-to-left languages. */}
+        <section class="viewport" dir="ltr" ref={viewportRef} aria-label={t('pv.preview')}>
           <Viewer
             rec={rec}
             urls={urls}
@@ -687,7 +686,7 @@ function Preview({ id }: { id: string }) {
               setSelRect(r);
               if (final && r) {
                 const ws = wordsInRect(exportWords(rec), r);
-                if (ws.length) navigator.clipboard.writeText(toPlainText(ws)).then(() => flash(`Copied ${ws.length} word${ws.length === 1 ? '' : 's'}`));
+                if (ws.length) navigator.clipboard.writeText(toPlainText(ws)).then(() => flash(t('pv.copiedWords', { count: ws.length })));
               }
             }}
           >
@@ -698,36 +697,36 @@ function Preview({ id }: { id: string }) {
         </section>
 
         {panel === 'private' && ed.doc && (
-          <PrivatePanel rec={rec} editor={ed} onClose={() => setPanel(null)} onDone={(n) => (setPanel(null), flash(`Redacted ${n} item${n === 1 ? '' : 's'}`))} />
+          <PrivatePanel rec={rec} editor={ed} onClose={() => setPanel(null)} onDone={(n) => (setPanel(null), flash(t('pv.redacted', { count: n })))} />
         )}
         {edition.panel(ectx)}
         {panel === 'options' && (
-          <aside class="panel" aria-label="Download options">
+          <aside class="panel" aria-label={t('pv.options')}>
             <div class="row">
-              <h2 class="grow">Download options</h2>
-              <button class="icon-only" onClick={() => setPanel(null)} aria-label="Close options">
+              <h2 class="grow">{t('pv.options')}</h2>
+              <button class="icon-only" onClick={() => setPanel(null)} aria-label={t('pv.options.close')}>
                 <IconClose />
               </button>
             </div>
-            <div class="seg wide" role="radiogroup" aria-label="Format">
+            <div class="seg wide" role="radiogroup" aria-label={t('pv.format')}>
               {FORMATS.map((x) => (
                 <button key={x.f} role="radio" aria-checked={format === x.f} aria-pressed={format === x.f} onClick={() => update({ downloadFormat: x.f })}>
                   {x.name}
                 </button>
               ))}
             </div>
-            <p class="muted small">{FORMATS.find((x) => x.f === format)!.hint}.</p>
+            <p class="muted small">{FORMATS.find((x) => x.f === format)!.hint()}</p>
 
             {format === 'pdf' && (
               <div class="fields">
-                <span class="label">Paper</span>
-                <div class="seg wide" role="radiogroup" aria-label="Paper">
+                <span class="label">{t('pv.paper')}</span>
+                <div class="seg wide" role="radiogroup" aria-label={t('pv.paper')}>
                   {(
                     [
                       ['a4', 'A4'],
-                      ['letter', 'Letter'],
-                      ['legal', 'Legal'],
-                      ['continuous', 'Long page'],
+                      ['letter', t('pv.paper.letter')],
+                      ['legal', t('pv.paper.legal')],
+                      ['continuous', t('pv.paper.long')],
                     ] as const
                   ).map(([v, l]) => (
                     <button key={v} role="radio" aria-checked={settings.pdfPaper === v} aria-pressed={settings.pdfPaper === v} onClick={() => update({ pdfPaper: v })}>
@@ -735,13 +734,13 @@ function Preview({ id }: { id: string }) {
                     </button>
                   ))}
                 </div>
-                <span class="label">Margins</span>
-                <div class="seg wide" role="radiogroup" aria-label="Margins">
+                <span class="label">{t('pv.margins')}</span>
+                <div class="seg wide" role="radiogroup" aria-label={t('pv.margins')}>
                   {(
                     [
-                      ['none', 'None'],
-                      ['small', 'Small'],
-                      ['normal', 'Normal'],
+                      ['none', t('opt.pdfMargins.none')],
+                      ['small', t('opt.pdfMargins.small')],
+                      ['normal', t('opt.pdfMargins.normal')],
                     ] as const
                   ).map(([v, l]) => (
                     <button key={v} role="radio" aria-checked={settings.pdfMargins === v} aria-pressed={settings.pdfMargins === v} onClick={() => update({ pdfMargins: v })}>
@@ -751,65 +750,65 @@ function Preview({ id }: { id: string }) {
                 </div>
                 <label class="inline">
                   <input type="checkbox" checked={settings.pdfStamp} onChange={(e) => update({ pdfStamp: e.currentTarget.checked })} />
-                  Add page address and date
+                  {t('opt.pdfStamp')}
                 </label>
                 <label class="inline">
                   <input type="checkbox" checked={settings.pdfSmaller} onChange={(e) => update({ pdfSmaller: e.currentTarget.checked })} />
-                  Smaller file (JPEG images)
+                  {t('pv.smaller')}
                 </label>
               </div>
             )}
             {format !== 'pdf' && segs.length > 1 && (
               <div class="fields">
-                <p class="muted small">Long captures are saved in {segs.length} parts, split between lines of text.</p>
+                <p class="muted small">{t('pv.partsNote', { count: segs.length })}</p>
                 <label>
-                  Save parts as
+                  {t('opt.multiPart')}
                   <select value={settings.multiPart} onChange={(e) => update({ multiPart: e.currentTarget.value as Settings['multiPart'] })}>
-                    <option value="separate">Separate files</option>
-                    <option value="zip">One .zip file</option>
+                    <option value="separate">{t('opt.multiPart.separate')}</option>
+                    <option value="zip">{t('opt.multiPart.zip')}</option>
                   </select>
                 </label>
               </div>
             )}
-            {format !== 'pdf' && format !== 'png' && <p class="muted small">JPEG and WebP are smaller but slightly less sharp. PNG keeps every pixel.</p>}
+            {format !== 'pdf' && format !== 'png' && <p class="muted small">{t('pv.lossyNote')}</p>}
 
             <details>
-              <summary>More options</summary>
+              <summary>{t('pv.moreOptions')}</summary>
               <div class="fields">
                 {format === 'pdf' && (
                   <label>
-                    Orientation
+                    {t('opt.pdfOrientation')}
                     <select value={settings.pdfOrientation} onChange={(e) => update({ pdfOrientation: e.currentTarget.value as Settings['pdfOrientation'] })}>
-                      <option value="auto">Automatic</option>
-                      <option value="portrait">Portrait</option>
-                      <option value="landscape">Landscape</option>
+                      <option value="auto">{t('opt.pdfOrientation.auto')}</option>
+                      <option value="portrait">{t('opt.pdfOrientation.portrait')}</option>
+                      <option value="landscape">{t('opt.pdfOrientation.landscape')}</option>
                     </select>
                   </label>
                 )}
                 {(format !== 'pdf' || settings.pdfPaper === 'continuous') && (
                   <label>
-                    Maximum part height (px)
+                    {t('opt.maxSegmentHeight')}
                     <input type="number" min={500} max={16000} step={100} value={settings.maxSegmentHeight} onChange={(e) => update({ maxSegmentHeight: Number(e.currentTarget.value) })} />
                   </label>
                 )}
                 <label>
-                  Repeat at each break
+                  {t('opt.segmentOverlap')}
                   <select value={settings.segmentOverlap} onChange={(e) => update({ segmentOverlap: Number(e.currentTarget.value) as Settings['segmentOverlap'] })}>
-                    <option value={0}>Nothing</option>
+                    <option value={0}>{t('opt.segmentOverlap.0')}</option>
                     <option value={40}>40 px</option>
                     <option value={80}>80 px</option>
                   </select>
                 </label>
-                <p class="muted small">Drag the blue lines on the image to move page breaks.</p>
+                <p class="muted small">{t('pv.dragBreaks')}</p>
               </div>
             </details>
 
             <button class="primary big" disabled={!!busy || !plan} onClick={() => doExport()}>
-              <IconDownload /> Download {FORMAT_NAME[format]}
+              <IconDownload /> {t('pv.downloadAs', { format: FORMAT_NAME[format] })}
             </button>
             <p class="muted small">
               {partsLabel} · {fmtPx(area.width, area.height)}
-              {rec.tileBytes ? ` · about ${fmtBytes((rec.tileBytes * area.width * area.height) / Math.max(1, rec.width * rec.height))} as PNG` : ''}
+              {rec.tileBytes ? ` · ${t('pv.aboutPng', { size: fmtBytes((rec.tileBytes * area.width * area.height) / Math.max(1, rec.width * rec.height)) })}` : ''}
             </p>
           </aside>
         )}
@@ -818,7 +817,7 @@ function Preview({ id }: { id: string }) {
       {edition.overlay(ectx)}
       {busy && (
         <div class="busy" role="status">
-          {busy.label}… {Math.round(busy.progress * 100)}%
+          {t('pv.busy', { action: busy.label, percent: Math.round(busy.progress * 100) })}
         </div>
       )}
       {toast && (

@@ -161,6 +161,8 @@ Press **Esc** to cancel at any time. To change the shortcuts, go to `chrome://ex
 
 **Sharp mode** re-draws the page at 2×–4× so text stays crisp. It uses Chrome's *debugger* permission, which is why Chrome's install dialog warns that the extension can "read and change all your data on all websites": the debugger is only attached to the tab you're capturing, only during the capture. While it captures, Chrome shows a bar saying the extension is debugging the tab; it closes when the capture ends. Turn Sharp mode off in Settings to use your screen's resolution instead.
 
+**Language:** Hushshot is in English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português (Brasil), Русский and Bahasa Indonesia. It follows Chrome's language; to use another one, pick it in Settings → General → **Language**. (It follows Chrome's own language setting, not your location, so a VPN changes nothing.)
+
 **Pages with their own scroll area** (Gmail, Notion and similar apps) are detected automatically. If the wrong part scrolls, use **Pick scroll area…** in the popup.
 
 **On the result page:** pinch on a trackpad or use the zoom slider, **Fit page** to see everything, **Fit width** to read. Keyboard: ⌘S download, ⌘C copy image, ⌘⇧C copy all text, C crop, T select text. The full list is under Settings → Shortcuts.
@@ -258,6 +260,18 @@ test/
 </details>
 
 <details>
+<summary><b>Translations</b></summary>
+
+- English is the source: `src/i18n/en/core.ts` (the service worker and the scripts injected into pages) and `src/i18n/en/ui.ts` (the extension's pages). Each other language has `src/i18n/locales/<code>/core.json` and `ui.json` with the same keys.
+- A message is plain text with `{placeholders}`, or an object of plural forms (`one`, `few`, `many`, `other`…, as `Intl.PluralRules` names them) chosen by `{count}`.
+- `pnpm test` checks every language: no missing or extra keys, the same placeholders as English, every plural form the language needs, and nothing left in English by mistake (words that really are the same are listed in `src/i18n/locales/same-as-english.json`).
+- `scripts/manifest-locales.ts` writes Chrome's `_locales` (the name and description on the Extensions page) at build time.
+- `LANGSHOTS=1 pnpm exec playwright test i18n` screenshots every screen in every language and lists any text that's cut off.
+- Store images per language: `DOCS=1 DOCS_LANG=<code> pnpm exec playwright test docs`, then `STORE=1 STORE_LANG=<code> pnpm exec playwright test store`. The captions are in `store/listings/captions.json`.
+
+</details>
+
+<details>
 <summary><b>Adding OCR languages</b></summary>
 
 Only bundled languages are offered; nothing is downloaded at runtime. To add one:
@@ -282,6 +296,7 @@ Only bundled languages are offered; nothing is downloaded at runtime. To add one
 - **Print-style PDF** prints the live tab, so the original tab must still be open.
 - **Width** is limited to 16,384 pixels; wider captures are narrowed with a warning.
 - **Copy image** works up to 16,384 px tall. For longer captures, crop first or download instead.
+- **Languages:** the page address and date printed at the bottom of PDF pages stay in English, because the built-in PDF font has only Latin letters. Text recognition (OCR) reads English text only.
 
 ## Licence
 

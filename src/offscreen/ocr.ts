@@ -8,6 +8,7 @@ import type { Settings } from '../lib/settings';
 import { getCapture, updateCapture } from '../lib/storage/db';
 import { mergeWords } from '../lib/text/words';
 import type { CaptureRecord, Rect, Word } from '../lib/types';
+import { tc } from '../i18n/core';
 
 /**
  * Image OCR for areas without DOM text, run by Tesseract.js in a Web Worker
@@ -90,7 +91,7 @@ export async function runOcr(id: string, settings: Settings): Promise<void> {
   await updateCapture(id, (r) => {
     r.ocr = { status: 'running', progress: 0 };
   });
-  broadcast({ type: 'ocr-progress', id, progress: 0, status: 'Loading OCR engine' });
+  broadcast({ type: 'ocr-progress', id, progress: 0, status: tc('ocr.loading') });
 
   const ocrWords: Word[] = [];
   let lineId = 1_000_000;
@@ -117,7 +118,7 @@ export async function runOcr(id: string, settings: Settings): Promise<void> {
         preserve_interword_spaces: '1',
       });
       const jobArea = a.width * a.height;
-      onProgress = (p) => broadcast({ type: 'ocr-progress', id, progress: (doneArea + p * jobArea) / totalArea, status: 'Recognizing text' });
+      onProgress = (p) => broadcast({ type: 'ocr-progress', id, progress: (doneArea + p * jobArea) / totalArea, status: tc('ocr.recognizing') });
       const { data } = await worker.recognize(blob, {}, { blocks: true, text: false });
       onProgress = null;
       for (const block of data.blocks ?? []) {
@@ -144,7 +145,7 @@ export async function runOcr(id: string, settings: Settings): Promise<void> {
         }
       }
       doneArea += jobArea;
-      broadcast({ type: 'ocr-progress', id, progress: doneArea / totalArea, status: 'Recognizing text' });
+      broadcast({ type: 'ocr-progress', id, progress: doneArea / totalArea, status: tc('ocr.recognizing') });
     }
     await updateCapture(id, (r) => {
       r.words = mergeWords(r.words.filter((w) => w.source === 'dom'), ocrWords);
