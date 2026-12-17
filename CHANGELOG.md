@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: Hushshot in your language
+## 0.7.0 (2026-12-16): Hushshot in your language
 
 - **10 languages:** English, Chinese (Simplified), Hindi, Spanish, Arabic, French, Bengali, Portuguese (Brazil), Russian and Indonesian. Every screen, message and menu is translated, along with the name and description Chrome shows on the Extensions page.
 - **Follows Chrome's language** automatically. To use another one, pick it in **Settings → General → Language**; the change applies at once.
