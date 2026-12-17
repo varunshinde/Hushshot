@@ -1,6 +1,6 @@
 # Chrome Web Store listing: Spanish (es)
 
-In the developer dashboard, open Store listing, add the language Spanish and paste the description below. The name and summary come from the extension itself. Screenshots: `store/images/es/`.
+In the developer dashboard, open Store listing, add the language Spanish and paste the description below. The name and summary come from the extension itself. Screenshots: `1-full-page.png` to `5-popup.png` from `store/images/es/`, under Localized screenshots. The promo tiles are global, so they stay English.
 
 **Description:**
 

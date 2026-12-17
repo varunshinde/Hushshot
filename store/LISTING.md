@@ -63,7 +63,7 @@ Source code and what each permission is for: https://github.com/varunshinde/Hush
 ```
 
 - **Category:** Productivity › Tools
-- **Language:** English (the default). Add the other nine languages under "Add a language", with the description from `store/listings/<language>.md` and the images from `store/images/<language>/`. The name and summary come from the extension itself in each language.
+- **Language:** English (the default). Add the other nine languages under "Add a language", with the description from `store/listings/<language>.md` and the screenshots `1-` to `5-` from `store/images/<language>/` under that language's **Localized screenshots**. The promo tiles and the store icon are global (one set for every language), so they stay English; the translated tiles in each language folder are spare. The name and summary come from the extension itself in each language.
 - **Store icon (128×128):** `public/icons/icon-128.png`
 - **Screenshots (1280×800), in this order:** `1-full-page.png`, `2-record.png`, `3-annotate.png`, `4-copy-text.png`, `5-popup.png`
 - **Small promo tile (440×280):** `promo-small-440x280.png`

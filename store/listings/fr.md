@@ -1,6 +1,6 @@
 # Chrome Web Store listing: French (fr)
 
-In the developer dashboard, open Store listing, add the language French and paste the description below. The name and summary come from the extension itself. Screenshots: `store/images/fr/`.
+In the developer dashboard, open Store listing, add the language French and paste the description below. The name and summary come from the extension itself. Screenshots: `1-full-page.png` to `5-popup.png` from `store/images/fr/`, under Localized screenshots. The promo tiles are global, so they stay English.
 
 **Description:**
 
