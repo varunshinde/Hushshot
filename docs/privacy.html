@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy policy · Hushshot</title>
-<meta name="description" content="Hushshot collects no data. Captures stay on your computer and the extension makes no network requests.">
+<meta name="description" content="What you capture or record with Hushshot stays on your computer and is never sent to us or anyone else.">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="images/icon-32.png" sizes="32x32">
 <link rel="stylesheet" href="site.css">
@@ -25,31 +25,79 @@
 </header>
 <main class="doc">
   <div class="wrap">
-    <span class="eyebrow">Last updated 5 December 2026</span>
+    <span class="eyebrow">Last updated 18 December 2026</span>
     <h1>Privacy policy</h1>
-    <p><b>In short: Hushshot collects nothing.</b> It has no account, no analytics, no crash reporting and no servers. Your captures and recordings stay on your computer.</p>
+    <p><b>In short:</b> Hushshot works on your computer. What you capture or record is saved there and is never sent to us or anyone else. There is no account, no analytics, no advertising and no server of ours for it to go to.</p>
+    <p>This policy covers the Hushshot extension for Chrome and the website hushshot.app. Hushshot is made by an independent developer, <a href="https://github.com/varunshinde">varunshinde on GitHub</a> ("we" below). You can write to <a href="mailto:hushshotcapture@gmail.com">hushshotcapture@gmail.com</a>.</p>
 
-    <h2>What the extension does with your data</h2>
+    <h2>What the extension handles</h2>
+    <p>To do its job, the extension handles the content of the pages and screens you choose. It does this only when you start a capture or a recording, and only on your computer.</p>
     <ul>
-      <li><b>Captures</b> (images of the pages you choose to capture) and the text read from them are stored in the extension's own storage inside your Chrome profile. They are never sent anywhere. Delete a capture from its result page, or remove the extension to delete them all.</li>
-      <li><b>Recordings</b> (video and sound of a tab, window or screen you choose to record, and your microphone if you turn it on) are saved as they're made to the extension's private storage inside your Chrome profile. They are never sent anywhere. The microphone is used only while you record, after you allow it once. Delete a recording from its page, or remove the extension to delete them all.</li>
-      <li><b>Settings</b> are stored in the same place.</li>
-      <li><b>Files you download</b> (PNG, PDF, JPEG, WebP, text, MP4 or WebM video) are saved by Chrome to your Downloads folder.</li>
-      <li><b>Text recognition</b> runs on your computer with a model that ships inside the extension.</li>
+      <li><b>Captures:</b> pictures of the page, area or element you capture, a small preview picture, the page's title and address, the date and time, and the words on the page with their positions. The words are what make Copy text and searchable PDFs work. Your crop, page breaks, drawings and redactions are saved with the capture.</li>
+      <li><b>Recordings:</b> video of the tab, window or screen you choose, its sound if you include it, and your microphone if you turn it on. The title, the page's address for a tab recording, the date and time, and details such as length and size are saved too.</li>
+      <li><b>Settings:</b> your choices in Settings, your last drawing style, where you put the recording bar, and whether you've closed the first tips.</li>
+    </ul>
+    <p>A capture or recording contains whatever was on the screen. That can include personal, financial, health or sign-in details, private messages, or other people's information. Hushshot doesn't look for or use these details for any purpose of its own. <b>Find private info</b> searches a capture for things like email addresses and card numbers only when you ask, on your computer, so you can cover them.</p>
+
+    <h2>How it's used and who it's shared with</h2>
+    <p>This information is used only to make, show, edit and export your captures and recordings, and to remember your settings. <b>We never receive it.</b> We don't sell it, share it, use it for advertising or credit decisions, or use it to train AI. Nobody on our side can see it.</p>
+    <p>Text recognition, finding private info and converting video all run on your computer, with code that comes inside the extension.</p>
+
+    <h2 id="storage">Where it's kept, and for how long</h2>
+    <ul>
+      <li>Captures, recordings and settings are kept in the extension's own storage, inside your Chrome profile. Hushshot doesn't sync them to your Google account.</li>
+      <li>They stay until you delete them. Nothing is removed on a schedule.</li>
+      <li>Delete a capture with <b>Delete capture</b> in the ⋯ menu on its page, and a recording with <b>Delete</b> on its page. The Hushshot menu lists only your latest captures and recordings.</li>
+      <li>A capture that is cancelled or fails can leave picture pieces behind in that storage. So can a print-style PDF after its capture is deleted.</li>
+      <li><b>To delete everything the extension has stored, remove Hushshot from Chrome.</b></li>
+      <li>Files you download, and anything you copy, are outside the extension. Delete those yourself. Chrome's download list and your computer's backups may also keep a record or a copy.</li>
+    </ul>
+
+    <h2>Good to know before you share a file</h2>
+    <ul>
+      <li>PDFs include the page's title and address in the file's details, and file names use the page's title unless you change that in Settings.</li>
+      <li>Redactions are permanent in the images and PDFs you export from the edited capture. Text under them is left out of text you copy or export. The original stays on your computer so you can still edit it, and the page's title and address aren't redacted.</li>
+      <li>If you allow Hushshot in Incognito, what you capture there is saved like any other capture and stays after you close the Incognito window.</li>
     </ul>
 
     <h2>Network requests</h2>
-    <p>The extension makes no network requests. Its code, libraries and the text-recognition model are all bundled. It cannot load code from the internet: its Content Security Policy only allows its own files. Automated tests record every request made by every part of the extension and fail if any request leaves the computer.</p>
-    <p>Chrome itself may contact Google to keep extensions up to date. That is Chrome's behaviour, covered by Google's privacy policy, and not something the extension controls.</p>
+    <p>The extension makes no network requests of its own. Its code, libraries and text-recognition model are all included, and its security policy allows only its own code to run. Automated tests record the requests made by the extension's own parts and fail if any of them leaves the computer.</p>
+    <p>The web page you capture is different. Scrolling through it can make the page load more of its own pictures or content from its own servers, just as when you scroll it yourself. Chrome also contacts Google to keep extensions up to date. Neither is sent to us.</p>
 
     <h2>Permissions</h2>
-    <p>Each permission and why it's needed is explained in <a href="https://github.com/varunshinde/Hushshot/blob/main/PERMISSIONS.md">PERMISSIONS.md</a>. The extension has no access to any website until you click its icon or press one of its shortcuts on that tab. Sharp mode uses Chrome's debugger permission; Chrome's install dialog describes it broadly, but the extension only attaches it to the tab you're capturing, during the capture. Recording uses Chrome's tab capture permission, only for the tab you choose, while you record.</p>
+    <p>Hushshot can't reach a website until you click its icon or press one of its shortcuts on that tab. Every permission is explained in <a href="https://github.com/varunshinde/Hushshot/blob/main/PERMISSIONS.md">PERMISSIONS.md</a>. Three deserve a mention here:</p>
+    <ul>
+      <li><b>Debugger</b> is for Sharp mode, print-style PDFs and frames from other websites. Chrome's install message describes it broadly, but Hushshot attaches it only to the tab you're capturing, and only while it works on it.</li>
+      <li><b>Tab capture</b> is for recording, only for the tab you choose and only while you record. To record a window or your screen, you pick it in Chrome's own sharing window each time.</li>
+      <li><b>Microphone</b> is off until you turn it on and Chrome asks you. It's used only while you record, and you can take the permission back in Chrome's settings.</li>
+    </ul>
+
+    <h2>Chrome Web Store Limited Use</h2>
+    <p>Hushshot's use of the information it handles complies with the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome Web Store User Data Policy, including the Limited Use requirements</a>. It is used only for the features described here, never transferred to anyone, never used for advertising or lending, and never read by a person on our side.</p>
 
     <h2>This website</h2>
-    <p>This site is a set of static pages hosted on GitHub Pages. It uses no cookies, no analytics and no third-party scripts or fonts. GitHub, as the host, may keep standard server logs; see GitHub's privacy statement.</p>
+    <p>hushshot.app has no cookies, analytics, forms, scripts, or fonts from other companies. It is hosted on GitHub Pages. GitHub <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">logs and stores visitors' IP addresses</a> for security, as described in the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>. We don't have access to those logs.</p>
+    <p>Installing from the Chrome Web Store is covered by <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>. Google shows us totals, such as the number of users, and any reviews or support questions you post there.</p>
 
-    <h2>Changes and contact</h2>
-    <p>If this policy changes, the new version will be published here and in the repository's history. Questions can be raised as an issue on <a href="https://github.com/varunshinde/Hushshot/issues">GitHub</a>.</p>
+    <h2 id="contact">If you contact us</h2>
+    <p>If you email us, we receive your address and whatever you write or attach. We use it only to reply and to fix the problem you reported. Our mailbox is Gmail, so Google stores the message for us. We keep it for as long as we need it to help you, and delete it sooner if you ask.</p>
+    <p>Issues on GitHub are public. Please don't put private captures or personal details in them.</p>
+
+    <h2>Your rights</h2>
+    <p>Because we never receive your captures, recordings or settings, we have nothing of yours to look up, correct or delete. You control them on your own computer.</p>
+    <p>For messages you've sent us, you can ask to see, correct or delete them, or object to how we use them, wherever you live. Where the law asks for a legal basis, such as in the EU and UK, ours is our legitimate interest in answering you. You can also complain to your local data protection authority.</p>
+
+    <h2>Children</h2>
+    <p>Hushshot is a general tool and isn't aimed at children. We don't knowingly collect personal information from anyone under 13. If you think a child has written to us, tell us and we'll delete the message.</p>
+
+    <h2>Security</h2>
+    <p>Hushshot's storage is kept apart from websites and other extensions by Chrome. Hushshot doesn't add its own encryption, so someone who can use your computer account may be able to open your captures. Lock your computer and turn on its disk encryption if that matters to you. To report a security problem, see our <a href="https://github.com/varunshinde/Hushshot/blob/main/SECURITY.md">security policy</a>.</p>
+
+    <h2>Capturing other people's information</h2>
+    <p>You choose what to capture, record and share. Some places require everyone's agreement before you record a conversation, and some content is protected by copyright or confidentiality. Please make sure you're allowed to.</p>
+
+    <h2>Changes to this policy</h2>
+    <p>New versions are published here with a new date, and every earlier version is in the <a href="https://github.com/varunshinde/Hushshot/commits/main/docs/privacy.html">page's public history</a>. If Hushshot ever starts handling your information in a new way, we'll say so clearly in the extension before it happens.</p>
   </div>
 </main>
 <footer class="site">

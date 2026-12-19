@@ -213,7 +213,7 @@ Click **Window or screen** in the menu. A small recorder window opens; click **C
 - **No remote code.** No `eval` and no downloaded scripts. The Content Security Policy is `script-src 'self' 'wasm-unsafe-eval'`.
 - **Minimal permissions.** No host permissions: Hushshot only touches a tab when you click its icon or press a shortcut. Sharp mode needs Chrome's *debugger* permission, which brings a broad-sounding install warning; it's only used on the tab you capture. Every permission is explained in [PERMISSIONS.md](PERMISSIONS.md).
 - **Checked by tests.** The end-to-end tests record every request from every part of the extension and fail on anything that isn't a bundled file.
-- Captures are stored only in the extension's local storage in your Chrome profile.
+- Captures and recordings are stored only in the extension's local storage in your Chrome profile, until you delete them. The [privacy policy](https://hushshot.app/privacy.html) says exactly what is kept.
 
 ## Development
 

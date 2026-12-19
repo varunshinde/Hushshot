@@ -90,7 +90,7 @@ Hushshot captures the web page you're viewing, as screenshots (the full page, th
 | storage | Saves the user's settings, such as capture quality and PDF options, in chrome.storage.local. |
 | unlimitedStorage | Captures are kept as lossless PNG tiles in the extension's IndexedDB, often tens of megabytes each, so the browser's default quota could otherwise delete them. They never leave the browser profile. |
 | offscreen | Creates a hidden extension page that stitches image tiles and runs text recognition (OCR) in a Web Worker, which the service worker can't do. |
-| downloads | Saves the files the user exports (PNG, PDF, ZIP or text) to their Downloads folder. |
+| downloads | Saves the files the user exports (images, PDF, ZIP, text or video) to their Downloads folder. |
 | clipboardWrite | Powers the "Copy image" and "Copy text" buttons on the result page. The extension never reads the clipboard. |
 | tabCapture | Records the tab the user chooses, only after they click Record this tab (or press the record shortcut), only while they record. Video and sound are saved in the extension's private storage on the user's computer and never sent anywhere. |
 | debugger | Sharp mode: uses the Chrome DevTools Protocol on the tab being captured to render the page at 2×–4× (Emulation.setDeviceMetricsOverride) and capture it (Page.captureScreenshot), and for the optional print-style PDF (Page.printToPDF). It attaches only to the tab the user is capturing, only while a capture they started is running, and always detaches afterwards. Users can turn Sharp mode off in Settings. |
@@ -99,7 +99,7 @@ Hushshot captures the web page you're viewing, as screenshots (the full page, th
 
 **Are you using remote code?** No, I am not using remote code. (All JavaScript and the OCR WebAssembly and language model are packaged in the extension.)
 
-**Data usage:** tick none of the data types. Hushshot doesn't collect or transmit any user data.
+**Data usage:** tick **Website content**. Nothing is sent anywhere, but Google's [User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) counts taking screenshots as handling user data and asks for it to be disclosed even when it stays on the device. The answers here must match the [privacy policy](https://hushshot.app/privacy.html).
 
 Tick all three certifications:
 - I do not sell or transfer user data to third parties, outside of the approved use cases
