@@ -1,7 +1,8 @@
 // Prepares the GitHub Pages site in docs/: copies the icons and builds changelog.html
 // from CHANGELOG.md. The site is plain HTML and CSS with nothing loaded from elsewhere.
 // Run: pnpm docs:site
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -93,4 +94,14 @@ ${body}
 `;
 
 writeFileSync(resolve(docs, 'changelog.html'), page(markdown(readFileSync(resolve(root, 'CHANGELOG.md'), 'utf8'))));
+
+// Browsers keep site.css for 10 minutes, so a new page could be shown with the old styles.
+// A version from the file's content in every link makes each page load the styles it was made with.
+const version = createHash('sha256').update(readFileSync(resolve(docs, 'site.css'))).digest('hex').slice(0, 10);
+for (const name of readdirSync(docs).filter((f) => f.endsWith('.html'))) {
+  const file = resolve(docs, name);
+  const html = readFileSync(file, 'utf8');
+  if (!/href="site\.css[^"]*"/.test(html)) throw new Error(`${name} has no site.css link`);
+  writeFileSync(file, html.replace(/href="site\.css[^"]*"/, `href="site.css?v=${version}"`));
+}
 console.log('site ready in docs/');
