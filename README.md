@@ -4,7 +4,7 @@
 
 *Formerly LocalFullPageCapture.*
 
-**🌐 Website: [hushshot.app](https://hushshot.app/)** · [Add to Chrome](https://chromewebstore.google.com/detail/hushshot/hhefohbdbmjblbchbpnpldebgklbgfle) · [Download zip](https://github.com/varunshinde/Hushshot/releases/latest/download/Hushshot.zip) · [Help](https://hushshot.app/help.html) · [Privacy policy](https://hushshot.app/privacy.html)
+**🌐 Website: [hushshot.app](https://hushshot.app/)** · [Add to Chrome](https://chromewebstore.google.com/detail/hushshot/hhefohbdbmjblbchbpnpldebgklbgfle) · [Download zip](https://github.com/varunshinde/Hushshot/releases/latest/download/Hushshot.zip) · [Guide](https://hushshot.app/guide.html) · [Help](https://hushshot.app/help.html) · [Privacy policy](https://hushshot.app/privacy.html)
 
 **Pixel-sharp full-page screenshots, screen recording, annotation and redaction, searchable PDFs and on-device OCR for Chrome. Nothing ever leaves your computer.**
 
@@ -14,11 +14,22 @@ Hushshot is a private, offline screenshot and screen-recording extension (Manife
   <img src="docs/images/result.png" alt="The Hushshot result page with Download, Copy image and Copy text buttons and a zoom slider" width="900">
 </p>
 
+## New in 0.8.0
+
+- **Pages that scroll inside a frame** are captured in full, including frames from other websites and frames inside frames.
+- **More kinds of scrolling:** web components, pages whose body scrolls, app pages that barely scroll themselves, and pages that snap from section to section.
+- **Smoother captures:** the page glides down once and is captured on the way back up, instead of racing and jumping.
+- **Zoomed pages** are captured as you see them, without being cut off on the right.
+- **A [step-by-step guide](https://hushshot.app/guide.html)** with pictures.
+
+Earlier versions are in the [changelog](CHANGELOG.md).
+
 ## Why Hushshot
 
 | | |
 |---|---|
 | 🔍 **Pixel-sharp** | Re-renders the page at 2×, 3× or 4× instead of upscaling, so text stays crisp when you zoom in. No seams, no duplicated rows. |
+| 🖼️ **Pages that scroll differently** | Finds the part that really scrolls: a panel in an app like Gmail or Notion, a frame (even from another website), a web component or the page itself. |
 | 🧹 **Clean output** | Hides scrollbars, shows sticky headers once, waits for lazy images and can remove cookie banners and chat bubbles. |
 | 📄 **Searchable PDFs** | Every PDF has an invisible text layer, so you can search, select and copy text in any PDF viewer. |
 | 🎥 **Record a tab, window or screen** | A tab in one click, with no screen picker, or any window or your whole screen. Sound and your voice, as sharp as your screen, with controls you can keep out of the video. Saved every second so a crash loses nothing. |
@@ -146,8 +157,10 @@ Chrome loads the extension from that folder, so keep it where it is. After pulli
 
 ## How to use it
 
+The **[step-by-step guide](https://hushshot.app/guide.html)** covers everything with pictures; [Help](https://hushshot.app/help.html) has fixes for common problems. The short version:
+
 1. Open any web page and click the Hushshot icon, or press a shortcut.
-2. Click **Capture full page**, or pick Visible, Area or Element. The toolbar icon shows the progress.
+2. Click **Capture full page**, or pick Visible, Area or Element. The page glides down to load everything and is captured on the way back up, while the toolbar icon shows the progress.
 3. The result page opens. Download, copy the image or its text, crop, zoom in, or click **Annotate** to mark it up and hide private details.
 
 | Mode | Shortcut (Mac: Option+Shift) | What it captures |
@@ -163,7 +176,11 @@ Press **Esc** to cancel at any time. To change the shortcuts, go to `chrome://ex
 
 **Language:** Hushshot is in English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português (Brasil), Русский and Bahasa Indonesia. It follows Chrome's language; to use another one, pick it in Settings → General → **Language**. (It follows Chrome's own language setting, not your location, so a VPN changes nothing.)
 
-**Pages with their own scroll area** (Gmail, Notion and similar apps) are detected automatically. If the wrong part scrolls, use **Pick scroll area…** in the popup.
+**Pages that scroll in a panel or a frame** (Gmail, Notion, embedded documents and similar) are detected automatically and captured in full. If the wrong part scrolls, or you want everything inside a small frame on a longer page, use **Pick scroll area…** in the popup and click it.
+
+<p align="center">
+  <img src="docs/images/guide/scroll-area.png" alt="Pick scroll area: the frame that scrolls is highlighted inside an app page" width="720">
+</p>
 
 **On the result page:** pinch on a trackpad or use the zoom slider, **Fit page** to see everything, **Fit width** to read. Keyboard: ⌘S download, ⌘C copy image, ⌘⇧C copy all text, C crop, T select text. The full list is under Settings → Shortcuts.
 
@@ -185,7 +202,7 @@ Click **Window or screen** in the menu. A small recorder window opens; click **C
 
 ### Export options
 
-- **PNG:** lossless, with the correct DPI saved in the file. Long pages split into parts at points that don't cut through text or images, and you can drag the blue break lines yourself.
+- **PNG:** lossless, with the correct DPI saved in the file. Long pages split into parts at points that don't cut through text or images, and you can drag the orange break lines yourself.
 - **PDF:** fit to A4, Letter or Legal width, or one long page, with searchable text. Every page has the same width, and each page is filled to the bottom with the break placed between lines of text, so lines are never cut and gaps stay small. Optionally print the page address, capture date and page number at the bottom of each page. A **print-style PDF** (real vector text from the open tab) is in the ⋯ menu.
 - **JPEG / WebP:** only if you choose them, for smaller files.
 - **Text:** copy all text, export `.txt` or `.md` (headings and lists kept), or select an area to copy.
@@ -229,7 +246,7 @@ pnpm docs:screenshots
 ```
 src/
   background/     service worker: shortcuts, capture orchestration, CDP engine, scroll engine
-  content/        injected on demand: page prep, pickers, scroll-area detection, DOM text
+  content/        injected on demand: page prep, pickers, scroll-area and frame detection, DOM text
   offscreen/      hidden page: seam alignment, thumbnails, Tesseract OCR in a Web Worker
   pages/          popup, preview, options (Preact)
   lib/
@@ -252,7 +269,7 @@ test/
 <details>
 <summary><b>How it works</b></summary>
 
-- **Capture:** the page is captured as screen-sized PNG tiles, either re-rendered at a higher device scale factor through the Chrome DevTools Protocol, or with `captureVisibleTab` at your screen's pixel ratio. Tile positions come from exact scroll offsets, and overlaps are refined by matching pixel rows. The full image is never built in one canvas: each export draws only the rows it needs straight from the stored tiles, so output pixels are identical to the capture and pages can be taller than Chrome's canvas limit.
+- **Capture:** the page is captured as screen-sized PNG tiles, either re-rendered at a higher device scale factor through the Chrome DevTools Protocol, or with `captureVisibleTab` at your screen's pixel ratio. When the content scrolls in a panel, a web component or a frame, the capture script runs there and its tiles are placed from that area's position in the tab; frames from other websites are reached over the same debugger connection, so no extra permission is needed. Tile positions come from exact scroll offsets, and overlaps are refined by matching pixel rows. The full image is never built in one canvas: each export draws only the rows it needs straight from the stored tiles, so output pixels are identical to the capture and pages can be taller than Chrome's canvas limit.
 - **Smart split:** cut points avoid text lines and images (measured from the page during capture), falling back to the plainest band of rows near the target height.
 - **Text:** words from the page itself, with exact positions, come first. Tesseract OCR runs on images, canvas, video, SVG and cross-origin frames, or on the whole capture if the page has no text. OCR words that overlap page text are dropped.
 - **PDF text layer:** each word is drawn invisibly in a tiny embedded font and scaled to the word's box, so text is selectable and searchable in any viewer and lines up with the image.
@@ -289,10 +306,10 @@ Only bundled languages are offered; nothing is downloaded at runtime. To add one
 - **DevTools device emulation** is reset by a Sharp-mode capture if it was turned on. Chrome drops those settings when the capture finishes, so they can't be put back.
 - **Sticky and fixed elements** are detected heuristically. Elements that a script makes sticky only while you scroll may still repeat.
 - **Animated GIFs** keep playing during capture. CSS animations, transitions and videos are paused.
-- **Cross-origin iframes** are captured as images. Their text comes only from OCR.
+- **Frames (iframes):** when a page's content scrolls inside a frame, the frame's content is captured in full. Frames from another website need Sharp mode (and Chrome 125 or newer), and are captured at your screen's own resolution. A frame embedded in a page that scrolls itself is captured as it looks on the page; use **Pick scroll area…** to capture all of one. Text in embedded frames from other websites comes only from OCR.
+- **Pages that move their content with scripts** instead of scrolling (some slide-style sites) are captured as they look on screen.
 - **The colour-scheme override** works only in Sharp mode.
 - **PDF viewers:** text search and selection are tested automatically in pdf.js (Firefox), Poppler and macOS Preview. Chrome's built-in viewer and Adobe Reader aren't tested automatically. Emoji appear as � in the PDF text layer.
-- **Page zoom** other than 100% is handled but not covered by automated tests.
 - **Print-style PDF** prints the live tab, so the original tab must still be open.
 - **Width** is limited to 16,384 pixels; wider captures are narrowed with a warning.
 - **Copy image** works up to 16,384 px tall. For longer captures, crop first or download instead.

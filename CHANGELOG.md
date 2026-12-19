@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 (2026-12-18): Frames and smoother scrolling
+
+- **Pages that scroll inside a frame** are now captured in full, including frames from other websites (with Sharp mode) and frames inside frames. To capture a frame embedded in a longer page, use **Pick scroll area…** and click it.
+- **More kinds of scrolling are recognised:** scroll areas inside web components, pages whose body scrolls instead of the window, and app pages that scroll a few pixels themselves around one big scroll area. Pages that snap from section to section no longer lose rows.
+- **Smoother full-page captures:** the page now glides down once at a steady pace to load everything, and the picture is taken on the way back up. Before, it raced to the bottom, jumped back to the top and went down a second time.
+- **Fixed:** pages zoomed in or out in Chrome (Ctrl/⌘ and + or −) were laid out again during a Sharp mode capture, and the picture could be cut off on the right with blank gaps. They are now captured as you see them, in full.
+- **Fixed:** the download options said to drag the *blue* lines to move page breaks; the lines are orange.
+- **New guide:** [how to use Hushshot](https://hushshot.app/guide.html), step by step with pictures.
+
 ## 0.7.0 (2026-12-16): Hushshot in your language
 
 - **10 languages:** English, Chinese (Simplified), Hindi, Spanish, Arabic, French, Bengali, Portuguese (Brazil), Russian and Indonesian. Every screen, message and menu is translated, along with the name and description Chrome shows on the Extensions page.

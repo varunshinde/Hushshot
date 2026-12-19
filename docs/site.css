@@ -135,7 +135,40 @@ footer.site .grow { flex: 1; }
 .doc ul, .doc ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
 .doc table { min-width: 0; }
 
+/* The guide: contents beside the text on wide screens, above it on small ones. */
+.guide { padding: 48px 0 80px; }
+.guide .wrap { display: grid; grid-template-columns: 220px minmax(0, 780px); gap: 56px; align-items: start; justify-content: center; }
+.toc { position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto; font-size: .93rem; }
+.toc ol { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 2px; }
+.toc a { display: block; padding: 5px 0; color: var(--muted); text-decoration: none; }
+.toc a:hover { color: var(--ink); text-decoration: underline; }
+.doc-body, .doc-body section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.doc-body .lede { font-size: 1.2rem; color: var(--muted); }
+.doc-body section { padding-top: 44px; }
+.doc-body section, .doc-body h3, .doc h2 { scroll-margin-top: 60px; }
+.doc-body h2 { font-size: 1.7rem; }
+.doc-body h3 { margin-top: 12px; font-size: 1.15rem; }
+.doc-body ol, .doc-body ul { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; }
+.doc-body li::marker { color: var(--accent); font-weight: 700; }
+.doc-body figure { margin: 6px 0; display: grid; gap: 8px; }
+.doc-body figure img { border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.doc-body figcaption { font-size: .88rem; color: var(--muted); }
+.doc-body table { min-width: 0; }
+.doc-body td, .doc-body th { vertical-align: top; }
+.keys kbd { white-space: nowrap; }
+.note { background: var(--accent-soft); border-radius: 12px; padding: 14px 18px; }
+.tour { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; align-items: start; }
+.split-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+
+@media (max-width: 1000px) {
+  .guide .wrap { grid-template-columns: minmax(0, 780px); gap: 32px; }
+  .toc { position: static; max-height: none; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .toc ol { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); column-gap: 20px; }
+}
+
 @media (max-width: 860px) {
+  .tour, .split-2 { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .tour figure { max-width: 340px; }
   .steps, .grid, .privacy, .install, .feature, .feature.flip, .pair { grid-template-columns: minmax(0, 1fr); }
   .feature.flip .copy { order: 0; }
   .perm li { grid-template-columns: 1fr; gap: 2px; }

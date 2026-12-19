@@ -19,8 +19,9 @@
       <a href="#features" class="hide-sm">Features</a>
       <a href="#privacy" class="hide-sm">Privacy</a>
       <a href="#install">Install</a>
+      <a href="guide.html">Guide</a>
       <a href="help.html">Help</a>
-      <a href="https://github.com/varunshinde/Hushshot">GitHub</a>
+      <a href="https://github.com/varunshinde/Hushshot" class="hide-sm">GitHub</a>
     </nav>
   </div>
 </header>
@@ -36,9 +37,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           Add to Chrome, it's free
         </a>
-        <a class="btn" href="#install">Other ways to install</a>
+        <a class="btn" href="guide.html">See how to use it</a>
       </div>
-      <p class="soon"><span class="pill">New in 0.7.0</span> Hushshot speaks your language: English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский and Bahasa Indonesia. Free and fully offline.</p>
+      <p class="soon"><span class="pill">New in 0.8.0</span> Pages that scroll inside a frame are captured in full, and captures scroll more smoothly. In 10 languages. <a href="changelog.html">See what changed</a></p>
       <div class="trust"><span>No account</span><span>No watermark</span><span>No limits</span><span>Works offline</span></div>
       <div class="frame">
         <div class="bar"><i></i><i></i><i></i><span>Hushshot · result</span></div>
@@ -55,9 +56,10 @@
       </div>
       <ol class="steps">
         <li><h3>Click the icon</h3><p class="muted">Or press <kbd>⌥⇧F</kbd> (Alt+Shift+F). Capture the full page, just what's visible, an area you drag, or one element.</p></li>
-        <li><h3>Watch it capture</h3><p class="muted">The page scrolls on its own and the toolbar icon counts up. Cookie banners and chat bubbles stay out of the picture.</p></li>
+        <li><h3>Watch it capture</h3><p class="muted">The page glides down and back up on its own, and the toolbar icon counts up. Cookie banners and chat bubbles stay out of the picture.</p></li>
         <li><h3>Save or copy</h3><p class="muted">Download a PNG or PDF, copy the image or its text, or crop it first. Files go straight to your Downloads folder.</p></li>
       </ol>
+      <p class="gap-top"><a href="guide.html">Read the step-by-step guide →</a></p>
     </div>
   </section>
 
@@ -66,7 +68,7 @@
       <div class="head prose">
         <span class="eyebrow">Features</span>
         <h2>Clean captures, even on hard pages</h2>
-        <p class="muted">Built for long articles, documentation, dashboards and app pages that scroll inside a panel.</p>
+        <p class="muted">Built for long articles, documentation, dashboards and app pages that scroll inside a panel or a frame.</p>
       </div>
 
       <div class="feature">
@@ -107,7 +109,7 @@
       <div class="feature">
         <div class="copy">
           <h3>Mark it up, hide what's private</h3>
-          <p class="muted">Add arrows, boxes, text, numbered steps, callouts and stamps, with undo for every change. Blur, pixelate or black out anything private: the hidden pixels and text are really removed from every download. <b>Find private info</b> spots email addresses, phone and card numbers and API keys for you, on your computer.</p>
+          <p class="muted">Add arrows, boxes, text, numbered steps, callouts, stamps and a spotlight, with undo for every change. Blur, pixelate or black out anything private: the hidden pixels and text are really removed from every download. <b>Find private info</b> spots email addresses, phone and card numbers and API keys for you, on your computer.</p>
         </div>
         <img src="images/annotate.png" width="1440" height="900" alt="The annotation editor: a red box around the headline, an arrow pointing at it and a pixelated byline" loading="lazy">
       </div>
@@ -124,7 +126,7 @@
         <div class="card"><h3>PDF pages that fit</h3><p>A4, Letter or Legal, every page the same width, breaks between lines of text, never through them.</p></div>
         <div class="card"><h3>Page address and date</h3><p>Optionally print where and when a page was captured at the bottom of every PDF page.</p></div>
         <div class="card"><h3>Area and element</h3><p>Drag a rectangle, or click a part of the page and use the arrow keys to widen or narrow it.</p></div>
-        <div class="card"><h3>App pages</h3><p>Pages that scroll inside a panel, like Gmail or Notion, are captured from top to bottom.</p></div>
+        <div class="card"><h3>Panels and frames</h3><p>Pages that scroll inside a panel, like Gmail or Notion, or inside a frame are captured from top to bottom.</p></div>
         <div class="card"><h3>Pinch to zoom</h3><p>Zoom the result with your trackpad, the slider or the keyboard, from the whole page down to single pixels.</p></div>
         <div class="card"><h3>Keyboard friendly</h3><p>Shortcuts to capture from any tab, and ⌘S, ⌘C and ⌘⇧C on the result page.</p></div>
       </div>
@@ -221,7 +223,7 @@
       <details class="faq"><summary>Is anything uploaded?</summary><p>No. Captures, text recognition and file exports all happen on your computer. The extension doesn't make network requests at all, and its automated tests check that on every change.</p></details>
       <details class="faq"><summary>Which languages does Hushshot speak?</summary><p>English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский and Bahasa Indonesia. It follows Chrome's language automatically; to use another one, pick it in Settings → General → Language. It goes by Chrome's language setting, not your location, so a VPN doesn't change it. This website is in English.</p></details>
       <details class="faq"><summary>Where are my files saved?</summary><p>In your Downloads folder, inside a Hushshot folder. You can change the folder and the file name pattern in Settings.</p></details>
-      <details class="faq"><summary>A page didn't capture correctly. What can I try?</summary><p>For app pages that scroll inside a panel, use <b>Pick scroll area…</b> in the popup. If parts repeat or look odd, try Settings → Advanced → Method → Compatibility mode. Chrome doesn't allow extensions to capture its own pages (like <code>chrome://</code> pages or the Web Store).</p></details>
+      <details class="faq"><summary>A page didn't capture correctly. What can I try?</summary><p>If only a part of the page scrolls and Hushshot picked the wrong part, use <b>Pick scroll area…</b> in the menu. If parts repeat or look odd, try Settings → Advanced → Method → Compatibility mode. Chrome doesn't allow extensions to capture its own pages (like <code>chrome://</code> pages or the Web Store). <a href="help.html">More fixes on the Help page</a>.</p></details>
       <details class="faq"><summary>Does it work in other browsers?</summary><p>It's built and tested for Google Chrome. Other Chromium browsers such as Edge and Brave may work but aren't tested.</p></details>
       <details class="faq"><summary>Is my recording uploaded anywhere?</summary><p>No. Recordings are saved to the extension's private storage on your computer as they're made, and downloaded as MP4 files (they play everywhere) to your Downloads folder. Converting an older WebM recording to MP4 also happens on your computer. The microphone is used only while you record, after you allow it once.</p></details>
       <details class="faq"><summary>Is it really free?</summary><p>Yes. Everything on this page is free, with no limits, no watermark and no account, and it stays free. An optional Pro upgrade with extra tools is in the works. It won't take anything away from the free version.</p></details>
@@ -233,6 +235,7 @@
   <div class="wrap">
     <a class="brand" href="./"><img src="images/icon-32.png" width="22" height="22" alt="">Hushshot</a>
     <span class="grow"></span>
+    <a href="guide.html">Guide</a>
     <a href="help.html">Help</a>
     <a href="privacy.html">Privacy policy</a>
     <a href="changelog.html">Changelog</a>

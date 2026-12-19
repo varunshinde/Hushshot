@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guide · Hushshot</title>
+<meta name="description" content="How to use Hushshot, step by step with pictures: capture whole pages, areas and frames, save PDFs, copy text, hide private details and record your screen.">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="images/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="images/icon-128.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="images/icon-32.png" width="26" height="26" alt="">Hushshot</a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="./#install">Install</a>
+      <a href="guide.html" aria-current="page">Guide</a>
+      <a href="help.html">Help</a>
+      <a href="privacy.html" class="hide-sm">Privacy</a>
+      <a href="https://github.com/varunshinde/Hushshot" class="hide-sm">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main class="guide">
+  <div class="wrap">
+    <aside class="toc">
+      <nav aria-label="On this page">
+      <p class="eyebrow">On this page</p>
+      <ol>
+        <li><a href="#start">Your first capture</a></li>
+        <li><a href="#menu">The Hushshot menu</a></li>
+        <li><a href="#capture">Choose what to capture</a></li>
+        <li><a href="#quality">Quality and Sharp mode</a></li>
+        <li><a href="#result">The result page</a></li>
+        <li><a href="#save">Save as an image or PDF</a></li>
+        <li><a href="#crop">Crop</a></li>
+        <li><a href="#text">Copy text, even from pictures</a></li>
+        <li><a href="#annotate">Draw on it and hide private details</a></li>
+        <li><a href="#record-tab">Record a tab</a></li>
+        <li><a href="#record-screen">Record a window or your screen</a></li>
+        <li><a href="#settings">Settings worth knowing</a></li>
+        <li><a href="#shortcuts">Keyboard shortcuts</a></li>
+      </ol>
+      </nav>
+    </aside>
+    <article class="doc-body">
+    <h1>How to use Hushshot</h1>
+    <p class="lede">From your first capture to PDFs, redaction and recording. Everything here is free and stays on your computer.</p>
+<section id="start">
+<h2>Your first capture</h2>
+<ol>
+  <li><b>Add it to Chrome.</b> Open <a href="https://chromewebstore.google.com/detail/hushshot/hhefohbdbmjblbchbpnpldebgklbgfle">Hushshot on the Chrome Web Store</a> and click <b>Add to Chrome</b>.</li>
+  <li><b>Pin it.</b> Click the puzzle-piece icon at the top right of Chrome, then the pin next to Hushshot. The icon stays in your toolbar.</li>
+  <li><b>Capture a page.</b> Open any web page, click the Hushshot icon and choose <b>Capture full page</b>.</li>
+  <li><b>Let it run.</b> The page glides down to load everything and is captured on the way back up, while the toolbar icon counts up. Keep the tab in front until it's done. <kbd>Esc</kbd> cancels.</li>
+  <li><b>Save it.</b> The capture opens in a new tab. Click <b>Download PNG</b>; the file goes to <b>Downloads → Hushshot</b>.</li>
+</ol>
+<p class="note">While it captures, Chrome shows a bar saying Hushshot is "debugging" the tab. That's how Sharp mode draws the page at a higher resolution. The bar closes when the capture ends. <a href="help.html#debugging">More about the bar</a>.</p>
+</section>
+<section id="menu">
+<h2>The Hushshot menu</h2>
+<p>Click the toolbar icon to open it.</p>
+<div class="tour">
+<figure class="narrow"><img src="images/guide/menu-tour.png" width="340" height="575" alt="The Hushshot menu with nine numbered controls, explained in the list next to it" loading="lazy"></figure>
+<ol>
+  <li><b>Capture full page</b>: the whole page, top to bottom, with the size to expect.</li>
+  <li><b>Visible, Area, Element</b>: <a href="#capture">capture just a part</a>.</li>
+  <li><b>Quality</b>: <a href="#quality">how sharp the capture is</a>.</li>
+  <li><b>Record this tab</b>: <a href="#record-tab">video of this tab</a>.</li>
+  <li><b>Window or screen</b>: <a href="#record-screen">video of anything else</a>.</li>
+  <li><b>Mic</b> and <b>Tab sound</b>: what to include when you record this tab.</li>
+  <li><b>Recent</b> and <b>Recordings</b>: open your latest captures and recordings again.</li>
+  <li><b>Pick scroll area…</b>: choose <a href="#scroll-area">which part of the page scrolls</a>.</li>
+  <li><b>Settings</b>: the gear.</li>
+</ol>
+</div>
+</section>
+<section id="capture">
+<h2>Choose what to capture</h2>
+<h3>The full page</h3>
+<p>Click <b>Capture full page</b>, or press <kbd>⌥⇧F</kbd> on a Mac or <kbd>Alt+Shift+F</kbd> on Windows and Linux. Sticky headers appear once, and cookie banners and chat bubbles are left out.</p>
+<h3>What's on screen</h3>
+<p><b>Visible</b> (<kbd>⌥⇧S</kbd> or <kbd>Alt+Shift+S</kbd>) captures only what you see now.</p>
+<h3>An area you draw</h3>
+<p><b>Area</b> (<kbd>⌥⇧R</kbd> or <kbd>Alt+Shift+R</kbd>): drag a box and let go. For something taller than the window, drag to the top or bottom edge and the page scrolls with you.</p>
+<figure><img src="images/guide/area.png" width="1120" height="700" alt="Dragging a box around an article headline; everything outside the box is dimmed and its size is shown" loading="lazy"></figure>
+<h3>One part of the page</h3>
+<p><b>Element</b> (<kbd>⌥⇧E</kbd> or <kbd>Alt+Shift+E</kbd>): move over the page and click the highlighted part. Press <kbd>↑</kbd> for the larger part around it, <kbd>↓</kbd> to go back, or <kbd>Enter</kbd> to capture it.</p>
+<figure><img src="images/guide/element.png" width="1120" height="700" alt="The article headline highlighted with its size, ready to be captured with a click" loading="lazy"></figure>
+<h3 id="scroll-area">Pages that scroll in a panel or a frame</h3>
+<p>In many apps the page stays still and only a part of it scrolls. Hushshot finds that part by itself and captures all of it, including frames (pages shown inside another page).</p>
+<p>If it picks the wrong part, or you want everything inside a small frame on a longer page, open the menu, choose <b>Pick scroll area…</b> and click the part that scrolls.</p>
+<figure><img src="images/guide/scroll-area.png" width="1120" height="700" alt="A team docs app with a side menu; the frame that scrolls is highlighted with its full height" loading="lazy"></figure>
+<p class="note">Frames from another website need Sharp mode and Chrome 125 or newer. They're saved at your screen's own sharpness, even if you choose 3× or 4×.</p>
+</section>
+<section id="quality">
+<h2>Quality and Sharp mode</h2>
+<p>Sharp mode draws the page again with more pixels instead of stretching it, so text stays crisp when you zoom in or print. Choose the quality in the menu:</p>
+<div class="table-scroll"><table>
+<thead><tr><th>Quality</th><th>Good for</th></tr></thead>
+<tbody>
+<tr><td>Standard (1×)</td><td>Small files for chat and email</td></tr>
+<tr><td>Sharp (2×)</td><td>Most pages. This is the normal setting.</td></tr>
+<tr><td>Extra sharp (3×)</td><td>Printing and zooming in</td></tr>
+<tr><td>Maximum (4×)</td><td>Fine detail, with much larger files</td></tr>
+</tbody></table></div>
+<figure><img src="images/detail-2x.png" width="1360" height="570" alt="A chart from a 2× capture, with crisp lines and labels" loading="lazy"><figcaption>Part of a 2× capture</figcaption></figure>
+<p>To avoid the "debugging" bar, turn off <b>Sharp mode</b> in Settings → General. Captures then use your screen's own resolution.</p>
+</section>
+<section id="result">
+<h2>The result page</h2>
+<p>Every capture opens here.</p>
+<figure><img src="images/guide/result-tour.png" width="1280" height="560" alt="The result page with eight numbered controls, explained in the list below" loading="lazy"></figure>
+<ol>
+  <li><b>Download</b>: saves in the format shown. The arrow next to it has <a href="#save">the other formats</a>.</li>
+  <li><b>Copy image</b>: paste it straight into a chat, an email or a document.</li>
+  <li><b>Copy text</b>: copies all the words in the capture.</li>
+  <li><b>⋯</b>: save the text as .txt or Markdown, read text in images, make a print-style PDF, open the original page or delete the capture.</li>
+  <li><b>Select text</b>: <a href="#text">copy just some of the words</a>.</li>
+  <li><b>Crop</b>: <a href="#crop">keep only a part</a>.</li>
+  <li><b>Annotate</b>: <a href="#annotate">draw on it or hide private details</a>.</li>
+  <li><b>Zoom</b>: pinch on a trackpad, use the slider, or click <b>Fit page</b> or <b>Fit width</b>. Click the percentage to see actual pixels.</li>
+</ol>
+</section>
+<section id="save">
+<h2>Save as an image or PDF</h2>
+<p>Click the arrow next to <b>Download</b> to pick a format. Hushshot saves the file and remembers your choice.</p>
+<div class="split-2">
+<figure><img src="images/guide/download-menu.png" width="560" height="350" alt="The download menu: PNG, PDF, JPEG, WebP and Download options" loading="lazy"></figure>
+<ul>
+  <li><b>PNG</b> keeps every pixel. Best for most captures.</li>
+  <li><b>PDF</b> makes pages you can print, search and copy text from.</li>
+  <li><b>JPEG</b> and <b>WebP</b> are smaller and slightly less sharp.</li>
+</ul>
+</div>
+<h3>Set up a PDF</h3>
+<ol>
+  <li>Click the arrow next to <b>Download</b>, then <b>Download options…</b>, and choose <b>PDF</b>.</li>
+  <li>Pick the paper: <b>A4</b>, <b>Letter</b>, <b>Legal</b>, or <b>Long page</b> for one page with no breaks. Set the margins.</li>
+  <li>Tick <b>Add page address and date</b> to print where and when you captured it at the bottom of every page.</li>
+  <li>To move a page break, drag its orange dashed line on the capture. <b>Reset page breaks</b> puts them back.</li>
+  <li>Click <b>Download PDF</b>.</li>
+</ol>
+<figure><img src="images/guide/page-breaks.png" width="1120" height="760" alt="PDF options on the right, and a long capture with two orange page-break lines" loading="lazy"></figure>
+<h3>Very long captures</h3>
+<p>Long PNG, JPEG and WebP images are split into parts between lines of text, so no line is cut in half. To get them in one .zip file, choose it under <b>Save parts as</b> in Download options.</p>
+<h3>Where files go</h3>
+<p>Files go to a <b>Hushshot</b> folder inside Downloads, named after the page with the date and time. Change the folder in Settings → General → <b>Save to</b>, and the name in Settings → Advanced → <b>File name</b>.</p>
+</section>
+<section id="crop">
+<h2>Crop</h2>
+<ol>
+  <li>Click <b>Crop</b> or press <kbd>C</kbd>. The whole capture fits on screen.</li>
+  <li>Drag the edges or corners, drag inside the box to move it, or draw a new box.</li>
+  <li>Click <b>Done cropping</b> or press <kbd>Enter</kbd>.</li>
+</ol>
+<p>Every download and copy now uses that part. The rest isn't lost: <b>Edit</b> and <b>Remove</b> appear next to the tools.</p>
+<figure><img src="images/crop.png" width="1440" height="900" alt="Crop mode with an adjustable box over a long capture" loading="lazy"></figure>
+</section>
+<section id="text">
+<h2>Copy text, even from pictures</h2>
+<ul>
+  <li><b>Everything:</b> click <b>Copy text</b>.</li>
+  <li><b>Just a part:</b> click <b>Select text</b> (or press <kbd>T</kbd>) and drag a box over the words. They're copied when you let go.</li>
+  <li><b>As a file:</b> open <b>⋯</b> and choose <b>Save text (.txt)</b> or <b>Save as Markdown (.md)</b>, which keeps headings and lists.</li>
+</ul>
+<p>Words inside pictures and charts are read on your computer after each capture. Text recognition reads English; ordinary text on the page is copied in any language.</p>
+<figure><img src="images/select-text.png" width="1440" height="900" alt="Dragging a box over a chart copies the words in it" loading="lazy"></figure>
+</section>
+<section id="annotate">
+<h2>Draw on it and hide private details</h2>
+<p>Click <b>Annotate</b>, pick a tool and drag on the capture. There are arrows, lines, shapes, a pen, a highlighter, text, numbered steps, callouts, stamps and a spotlight that dims everything else.</p>
+<figure><img src="images/annotate.png" width="1440" height="900" alt="The annotation tools, with a red box around a headline, an arrow and a pixelated name" loading="lazy"></figure>
+<p>Use the pointer (<kbd>V</kbd>) to move or resize what you drew, and <kbd>⌘Z</kbd> or <kbd>Ctrl+Z</kbd> to undo. Click <b>Done</b> when you finish. Your drawings are saved with the capture, so you can change them later.</p>
+<h3>Hide something private</h3>
+<ol>
+  <li>In <b>Annotate</b>, choose <b>Redact</b> (or press <kbd>B</kbd>) and pick <b>Pixelate</b>, <b>Blur</b> or <b>Black box</b>.</li>
+  <li>Drag over what you want to hide.</li>
+</ol>
+<p>The hidden pixels and words are really removed from everything you download or copy.</p>
+<h3>Let Hushshot find it</h3>
+<p>Click <b>Find private info</b> to list email addresses, phone and card numbers and API keys. Untick any you want to keep, then click <b>Redact</b>. Look the capture over yourself before you share it, because no tool finds everything.</p>
+<figure><img src="images/guide/private-info.png" width="1120" height="640" alt="Find private info listing an email address, a phone number, a card number and an API key on a sample page" loading="lazy"></figure>
+</section>
+<section id="record-tab">
+<h2>Record a tab</h2>
+<ol>
+  <li>Open the page and click the Hushshot icon. Tick <b>Mic</b> to add your voice; Chrome asks for permission once. <b>Tab sound</b> is already on.</li>
+  <li>Click <b>Record this tab</b>. The toolbar icon counts down 3-2-1, then recording starts.</li>
+  <li>Use the small bar on the page to <b>Pause</b>, <b>Stop</b> or <b>Discard</b>. The Hushshot menu has the same buttons.</li>
+  <li>When you stop, the recording opens. Play it, then click <b>Download MP4</b>.</li>
+</ol>
+<figure><img src="images/record.png" width="960" height="600" alt="A page being recorded, with the Hushshot bar showing the time, Pause, Stop, Discard and Pop out" loading="lazy"></figure>
+<p class="note">The bar is part of the page, so it shows in the video. Click its last button, <b>Pop out</b>, to move it into a small floating window that isn't recorded.</p>
+<p>Recordings are saved every second, so if Chrome closes you keep everything up to that moment. They stop by themselves after 60 minutes; you can change that in Settings.</p>
+</section>
+<section id="record-screen">
+<h2>Record a window or your screen</h2>
+<div class="split-2">
+<ol>
+  <li>Click <b>Window or screen</b> in the menu. A small recorder window opens.</li>
+  <li>Tick <b>Sound</b> and <b>Microphone</b> as you like, then click <b>Choose what to record</b>.</li>
+  <li>Pick a window or a screen in Chrome's dialog and click <b>Share</b>.</li>
+  <li>Click <b>Stop</b> in the recorder window when you're done, or use Chrome's <b>Stop sharing</b> bar.</li>
+</ol>
+<figure><img src="images/guide/recorder.png" width="420" height="261" alt="The recorder window with Sound, Microphone and Choose what to record" loading="lazy"></figure>
+</div>
+<p>When you record the whole screen, the recorder window shows in the video. Minimize it and the recording keeps going.</p>
+<p class="note"><b>On a Mac</b>, if Chrome lists no windows, open System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording, turn on Google Chrome, then quit and reopen Chrome.</p>
+</section>
+<section id="settings">
+<h2>Settings worth knowing</h2>
+<p>Open the menu and click the gear.</p>
+<div class="table-scroll"><table>
+<thead><tr><th>If you want to…</th><th>Change this</th></tr></thead>
+<tbody>
+<tr><td>Capture with one click, without the menu</td><td>General → <b>Clicking the toolbar icon</b> → Captures the full page right away</td></tr>
+<tr><td>Use another language</td><td>General → <b>Language</b> (10 to choose from)</td></tr>
+<tr><td>Keep cookie banners or chat bubbles in captures</td><td>General → <b>Hide cookie banners</b>, <b>Hide chat bubbles</b></td></tr>
+<tr><td>Leave sticky headers out completely</td><td>General → <b>Sticky headers</b> → Hide</td></tr>
+<tr><td>Always download PDFs</td><td>General → <b>Download as</b> → PDF</td></tr>
+<tr><td>Record in a smaller or larger size</td><td>General → <b>Largest size</b> (up to 1440p)</td></tr>
+<tr><td>Capture pages in dark or light mode</td><td>Advanced → <b>Colour scheme</b> (Sharp mode only)</td></tr>
+<tr><td>Capture very long pages to the end</td><td>Advanced → <b>Longest page</b></td></tr>
+<tr><td>Include content that scrolls sideways</td><td>Advanced → <b>Capture full width</b></td></tr>
+<tr><td>Use the same settings on another computer</td><td>Backup &amp; reset → <b>Export settings</b>, then <b>Import settings</b> there</td></tr>
+</tbody></table></div>
+</section>
+<section id="shortcuts">
+<h2>Keyboard shortcuts</h2>
+<h3>From any tab</h3>
+<div class="table-scroll"><table class="keys">
+<thead><tr><th>Action</th><th>Mac</th><th>Windows and Linux</th></tr></thead>
+<tbody>
+<tr><td>Capture the full page</td><td><kbd>⌥⇧F</kbd></td><td><kbd>Alt+Shift+F</kbd></td></tr>
+<tr><td>Capture what's visible</td><td><kbd>⌥⇧S</kbd></td><td><kbd>Alt+Shift+S</kbd></td></tr>
+<tr><td>Capture an area</td><td><kbd>⌥⇧R</kbd></td><td><kbd>Alt+Shift+R</kbd></td></tr>
+<tr><td>Capture an element</td><td><kbd>⌥⇧E</kbd></td><td><kbd>Alt+Shift+E</kbd></td></tr>
+<tr><td>Start or stop recording this tab</td><td colspan="2">Not set; choose your own</td></tr>
+</tbody></table></div>
+<p>To change them, open Settings → Shortcuts → <b>Change shortcuts</b>.</p>
+<h3>On the result page</h3>
+<div class="table-scroll"><table class="keys">
+<thead><tr><th>Action</th><th>Mac</th><th>Windows and Linux</th></tr></thead>
+<tbody>
+<tr><td>Download</td><td><kbd>⌘S</kbd></td><td><kbd>Ctrl+S</kbd></td></tr>
+<tr><td>Copy the image, or the selected words</td><td><kbd>⌘C</kbd></td><td><kbd>Ctrl+C</kbd></td></tr>
+<tr><td>Copy all text</td><td><kbd>⌘⇧C</kbd></td><td><kbd>Ctrl+Shift+C</kbd></td></tr>
+<tr><td>Crop · Select text · Move around</td><td colspan="2"><kbd>C</kbd> · <kbd>T</kbd> · <kbd>H</kbd></td></tr>
+<tr><td>Zoom in and out</td><td colspan="2"><kbd>+</kbd> · <kbd>−</kbd></td></tr>
+<tr><td>Fit width · Fit page · Actual pixels</td><td colspan="2"><kbd>0</kbd> · <kbd>F</kbd> · <kbd>1</kbd></td></tr>
+</tbody></table></div>
+<h3>While annotating</h3>
+<div class="table-scroll"><table class="keys">
+<tbody>
+<tr><td><kbd>V</kbd> Select and move</td><td><kbd>A</kbd> Arrow</td><td><kbd>L</kbd> Line</td></tr>
+<tr><td><kbd>R</kbd> Rectangle</td><td><kbd>O</kbd> Ellipse</td><td><kbd>P</kbd> Pen</td></tr>
+<tr><td><kbd>H</kbd> Highlighter</td><td><kbd>T</kbd> Text</td><td><kbd>N</kbd> Numbered step</td></tr>
+<tr><td><kbd>K</kbd> Callout</td><td><kbd>E</kbd> Stamp</td><td><kbd>B</kbd> Redact</td></tr>
+<tr><td><kbd>S</kbd> Spotlight</td><td><kbd>⌫</kbd> Delete</td><td><kbd>Esc</kbd> Finish</td></tr>
+</tbody></table></div>
+</section>
+    <p class="note">Something not working? See <a href="help.html">Help</a> for fixes to common problems.</p>
+    </article>
+  </div>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="images/icon-32.png" width="22" height="22" alt="">Hushshot</a>
+    <span class="grow"></span>
+    <a href="guide.html">Guide</a>
+    <a href="help.html">Help</a>
+    <a href="privacy.html">Privacy policy</a>
+    <a href="changelog.html">Changelog</a>
+    <a href="https://github.com/varunshinde/Hushshot">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -5,9 +5,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Help · Hushshot</title>
-<meta name="description" content="How to capture, crop, zoom and save with Hushshot, keyboard shortcuts and fixes for common problems.">
+<meta name="description" content="Fixes for common Hushshot problems: missing content, repeated headers, blurry captures, the debugging bar, recording and saving.">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="images/icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="images/icon-128.png">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -16,103 +17,77 @@
     <a class="brand" href="./"><img src="images/icon-32.png" width="26" height="26" alt="">Hushshot</a>
     <nav class="nav-links" aria-label="Site">
       <a href="./#install">Install</a>
+      <a href="guide.html">Guide</a>
       <a href="help.html" aria-current="page">Help</a>
-      <a href="privacy.html">Privacy</a>
-      <a href="https://github.com/varunshinde/Hushshot">GitHub</a>
+      <a href="privacy.html" class="hide-sm">Privacy</a>
+      <a href="https://github.com/varunshinde/Hushshot" class="hide-sm">GitHub</a>
     </nav>
   </div>
 </header>
 <main class="doc">
   <div class="wrap">
     <h1>Help</h1>
+    <p>Fixes for common problems. To learn how everything works, read the <a href="guide.html">step-by-step guide</a>.</p>
 
-    <h2>Capturing</h2>
+    <h2>Hushshot can't capture the page</h2>
     <ul>
-      <li><b>Capture full page</b> (<kbd>⌥⇧F</kbd> / Alt+Shift+F): the whole page, top to bottom.</li>
-      <li><b>Visible</b> (<kbd>⌥⇧S</kbd>): just what's on screen.</li>
-      <li><b>Area</b> (<kbd>⌥⇧R</kbd>): drag a rectangle. Drag to the edge of the window to keep scrolling.</li>
-      <li><b>Element</b> (<kbd>⌥⇧E</kbd>): click a part of the page; ↑ and ↓ pick the larger or smaller part around it.</li>
-      <li>Press <kbd>Esc</kbd> to cancel at any time. Change these keys at <code>chrome://extensions/shortcuts</code>.</li>
-      <li>Prefer one click? Settings → General → <b>Clicking the toolbar icon</b> → <i>Captures the full page right away</i>.</li>
+      <li><b>"This page can't be captured":</b> Chrome doesn't let extensions capture its own pages, such as <code>chrome://</code> pages, the New Tab page or the Chrome Web Store.</li>
+      <li><b>A file on your computer:</b> open <code>chrome://extensions</code>, click <b>Details</b> on Hushshot and turn on <b>Allow access to file URLs</b>.</li>
+      <li><b>"The tab was switched away":</b> keep the tab in front until the capture ends, then try again.</li>
+      <li><b>A shortcut does nothing:</b> another extension may use the same keys. Check Settings → Shortcuts, then <b>Change shortcuts</b>.</li>
     </ul>
 
-    <h2>The result page</h2>
+    <h2>Something is missing</h2>
     <ul>
-      <li><b>Download</b> saves in the format shown. The ▾ next to it switches between PNG, PDF, JPEG and WebP, and remembers your choice.</li>
-      <li><b>Copy image</b> and <b>Copy text</b> put the capture or all of its text on the clipboard.</li>
-      <li><b>Select text</b>: drag a box over any part to copy just those words, including words in pictures and charts.</li>
-      <li><b>Crop</b>: drag the edges or corners of the box, drag inside it to move it, or draw a new one. Click <b>Done cropping</b> (or press Enter). Every download and copy then uses the cropped area. <b>Edit</b> and <b>Remove</b> appear next to the tools afterwards.</li>
-      <li><b>Zoom</b>: pinch on a trackpad, use the slider, or <b>Fit page</b> / <b>Fit width</b>. The percentage button shows actual pixels.</li>
-      <li>Long captures are split into parts or PDF pages between lines of text. Drag the blue lines to move a break.</li>
+      <li><b>Part of an app page:</b> in apps like Gmail or Notion, only a part of the page scrolls. Choose <b>Pick scroll area…</b> in the menu and click that part. <a href="guide.html#scroll-area">See how</a>.</li>
+      <li><b>The content of a frame from another website:</b> turn on <b>Sharp mode</b> in Settings → General. It needs Chrome 125 or newer.</li>
+      <li><b>Images are blank or blurry:</b> in Settings → Advanced → Page loading, raise <b>Wait for images</b> and keep <b>Load lazy images first</b> on.</li>
+      <li><b>The end of an endless page:</b> captures stop at the <b>Longest page</b> limit in Settings → Advanced. You can raise it.</li>
+      <li><b>Slide-style pages:</b> some sites move their content with scripts instead of scrolling. They're captured only as they look on screen.</li>
     </ul>
 
-    <h2>Recording a tab</h2>
+    <h2>Something looks wrong</h2>
     <ul>
-      <li>Click <b>Record this tab</b> in the Hushshot menu. Tick <b>Mic</b> first to add your voice (Chrome asks once) and <b>Tab sound</b> to include the page's sound. After a 3-2-1 countdown on the toolbar icon, recording starts.</li>
-      <li>A small bar on the page shows the time with <b>Pause</b>, <b>Stop</b> and <b>Discard</b> (click twice to confirm). Drag it by its handle. <b>Pop out</b> moves it into a floating window that stays on top and isn't in the video.</li>
-      <li>The toolbar menu has the same controls, and you can set a shortcut to start and stop at <code>chrome://extensions/shortcuts</code>.</li>
-      <li>When you stop, the recording opens with a player and <b>Download MP4</b>. MP4 plays in QuickTime, Windows, VLC, on phones and in video editors. Recordings are saved every second, so if Chrome crashes you keep everything up to that moment.</li>
-      <li>Prefer WebM? Choose it in Settings → Recording → <b>File format</b>. A WebM recording still has <b>Download MP4</b>: Hushshot converts it on your computer the first time (it shows how far along it is) and keeps the MP4 for next time.</li>
-      <li>Settings → Recording sets the largest size (1440p by default), the countdown and when to stop automatically.</li>
+      <li><b>A header or banner repeats:</b> Settings → General → <b>Sticky headers</b> → Hide.</li>
+      <li><b>Part of the page looks odd or repeats:</b> Settings → Advanced → <b>Method</b> → Compatibility mode.</li>
+      <li><b>The capture isn't sharp enough:</b> choose a higher <b>Quality</b> in the menu, and check that Sharp mode is on. Frames from other websites are always saved at your screen's own sharpness.</li>
     </ul>
 
-    <h2>Recording a window or your screen</h2>
+    <h2 id="debugging">The "debugging" bar and the install warning</h2>
+    <p>Sharp mode draws the page again at 2× to 4× so text stays crisp. It uses Chrome's debugging interface for that, so Chrome shows a bar saying Hushshot is debugging the tab while a capture runs, and its install dialog says the extension can read and change data on websites. Hushshot only uses it on the tab you capture, only during the capture, and makes no network requests.</p>
+    <p>If you close the bar during a capture, the capture stops. To do without it, turn off Sharp mode in Settings → General; captures then use your screen's resolution.</p>
+
+    <h2>Saving and copying</h2>
     <ul>
-      <li>Click <b>Window or screen</b> in the Hushshot menu. A small recorder window opens: tick <b>Sound</b> and <b>Microphone</b> as you like, then click <b>Choose what to record</b> and pick a window or a screen in Chrome's share dialog.</li>
-      <li>After the countdown, the recorder window shows the time with <b>Pause</b>, <b>Stop</b> and <b>Discard</b>. You can also stop from the Hushshot menu or Chrome's <b>Stop sharing</b> bar.</li>
-      <li>The recorder window isn't in a window recording. When you record the whole screen it is; minimize it and the recording keeps going.</li>
-      <li>Closing the recorder window keeps everything recorded so far, and the recording opens with its player.</li>
-      <li>On a Mac, if Chrome's dialog shows no windows or screens, open System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording, turn on Google Chrome, then quit and reopen Chrome.</li>
+      <li><b>Where are my files?</b> In a Hushshot folder inside Downloads. You can change the folder in Settings → General → <b>Save to</b>.</li>
+      <li><b>"Too large to copy":</b> Chrome limits how large a copied image can be. Crop the capture first, or download it.</li>
+      <li><b>Print-style PDF is unavailable or fails:</b> it prints the live page, so the original tab must still be open. It isn't offered for captures with annotations or redactions.</li>
+      <li><b>Text in a picture wasn't copied:</b> open <b>⋯</b> on the result page and choose <b>Read text in images</b>. Text recognition reads English only.</li>
     </ul>
 
-    <h2>Annotate and redact</h2>
+    <h2>Recording</h2>
     <ul>
-      <li>Click <b>Annotate</b> on the result page. Pick a tool, then drag on the capture: arrow, line, rectangle, ellipse, pen, highlighter, text, numbered step, callout or stamp. Change the colour, width, size and opacity in the second row.</li>
-      <li><b>Select</b> (the pointer, or <kbd>V</kbd>) moves and resizes what you drew; <b>Delete</b> or <kbd>⌫</kbd> removes it. <kbd>⌘Z</kbd> and <kbd>⌘⇧Z</kbd> undo and redo.</li>
-      <li><b>Redact</b> (<kbd>B</kbd>) hides an area with blur, pixelate or a black box. The pixels underneath are replaced in every download and copy, and the words under it are left out of PDF text and copied text.</li>
-      <li><b>Find private info</b> lists email addresses, phone and card numbers and API keys found in the capture's text and redacts the ones you tick. It runs on your computer. For text inside pictures, use ⋯ → Read text in images first.</li>
-      <li>Click <b>Done</b> when you're finished. Annotations are saved with the capture, so you can come back and change them.</li>
+      <li><b>No windows or screens to pick on a Mac:</b> open System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording, turn on Google Chrome, then quit and reopen Chrome.</li>
+      <li><b>No voice in the video:</b> tick <b>Mic</b> before you start. If Chrome blocked the microphone, click the icon at the right of the address bar to allow it.</li>
+      <li><b>The recording bar is in the video:</b> click <b>Pop out</b> on the bar to move it into a floating window.</li>
+      <li><b>Chrome closed while recording:</b> open the Hushshot menu. The recording is under <b>Recordings</b>, saved up to the last second.</li>
+      <li><b>An older recording is WebM:</b> open it and click <b>Download MP4</b>. Hushshot converts it on your computer.</li>
     </ul>
-
-    <h2>Keyboard on the result page</h2>
-    <div class="table-scroll">
-      <table>
-        <tbody>
-          <tr><td><kbd>⌘S</kbd> / Ctrl+S</td><td>Download</td></tr>
-          <tr><td><kbd>⌘C</kbd> / Ctrl+C</td><td>Copy the image, or the selected words</td></tr>
-          <tr><td><kbd>⌘⇧C</kbd> / Ctrl+Shift+C</td><td>Copy all text</td></tr>
-          <tr><td><kbd>C</kbd></td><td>Crop (Enter to finish, Esc to cancel)</td></tr>
-          <tr><td><kbd>T</kbd> · <kbd>H</kbd></td><td>Select text · Move around</td></tr>
-          <tr><td colspan="2"><b>While annotating:</b> <kbd>V</kbd> select · <kbd>A</kbd> arrow · <kbd>L</kbd> line · <kbd>R</kbd> rectangle · <kbd>O</kbd> ellipse · <kbd>P</kbd> pen · <kbd>H</kbd> highlighter · <kbd>T</kbd> text · <kbd>N</kbd> step · <kbd>K</kbd> callout · <kbd>E</kbd> stamp · <kbd>B</kbd> redact · <kbd>S</kbd> spotlight · Esc to finish</td></tr>
-          <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>Zoom in and out</td></tr>
-          <tr><td><kbd>0</kbd> · <kbd>F</kbd> · <kbd>1</kbd></td><td>Fit width · Fit page · Actual pixels</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h2>Sharp mode and the "debugging" bar</h2>
-    <p>Sharp mode draws the page again at 2× to 4× so text stays crisp. To do that it uses Chrome's debugging interface, so Chrome shows a bar saying Hushshot is debugging the tab while a capture runs. It closes when the capture ends. You can turn Sharp mode off in Settings → General; captures then use your screen's resolution.</p>
 
     <h2>Language</h2>
-    <p>Hushshot is in English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português (Brasil), Русский and Bahasa Indonesia. It uses Chrome's language automatically (Chrome's own setting, not your location, so a VPN doesn't change it). To use another language, open Settings → General → <b>Language</b>; the change applies at once. The line printed at the bottom of PDF pages stays in English, and text recognition reads English text.</p>
+    <p>Hushshot is in English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português (Brasil), Русский and Bahasa Indonesia. It follows Chrome's language, not your location, so a VPN doesn't change it. To use another one, open Settings → General → <b>Language</b>. The line printed at the bottom of PDF pages stays in English.</p>
 
-    <h2>If something looks wrong</h2>
-    <ul>
-      <li><b>Part of an app page is missing</b> (Gmail, Notion and similar): use <b>Pick scroll area…</b> in the popup and click the part that scrolls.</li>
-      <li><b>A header or banner repeats</b>: Settings → General → Sticky headers → <i>Hide</i>. Some sites only make bars sticky while you scroll.</li>
-      <li><b>Images are missing or blurry placeholders</b>: Settings → Advanced → Page loading → raise <i>Wait for images</i>.</li>
-      <li><b>The capture stops early on an endless-scroll page</b>: that's the <i>Longest page</i> limit in Settings → Advanced, so it doesn't run forever.</li>
-      <li><b>Odd results with Sharp mode</b>: Settings → Advanced → Method → <i>Compatibility mode</i>.</li>
-      <li><b>"This page can't be captured"</b>: Chrome doesn't let extensions capture its own pages, such as <code>chrome://</code> pages, the New Tab page or the Chrome Web Store.</li>
-    </ul>
+    <h2>Delete your data</h2>
+    <p>Delete a capture from its <b>⋯</b> menu, or a recording from its page. Removing Hushshot from Chrome deletes all of them, but not the files in your Downloads folder.</p>
 
-    <p class="muted">Still stuck? Open an issue on <a href="https://github.com/varunshinde/Hushshot/issues">GitHub</a> with the page address (if it's public) and a screenshot.</p>
+    <p class="muted">Still stuck? Open an issue on <a href="https://github.com/varunshinde/Hushshot/issues">GitHub</a> with the page address (if it's public) and a screenshot, or write to <a href="mailto:hushshotcapture@gmail.com">hushshotcapture@gmail.com</a>.</p>
   </div>
 </main>
 <footer class="site">
   <div class="wrap">
     <a class="brand" href="./"><img src="images/icon-32.png" width="22" height="22" alt="">Hushshot</a>
     <span class="grow"></span>
+    <a href="guide.html">Guide</a>
     <a href="help.html">Help</a>
     <a href="privacy.html">Privacy policy</a>
     <a href="changelog.html">Changelog</a>

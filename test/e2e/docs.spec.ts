@@ -1,5 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import type { Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 import { decode, expect, test, type Img } from './harness';
 import { label, msg } from './lang';
@@ -183,4 +184,183 @@ test('write README screenshots', async ({ ext }) => {
   await demo.page.waitForTimeout(1200);
   save('record-wide.png', await demo.page.screenshot());
   await ext.sw.evaluate(() => (globalThis as any).__lcTest.recControl('stop'));
+});
+
+/** The pictures only the website's guide uses (docs/guide.html), in English and at 2×. */
+test('write guide screenshots', async ({ ext }) => {
+  test.skip(LANG !== 'en', 'the guide is in English');
+  const dir = join(OUT, 'guide');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const sw = (fn: string, ...args: unknown[]) => ext.sw.evaluate(([f, a]) => (globalThis as any).__lcTest[f as string](...(a as unknown[])), [fn, args] as const);
+  await sw('saveSettings', { language: 'en', recordCountdown: false, recordMic: false });
+  await (await ext.hooks()).evaluate(() => chrome.storage.local.set({ tipsSeen: true }));
+
+  /** A 2× picture of a page, or of one part of it. */
+  const shoot = async (page: Page, name: string, width: number, height: number, clip?: { x: number; y: number; width: number; height: number }) => {
+    const cdp = await ext.context.newCDPSession(page);
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false });
+    await page.waitForTimeout(500);
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', ...(clip && { clip: { ...clip, scale: 1 } }) });
+    writeFileSync(join(dir, name), Buffer.from(data, 'base64'));
+    await cdp.detach();
+  };
+  /** Numbered dots on the controls that the guide's list explains, in the same order. */
+  const number = (page: Page, spots: { sel: string; at?: 'left' | 'right' | 'after'; text?: string }[]) =>
+    page.evaluate((list) => {
+      list.forEach(({ sel, at, text }, i) => {
+        const el = [...document.querySelectorAll(sel)].find((e) => !text || e.textContent!.includes(text))!;
+        const r = el.getBoundingClientRect();
+        const dot = document.createElement('div');
+        dot.textContent = String(i + 1);
+        const x = at === 'left' ? r.left : at === 'after' ? r.right + 16 : r.right;
+        const y = at === 'after' ? r.top + r.height / 2 : r.top;
+        dot.style.cssText = `position:absolute;z-index:99;left:${Math.max(2, Math.min(innerWidth - 24, x - 11))}px;top:${Math.max(2, y + scrollY - 11)}px;width:22px;height:22px;border-radius:50%;background:#141b26;color:#fff;font:700 12px/22px system-ui;text-align:center;box-shadow:0 0 0 2px #fff`;
+        document.body.appendChild(dot);
+      });
+    }, spots);
+  const result = async (id: string, width = 1280, height = 800) => {
+    const p = await ext.context.newPage();
+    await p.setViewportSize({ width, height });
+    await p.goto(`chrome-extension://${ext.extId}/preview.html?id=${id}`);
+    await p.getByRole('button', { name: /^Download / }).first().waitFor();
+    await p.waitForTimeout(1200);
+    return p;
+  };
+
+  // Choosing an area and an element on the page.
+  const demo = await ext.open('demo.html');
+  await demo.page.setViewportSize({ width: 1120, height: 700 });
+  const pick = async (page: Page, tabId: number, req: Record<string, unknown>, name: string, act: () => Promise<void>) => {
+    await page.bringToFront();
+    const done = ext.capture(tabId, req as never);
+    await Promise.race([page.locator('localcapture-overlay').waitFor({ state: 'attached' }), done.then((r) => Promise.reject(new Error(`${name}: ${r.error}`)))]);
+    await act();
+    await page.waitForTimeout(300);
+    writeFileSync(join(dir, name), await page.screenshot());
+    await page.keyboard.press('Escape');
+    await done;
+  };
+  await demo.page.evaluate(() => {
+    scrollTo(0, 0);
+    document.querySelectorAll<HTMLElement>('.cookie-banner, #cookie-banner, [class*="cookie" i], #launcher, [class*="chat" i]').forEach((e) => (e.style.display = 'none'));
+  });
+  const head = (await demo.page.locator('h1').boundingBox())!;
+  await pick(demo.page, demo.tabId, { mode: 'region' }, 'area.png', async () => {
+    await demo.page.mouse.move(head.x - 24, head.y - 46);
+    await demo.page.mouse.down();
+    await demo.page.mouse.move(head.x + 860, head.y + 196, { steps: 10 });
+  });
+  await demo.page.mouse.up();
+  await pick(demo.page, demo.tabId, { mode: 'element' }, 'element.png', async () => {
+    await demo.page.mouse.move(head.x + 60, head.y + 20);
+    await demo.page.mouse.move(head.x + 64, head.y + 24);
+  });
+
+  // An app page whose content scrolls inside a frame.
+  const app = await ext.open('paged.html');
+  await app.page.setViewportSize({ width: 1120, height: 700 });
+  await app.page.evaluate(() => {
+    document.title = 'Team docs';
+    document.documentElement.style.cssText = 'height:100%;overflow:hidden';
+    document.body.style.cssText = 'margin:0;height:100%;display:grid;grid-template:56px 1fr/220px 1fr;font:15px system-ui;background:#f3f5f8;color:#1d2a32';
+    document.body.innerHTML =
+      '<div style="grid-column:1/3;background:#1d2a32;color:#fff;padding:17px 20px;font-weight:700;box-sizing:border-box">Team docs</div>' +
+      '<div style="padding:20px;line-height:2.3">Home<br><b>Trip planning</b><br>Packing lists<br>Maps<br>Archive</div>' +
+      '<iframe src="/demo.html" title="Page" style="width:100%;height:100%;border:0;background:#fff"></iframe>';
+  });
+  const inner = app.page.frameLocator('iframe');
+  await inner.locator('h1').waitFor();
+  await pick(app.page, app.tabId, { mode: 'full', pickContainer: true }, 'scroll-area.png', async () => {
+    await app.page.mouse.move(600, 380);
+    await app.page.mouse.move(606, 384);
+  });
+  await app.page.close();
+
+  // The result page: a tour, the download menu and the page breaks.
+  const cap = await ext.capture(demo.tabId, { mode: 'full', settings: { quality: 2, ocrMode: 'auto' } });
+  expect(cap.ok, cap.error).toBe(true);
+  await ext.record(cap.id!, true);
+  const p = await result(cap.id!);
+  await number(p, [
+    { sel: '.actions .split .primary', at: 'left' },
+    { sel: '.actions > button', text: 'Copy image' },
+    { sel: '.actions > button', text: 'Copy text' },
+    { sel: '.actions .icon-only' },
+    { sel: '.seg button', text: 'Select text', at: 'left' },
+    { sel: '.seg button', text: 'Crop' },
+    { sel: '.toolbar > button', text: 'Annotate' },
+    { sel: '.zoom button', at: 'left' },
+  ]);
+  await shoot(p, 'result-tour.png', 1280, 560);
+  await p.close();
+
+  const menu = await result(cap.id!, 1120, 700);
+  await menu.getByRole('button', { name: 'Choose format' }).click();
+  await shoot(menu, 'download-menu.png', 1120, 700, { x: 560, y: 0, width: 560, height: 350 });
+  await menu.keyboard.press('Escape');
+  await menu.close();
+  await sw('saveSettings', { downloadFormat: 'pdf' });
+  const pdf = await result(cap.id!, 1120, 760);
+  await pdf.getByRole('button', { name: 'Choose format' }).click();
+  await pdf.getByRole('menuitem', { name: /Download options/ }).click();
+  await pdf.getByRole('button', { name: 'Fit page' }).click();
+  await shoot(pdf, 'page-breaks.png', 1120, 760);
+  await pdf.close();
+  await sw('saveSettings', { downloadFormat: 'png' });
+
+  // Private details found and listed, ready to hide.
+  const priv = await ext.open('private.html');
+  const acct = await ext.capture(priv.tabId, { mode: 'full', settings: { quality: 2, ocrMode: 'demand' } });
+  expect(acct.ok, acct.error).toBe(true);
+  await priv.page.close();
+  const red = await result(acct.id!, 1120, 640);
+  await red.getByRole('button', { name: /^Annotate/ }).click();
+  await red.getByRole('button', { name: /Find private info/ }).click();
+  await red.getByRole('button', { name: 'Redact 4 items' }).waitFor();
+  await shoot(red, 'private-info.png', 1120, 640);
+  await red.close();
+  await (await ext.hooks()).evaluate((id) => (globalThis as any).__lcPreviewTest.remove?.(id), acct.id!);
+
+  // A short tab recording so the menu has one to list, then the recorder window for other windows and the screen.
+  await demo.page.bringToFront();
+  await demo.page.evaluate(() => scrollTo(0, 0));
+  await sw('recStart', demo.tabId);
+  await expect.poll(async () => ((await sw('recState')) as any)?.phase).toBe('recording');
+  await demo.page.waitForTimeout(6000);
+  await sw('recControl', 'stop');
+  const recorder = await ext.context.newPage();
+  await recorder.setViewportSize({ width: 420, height: 400 });
+  await recorder.goto(`chrome-extension://${ext.extId}/screenrec.html?test=1`);
+  await recorder.getByRole('button', { name: 'Choose what to record' }).waitFor();
+  const card = await recorder.evaluate(() => {
+    const r = document.createRange();
+    r.selectNodeContents(document.querySelector('main')!);
+    const b = r.getBoundingClientRect();
+    return { top: b.top, bottom: b.bottom };
+  });
+  await shoot(recorder, 'recorder.png', 420, 400, { x: 0, y: Math.max(0, card.top - 20), width: 420, height: card.bottom - card.top + 40 });
+  await recorder.close();
+
+  // The menu, numbered. The captures dropped the page's size, so set it again for the estimate.
+  await demo.page.setViewportSize({ width: 1281, height: 800 });
+  await demo.page.setViewportSize({ width: 1280, height: 800 });
+  const popup = await ext.context.newPage();
+  await popup.setViewportSize({ width: 340, height: 560 });
+  await popup.goto(`chrome-extension://${ext.extId}/popup.html?tab=${demo.tabId}`);
+  await popup.getByText(/MB/).first().waitFor();
+  await popup.waitForTimeout(500);
+  const tall = await popup.evaluate(() => Math.ceil(document.querySelector('main')!.getBoundingClientRect().bottom));
+  await number(popup, [
+    { sel: '.capture-main', at: 'left' },
+    { sel: '.modes button', at: 'left' },
+    { sel: '.quality select', at: 'left' },
+    { sel: '.rec-btn', at: 'left' },
+    { sel: '.rec-btn.alt' },
+    { sel: '.record label:last-of-type', at: 'after' },
+    { sel: '.recent a' },
+    { sel: 'footer button', at: 'after' },
+    { sel: 'header .icon-btn' },
+  ]);
+  await shoot(popup, 'menu-tour.png', 340, tall);
 });

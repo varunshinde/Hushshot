@@ -60,9 +60,10 @@ const page = (body) => `<!doctype html>
     <a class="brand" href="./"><img src="images/icon-32.png" width="26" height="26" alt="">Hushshot</a>
     <nav class="nav-links" aria-label="Site">
       <a href="./#install">Install</a>
+      <a href="guide.html">Guide</a>
       <a href="help.html">Help</a>
-      <a href="privacy.html">Privacy</a>
-      <a href="https://github.com/varunshinde/Hushshot">GitHub</a>
+      <a href="privacy.html" class="hide-sm">Privacy</a>
+      <a href="https://github.com/varunshinde/Hushshot" class="hide-sm">GitHub</a>
     </nav>
   </div>
 </header>
@@ -77,6 +78,7 @@ ${body}
   <div class="wrap">
     <a class="brand" href="./"><img src="images/icon-32.png" width="22" height="22" alt="">Hushshot</a>
     <span class="grow"></span>
+    <a href="guide.html">Guide</a>
     <a href="help.html">Help</a>
     <a href="privacy.html">Privacy policy</a>
     <a href="changelog.html">Changelog</a>

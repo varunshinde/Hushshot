@@ -16,9 +16,10 @@
     <a class="brand" href="./"><img src="images/icon-32.png" width="26" height="26" alt="">Hushshot</a>
     <nav class="nav-links" aria-label="Site">
       <a href="./#install">Install</a>
+      <a href="guide.html">Guide</a>
       <a href="help.html">Help</a>
-      <a href="privacy.html">Privacy</a>
-      <a href="https://github.com/varunshinde/Hushshot">GitHub</a>
+      <a href="privacy.html" class="hide-sm">Privacy</a>
+      <a href="https://github.com/varunshinde/Hushshot" class="hide-sm">GitHub</a>
     </nav>
   </div>
 </header>
@@ -26,6 +27,15 @@
   <div class="wrap">
     <h1>Changelog</h1>
     <p class="muted">Downloads for each version are on the <a href="https://github.com/varunshinde/Hushshot/releases">Releases page</a>.</p>
+<h2>0.8.0 (2026-12-18): Frames and smoother scrolling</h2>
+<ul>
+<li><b>Pages that scroll inside a frame</b> are now captured in full, including frames from other websites (with Sharp mode) and frames inside frames. To capture a frame embedded in a longer page, use <b>Pick scroll area…</b> and click it.</li>
+<li><b>More kinds of scrolling are recognised:</b> scroll areas inside web components, pages whose body scrolls instead of the window, and app pages that scroll a few pixels themselves around one big scroll area. Pages that snap from section to section no longer lose rows.</li>
+<li><b>Smoother full-page captures:</b> the page now glides down once at a steady pace to load everything, and the picture is taken on the way back up. Before, it raced to the bottom, jumped back to the top and went down a second time.</li>
+<li><b>Fixed:</b> pages zoomed in or out in Chrome (Ctrl/⌘ and + or −) were laid out again during a Sharp mode capture, and the picture could be cut off on the right with blank gaps. They are now captured as you see them, in full.</li>
+<li><b>Fixed:</b> the download options said to drag the <i>blue</i> lines to move page breaks; the lines are orange.</li>
+<li><b>New guide:</b> <a href="https://hushshot.app/guide.html">how to use Hushshot</a>, step by step with pictures.</li>
+</ul>
 <h2>0.7.0 (2026-12-16): Hushshot in your language</h2>
 <ul>
 <li><b>10 languages:</b> English, Chinese (Simplified), Hindi, Spanish, Arabic, French, Bengali, Portuguese (Brazil), Russian and Indonesian. Every screen, message and menu is translated, along with the name and description Chrome shows on the Extensions page.</li>
@@ -190,6 +200,7 @@
   <div class="wrap">
     <a class="brand" href="./"><img src="images/icon-32.png" width="22" height="22" alt="">Hushshot</a>
     <span class="grow"></span>
+    <a href="guide.html">Guide</a>
     <a href="help.html">Help</a>
     <a href="privacy.html">Privacy policy</a>
     <a href="changelog.html">Changelog</a>
