@@ -422,7 +422,7 @@
   },
   "pv.lossyNote": "JPEG 和 WebP 文件更小，但清晰度略低。PNG 会保留每一个像素。",
   "pv.moreOptions": "更多选项",
-  "pv.dragBreaks": "拖动图片上的蓝线即可移动分页符。",
+  "pv.dragBreaks": "拖动图片上的橙色线即可移动分页符。",
   "pv.aboutPng": "PNG 约 {size}",
   "pv.busy": "{action}… {percent}%",
   "ann.tool.select": "选择和移动",

@@ -8,6 +8,8 @@
   },
   "warn.pageCapped": "A página tem {height} px de altura; a captura foi limitada a {max} px CSS (altere nas configurações).",
   "warn.innerScroller": "A área de rolagem interna {label} foi capturada. Use \"Escolher área de rolagem\" se não for a certa.",
+  "warn.frameNeedsSharp": "Parte desta página está em um quadro de outro site ({label}), por isso só foi capturado o que aparecia na tela. Ative o modo Nitidez para capturar tudo.",
+  "warn.frameQuality": "O conteúdo está em um quadro de outro site, por isso foi capturado na resolução da sua tela ({scale}×).",
   "picker.region": "Arraste para selecionar uma área · a página rola perto das bordas · Esc para cancelar",
   "picker.scroller": "Clique na área que rola (ou em qualquer lugar para a página inteira) · Esc para cancelar",
   "picker.element": "Clique em um elemento para capturá-lo · ↑ elemento pai · ↓ elemento filho · Enter para confirmar · Esc para cancelar",

@@ -6,6 +6,8 @@
   },
   "warn.pageCapped": "Tinggi halaman {height} px; tangkapan dibatasi hingga {max} px CSS (ubah di setelan).",
   "warn.innerScroller": "Area gulir dalam {label} telah ditangkap. Gunakan \"Pilih area gulir\" jika area itu salah.",
+  "warn.frameNeedsSharp": "Sebagian halaman ini berada dalam bingkai dari situs web lain ({label}), jadi hanya bagian yang terlihat di layar yang ditangkap. Aktifkan mode Tajam untuk menangkap semuanya.",
+  "warn.frameQuality": "Kontennya berada dalam bingkai dari situs web lain, jadi ditangkap dengan resolusi layar Anda sendiri ({scale}×).",
   "picker.region": "Tarik untuk memilih area · halaman bergulir di dekat tepi · Esc untuk membatalkan",
   "picker.scroller": "Klik area yang bergulir (atau di mana saja untuk seluruh halaman) · Esc untuk membatalkan",
   "picker.element": "Klik elemen untuk menangkapnya · ↑ induk · ↓ turunan · Enter untuk mengonfirmasi · Esc untuk membatalkan",

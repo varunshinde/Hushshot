@@ -1,5 +1,5 @@
 import type { StickyMode } from '../lib/settings';
-import { documentScroller, documentScrolls, elementScroller, largestScrollable, nextFrame, sleep, type Scroller } from './scroller';
+import { documentScroller, elementScroller, frame, isFrame, nextFrame, scrollCandidates, sleep, type Scroller } from './scroller';
 import { tc } from '../i18n/core';
 
 /**
@@ -20,6 +20,7 @@ html, body, * { scrollbar-width: none !important; }
   transition: none !important;
   caret-color: transparent !important;
   scroll-behavior: auto !important;
+  scroll-snap-type: none !important;
   content-visibility: visible !important;
 }
 html { scroll-behavior: auto !important; }
@@ -47,6 +48,8 @@ export interface PrepResult {
   maxScroll: { x: number; y: number };
   capped: boolean;
   initialScroll: { x: number; y: number };
+  /** The loading pass ran, so the page is now at its bottom. */
+  atEnd: boolean;
   fixedTop: number;
   fixedBottom: number;
   hidden: number;
@@ -56,6 +59,7 @@ export interface PrepResult {
 interface PrepState {
   scroller: Scroller;
   styleEl: HTMLStyleElement;
+  shadowStyle: HTMLStyleElement | null;
   animations: Animation[];
   videos: HTMLMediaElement[];
   lazy: { el: Element; value: string }[];
@@ -77,9 +81,9 @@ export function fixedElements(): { top: Element[]; bottom: Element[] } {
 }
 
 export function chooseScroller(root: PrepOptions['root'], mode: PrepOptions['mode']): Scroller {
-  if (root && root !== 'auto') return elementScroller(root);
-  if (root === 'auto' && mode === 'full' && !documentScrolls()) {
-    const inner = largestScrollable();
+  if (root && root !== 'auto' && !isFrame(root)) return elementScroller(root);
+  if (root && mode === 'full') {
+    const inner = scrollCandidates()[0]?.el;
     if (inner) return elementScroller(inner);
   }
   return documentScroller();
@@ -108,19 +112,34 @@ function eagerLazy(s: PrepState) {
   }
 }
 
+/** How long the loading pass spends on each screenful, close to the pace of the tiles on the way back up. */
+const PREPASS_MS_PER_VIEW = 150;
+
+/** Glide from the top to the bottom so lazy content loads; the tiles are then taken on the way back up. */
 async function prepass(sc: Scroller, cap: number, isCancelled: () => boolean) {
-  const step = Math.max(100, Math.floor(sc.window().height * 0.8));
   const start = performance.now();
-  for (let y = 0, i = 0; i < 400; i++) {
-    if (isCancelled()) return;
-    sc.scrollTo(0, y);
-    await sleep(90);
-    const h = Math.min(cap, sc.contentSize().height);
-    if (y + sc.window().height >= h || performance.now() - start > 60000) break;
-    y += step;
-  }
+  let last = start;
+  let y = 0;
   sc.scrollTo(0, 0);
   await nextFrame();
+  for (;;) {
+    if (isCancelled()) return;
+    const view = sc.window().height;
+    const end = Math.max(0, Math.min(cap, sc.contentSize().height) - view);
+    const now = performance.now();
+    // Never skip content, however slow the page is to paint.
+    y = Math.min(end, y + Math.min(view * 0.8, (view * (now - last)) / PREPASS_MS_PER_VIEW));
+    last = now;
+    sc.scrollTo(0, y);
+    if (y >= end) {
+      // Give content that loads near the bottom a moment to make the page longer.
+      await sleep(90);
+      if (Math.min(cap, sc.contentSize().height) - view <= end + 1) break;
+      last = performance.now();
+    }
+    if (now - start > 60000) break;
+    await frame();
+  }
 }
 
 /** Wait until images in range are loaded, fonts are ready and no new resources have started for a quiet period. */
@@ -215,9 +234,13 @@ export async function prepare(opts: PrepOptions, isCancelled: () => boolean): Pr
   styleEl.id = STYLE_ID;
   styleEl.textContent = PREP_CSS;
   (document.head ?? document.documentElement).appendChild(styleEl);
+  // Page styles don't reach into web components, so a scroll area in one needs its own copy.
+  const home = scroller.el.getRootNode();
+  const shadowStyle = home instanceof ShadowRoot ? home.appendChild(styleEl.cloneNode(true) as HTMLStyleElement) : null;
   const s: PrepState = {
     scroller,
     styleEl,
+    shadowStyle,
     animations: [],
     videos: [],
     lazy: [],
@@ -260,6 +283,7 @@ export async function prepare(opts: PrepOptions, isCancelled: () => boolean): Pr
     maxScroll: { x: Math.max(0, content.width - win.width), y: Math.max(0, content.height - win.height) },
     capped,
     initialScroll: s.initialRoot,
+    atEnd: opts.mode === 'full' && opts.lazyPrepass,
     fixedTop: s.fixedTop.length,
     fixedBottom: s.fixedBottom.length,
     hidden,
@@ -270,9 +294,15 @@ export async function prepare(opts: PrepOptions, isCancelled: () => boolean): Pr
 /** Show top-fixed elements only on the first row of tiles and bottom-fixed only on the last. */
 export async function setTileState(row: number, lastRow: number): Promise<void> {
   if (!state || state.stickyMode !== 'once') return;
-  for (const el of state.fixedTop) el.toggleAttribute(ATTR_HIDE, row !== 0);
-  for (const el of state.fixedBottom) el.toggleAttribute(ATTR_HIDE, row !== lastRow);
-  await nextFrame();
+  let changed = false;
+  const hide = (el: Element, on: boolean) => {
+    if (el.hasAttribute(ATTR_HIDE) === on) return;
+    el.toggleAttribute(ATTR_HIDE, on);
+    changed = true;
+  };
+  for (const el of state.fixedTop) hide(el, row !== 0);
+  for (const el of state.fixedBottom) hide(el, row !== lastRow);
+  if (changed) await nextFrame();
 }
 
 export function restore(): void {
@@ -284,6 +314,7 @@ export function restore(): void {
   }
   if (!s) return;
   s.styleEl.remove();
+  s.shadowStyle?.remove();
   for (const { el, value } of s.lazy) el.setAttribute('loading', value || 'lazy');
   for (const a of s.animations) {
     try {

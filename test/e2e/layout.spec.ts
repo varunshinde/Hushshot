@@ -74,3 +74,48 @@ test('user-picked scroll container overrides the guess', async ({ ext }) => {
   expect(out.ok, out.error).toBe(true);
   expect((await ext.record(out.id!)).height).toBe(9000);
 });
+
+for (const [engine, zoom, cdpStrategy] of [['auto', 1.5, 'scroll'], ['auto', 1.1, 'scroll'], ['auto', 1.5, 'beyond'], ['scroll', 1.5, 'scroll']] as const) {
+  test(`page zoomed to ${Math.round(zoom * 100)}% in Chrome (${engine}, ${cdpStrategy}): nothing cut off, missing or blank`, async ({ ext }) => {
+    const { page, tabId } = await ext.open('sticky.html');
+    await ext.sw.evaluate(([id, z]) => chrome.tabs.setZoom(id, z), [tabId, zoom] as const);
+    await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThan(1280 / zoom + 1);
+    const before = await page.evaluate(() => ({ width: innerWidth, height: document.documentElement.scrollHeight }));
+    const out = await ext.capture(tabId, { mode: 'full', settings: { quality: 2, engine, cdpStrategy, ocrMode: 'demand' } });
+    expect(out.ok, out.error).toBe(true);
+    const rec = await ext.record(out.id!);
+    // Quality 2 on a page zoomed to 150% is 3 pixels per CSS pixel; captureVisibleTab uses the screen's own ratio.
+    const scale: number = rec.scale;
+    if (engine === 'auto') expect(scale).toBeCloseTo(2 * zoom, 4);
+    expect(Math.abs(rec.width - before.width * scale)).toBeLessThanOrEqual(scale);
+    expect(Math.abs(rec.height - before.height * scale)).toBeLessThanOrEqual(scale);
+    const img = stack((await ext.exportPng(out.id!, { maxSegmentHeight: 16000 })).files.map((f) => f.png));
+    if (engine === 'auto') {
+      const skip = Math.round(60 * scale); // the ruler starts below the header
+      // The last pixel row can be blank: a zoomed viewport isn't a whole number of CSS pixels high.
+      expect(rulerErrors({ ...img, data: img.data.subarray(skip * img.width * 4), height: img.height - skip - 1 }, scale)).toEqual({ bad: 0, firstBad: [] });
+    }
+    // The header and the chat button reach the right edge: the width is all there.
+    expect(colorRuns(img, img.width - 5, [200, 30, 30])).toHaveLength(1);
+    expect(colorRuns(img, img.width - Math.round(56 * scale), [30, 160, 90])).toHaveLength(1);
+  });
+}
+
+test('the page glides down once and back up once, without jumping', async ({ ext }) => {
+  const { page, tabId } = await ext.open('article.html');
+  const view = await page.evaluate(() => {
+    const w = window as any;
+    w.ys = [];
+    addEventListener('scroll', () => w.ys.push(scrollY));
+    return innerHeight;
+  });
+  const out = await ext.capture(tabId, { mode: 'full', settings: { quality: 2, ocrMode: 'demand' } });
+  expect(out.ok, out.error).toBe(true);
+  const ys = await page.evaluate(() => (window as any).ys as number[]);
+  const turn = ys.indexOf(Math.max(...ys));
+  expect(ys[turn]).toBe(25000 - view);
+  expect(ys.slice(0, turn + 1).every((y, i, a) => !i || y >= a[i - 1]), 'down, never back').toBe(true);
+  expect(ys.slice(turn).every((y, i, a) => !i || y <= a[i - 1]), 'up, never back').toBe(true);
+  expect(Math.max(...ys.map((y, i) => (i ? Math.abs(y - ys[i - 1]) : 0)))).toBeLessThan(view);
+  expect(ys.at(-1)).toBe(0);
+});

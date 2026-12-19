@@ -8,6 +8,8 @@
   },
   "warn.pageCapped": "La page mesure {height} px de haut ; la capture a été limitée à {max} px CSS (modifiable dans les paramètres).",
   "warn.innerScroller": "La zone défilante intérieure {label} a été capturée. Utilisez « Choisir la zone défilante » si ce n'est pas la bonne.",
+  "warn.frameNeedsSharp": "Une partie de cette page se trouve dans un cadre provenant d'un autre site web ({label}) ; seule la partie visible à l'écran a donc été capturée. Activez le mode Netteté pour tout capturer.",
+  "warn.frameQuality": "Le contenu se trouve dans un cadre provenant d'un autre site web ; il a donc été capturé à la résolution de votre écran ({scale}×).",
   "picker.region": "Faites glisser pour sélectionner une zone · la page défile près des bords · Échap pour annuler",
   "picker.scroller": "Cliquez sur la zone qui défile (ou n'importe où pour toute la page) · Échap pour annuler",
   "picker.element": "Cliquez sur un élément pour le capturer · ↑ parent · ↓ enfant · Entrée pour valider · Échap pour annuler",

@@ -32,7 +32,7 @@ export class ScrollEngine implements CaptureEngine {
         const url = await chrome.tabs.captureVisibleTab(this.windowId, { format: 'png' });
         const bytes = base64ToBytes(url.slice(url.indexOf(',') + 1));
         const size = pngSize(bytes);
-        return { bytes, ...size, originX: req.view.x, originY: req.view.y, cssWidth: 0 };
+        return { bytes, ...size, originX: req.view.x, originY: req.view.y };
       } catch (e) {
         const msg = String((e as Error).message ?? e);
         if (attempt < 5 && /MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND|quota/i.test(msg)) {

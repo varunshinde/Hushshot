@@ -428,7 +428,7 @@
   },
   "pv.lossyNote": "JPEG ও WebP ছোট, তবে একটু কম স্পষ্ট। PNG প্রতিটি পিক্সেল বজায় রাখে।",
   "pv.moreOptions": "আরও বিকল্প",
-  "pv.dragBreaks": "পৃষ্ঠা বিভাজন সরাতে ছবির উপরের নীল লাইনগুলি টেনে আনুন।",
+  "pv.dragBreaks": "পৃষ্ঠা বিভাজন সরাতে ছবির উপরের কমলা লাইনগুলি টেনে আনুন।",
   "pv.aboutPng": "PNG হিসেবে প্রায় {size}",
   "pv.busy": "{action}… {percent}%",
   "ann.tool.select": "বেছে নিন ও সরান",

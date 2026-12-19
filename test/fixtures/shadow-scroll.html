@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scroll panel inside a web component</title>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; }</style>
+<script src="ruler.js"></script>
+</head>
+<body>
+<my-app></my-app>
+<script>
+  customElements.define('my-app', class extends HTMLElement {
+    connectedCallback() {
+      const r = this.attachShadow({ mode: 'open' });
+      r.innerHTML = '<style>#s { height: 100vh; overflow: auto; } #inner { position: relative; height: 5000px; } p { margin: 0 0 12px 40px; font: 15px/1.5 Helvetica; }</style><div id="s"><div id="inner"></div></div>';
+      const inner = r.getElementById('inner');
+      drawRuler(inner, 5000);
+      const s = prose(11);
+      for (let i = 0; i < 40; i++) { const p = document.createElement('p'); p.textContent = `Message ${i + 1}. ` + s(20); inner.appendChild(p); }
+    }
+  });
+</script>
+</body>
+</html>

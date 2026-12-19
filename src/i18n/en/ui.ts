@@ -413,7 +413,7 @@ export default {
   'pv.partsNote': {"one": "Long captures are saved in {count} part, split between lines of text.", "other": "Long captures are saved in {count} parts, split between lines of text."},
   'pv.lossyNote': "JPEG and WebP are smaller but slightly less sharp. PNG keeps every pixel.",
   'pv.moreOptions': "More options",
-  'pv.dragBreaks': "Drag the blue lines on the image to move page breaks.",
+  'pv.dragBreaks': "Drag the orange lines on the image to move page breaks.",
   'pv.aboutPng': "about {size} as PNG",
   'pv.busy': "{action}… {percent}%",
   'ann.tool.select': "Select and move",

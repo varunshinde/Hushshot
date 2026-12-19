@@ -223,7 +223,8 @@ export function rulerErrors(img: Img, scale: number, offsetCss = 0, xCss = 6): {
   for (let r = 0; r < img.height; r++) {
     const i = (r * img.width + x) * 4;
     const code = img.data[i] + 256 * img.data[i + 1];
-    const expected = Math.floor(r / scale) + offsetCss;
+    // Pixel centres, as Chrome samples them: this matters at fractional scales.
+    const expected = Math.floor((r + 0.5) / scale) + offsetCss;
     if (img.data[i + 2] !== 200 || code !== expected) {
       bad++;
       if (firstBad.length < 10) firstBad.push(r);

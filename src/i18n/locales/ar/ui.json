@@ -452,7 +452,7 @@
   },
   "pv.lossyNote": "ملفات JPEG وWebP أصغر لكنها أقل وضوحًا بقليل. يحافظ PNG على كل بكسل.",
   "pv.moreOptions": "المزيد من الخيارات",
-  "pv.dragBreaks": "اسحب الخطوط الزرقاء على الصورة لنقل فواصل الصفحات.",
+  "pv.dragBreaks": "اسحب الخطوط البرتقالية على الصورة لنقل فواصل الصفحات.",
   "pv.aboutPng": "حوالي {size} بتنسيق PNG",
   "pv.busy": "{action}… {percent}%",
   "ann.tool.select": "تحديد ونقل",

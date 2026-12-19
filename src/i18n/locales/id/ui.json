@@ -422,7 +422,7 @@
   },
   "pv.lossyNote": "JPEG dan WebP lebih kecil tetapi sedikit kurang tajam. PNG mempertahankan setiap piksel.",
   "pv.moreOptions": "Opsi lainnya",
-  "pv.dragBreaks": "Tarik garis biru pada gambar untuk memindahkan batas halaman.",
+  "pv.dragBreaks": "Tarik garis oranye pada gambar untuk memindahkan batas halaman.",
   "pv.aboutPng": "sekitar {size} sebagai PNG",
   "pv.busy": "{action}… {percent}%",
   "ann.tool.select": "Pilih dan pindahkan",

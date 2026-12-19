@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page that scrolls inside a frame</title>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; font: 15px/1.5 Helvetica, Arial, sans-serif; } .top { height: 50px; background: #263238; color: #fff; } iframe { display: block; position: absolute; left: 200px; top: 50px; width: calc(100% - 200px); height: calc(100% - 50px); border: 0; box-sizing: border-box; } #over { position: fixed; right: 300px; top: 300px; width: 90px; height: 90px; background: rgb(10, 20, 240); }</style>
+<script src="ruler.js"></script>
+</head>
+<body>
+<div class="top">Outer app bar</div>
+<script>
+  // ?host=localhost puts the framed page on another site; ?page= picks the framed page.
+  const q = new URLSearchParams(location.search);
+  const f = document.createElement('iframe');
+  f.id = 'main';
+  f.src = `http://${q.get('host') || location.hostname}:${location.port}/${q.get('page') || 'frame-doc.html'}`;
+  document.body.appendChild(f);
+  // Something of the outer page floating above the frame.
+  const o = document.createElement('div');
+  o.id = 'over';
+  document.body.appendChild(o);
+</script>
+</body>
+</html>

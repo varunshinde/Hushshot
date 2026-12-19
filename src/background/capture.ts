@@ -4,10 +4,13 @@ import { broadcast } from '../lib/messages';
 import { loadSettings, type Settings } from '../lib/settings';
 import { newId, putBlob, putCapture } from '../lib/storage/db';
 import type { CaptureMode, CaptureRecord, Interval, Rect, TileGeom, TileRef, Word } from '../lib/types';
-import { callContent, CaptureError, injectContent } from './content-call';
+import type { ScrollState } from '../content';
+import type { FrameBox } from '../content/frames';
+import { callContent, CaptureError, injectContent, type PageTarget } from './content-call';
 import { CdpEngine } from './engines/cdp';
 import { ScrollEngine } from './engines/scroll';
 import { CaptureCancelled, type CaptureEngine } from './engines/types';
+import { findFramedPage, holdFrames, placeFrame, stateInTab, type FramedPage, type FramePlace } from './frames';
 import { finalizeInOffscreen } from './offscreen';
 import { tc } from '../i18n/core';
 
@@ -106,7 +109,10 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
   const blocked = restrictionReason(tab.url, fileAccess);
   if (blocked) throw new CaptureError(blocked, blocked === FILE_URL_MESSAGE() ? 'file-access' : 'restricted');
 
-  await injectContent(tabId);
+  // Where the content scrolls: the page itself, or a frame in it (found below).
+  let page: PageTarget = { tabId };
+  let framed: FramedPage | null = null;
+  await injectContent(page);
   const checkCancel = () => {
     if (active?.cancelled) throw new CaptureCancelled();
   };
@@ -114,15 +120,15 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
   // 1. Interactive selection (before any page changes).
   let mode = req.mode;
   if (mode === 'region') {
-    const ok = req.region ? await callContent(tabId, 'useRegion', req.region) : await callContent(tabId, 'selectRegion');
+    const ok = req.region ? await callContent(page, 'useRegion', req.region) : await callContent(page, 'selectRegion');
     if (!ok) throw new CaptureCancelled();
   } else if (mode === 'element') {
-    const ok = req.elementSelector ? await callContent(tabId, 'useElement', req.elementSelector) : await callContent(tabId, 'selectElement');
+    const ok = req.elementSelector ? await callContent(page, 'useElement', req.elementSelector) : await callContent(page, 'selectElement');
     if (!ok) throw new CaptureCancelled();
   } else if (mode === 'full' && req.containerSelector !== undefined) {
-    await callContent(tabId, 'usePickedContainer', req.containerSelector);
+    await callContent(page, 'usePickedContainer', req.containerSelector);
   } else if (mode === 'full' && req.pickContainer) {
-    const ok = await callContent(tabId, 'pickContainer');
+    const ok = await callContent(page, 'pickContainer');
     if (!ok) throw new CaptureCancelled();
   }
   checkCancel();
@@ -139,6 +145,8 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
   let forbidden: Interval[] = [];
   let ocrRegions: Rect[] = [];
 
+  // Each tile is saved while the page moves to the next one.
+  let saving: Promise<void> = Promise.resolve();
   try {
     await engine.begin(tabId, tab.windowId, settings);
     const hide = [
@@ -147,7 +155,18 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
     ]
       .map((s) => s.trim())
       .filter(Boolean);
-    const prep = await callContent(tabId, 'prepare', {
+    let frameNote: string | null = null;
+    let refit = false;
+    if (mode === 'full') {
+      const found = await findFramedPage(tabId, engine instanceof CdpEngine ? engine : null);
+      framed = found.framed;
+      if (found.unreachable && engine.kind === 'scroll') frameNote = tc('warn.frameNeedsSharp', { label: found.unreachable });
+      if (framed) {
+        page = framed.page;
+        refit = (await holdFrames(framed, engine instanceof CdpEngine ? engine : null)).refit;
+      }
+    }
+    const prep = await callContent(page, 'prepare', {
       mode,
       stickyMode: settings.stickyMode,
       hideSelectors: hide,
@@ -155,11 +174,21 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
       maxWaitMs: settings.maxWaitMs,
       maxHeightCss: settings.maxHeightCss,
     });
+    if (framed && prep.rootKind === 'document') warnings.push(tc('warn.innerScroller', { label: framed.label }));
+    else if (frameNote && prep.rootKind === 'document' && prep.maxScroll.y < 4) warnings.push(frameNote);
     warnings.push(...prep.warnings);
     if (prep.cancelled) throw new CaptureCancelled();
     checkCancel();
 
-    const start = await callContent(tabId, 'scrollState');
+    let place: FramePlace | null = null;
+    if (framed) {
+      const boxes = await Promise.all(framed.hosts.map((host) => callContent(host, 'frameBox')));
+      if (boxes.some((b) => !b)) throw new CaptureError(tc('bg.noPageResult'), 'page');
+      place = placeFrame(boxes as FrameBox[]);
+    }
+    const inTab = (st: ScrollState) => (place ? stateInTab(st, place) : st);
+    const dpr = place?.dpr ?? prep.dpr;
+    const start = inTab(await callContent(page, 'scrollState'));
     if (mode === 'visible') {
       target = { x: start.x + start.view.offsetX, y: start.y + start.view.offsetY, width: start.view.width, height: start.view.height };
     } else if (mode === 'full') {
@@ -170,14 +199,17 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
       target = { ...sel, height: Math.min(sel.height, settings.maxHeightCss) };
       if (sel.height > settings.maxHeightCss) warnings.push(tc('warn.selectionCapped', { max: settings.maxHeightCss }));
     }
-    const estScale = engine.kind === 'cdp' ? settings.quality : prep.dpr;
+    const zoomed = refit ? await chrome.tabs.getZoom(tabId) : 1;
+    if (refit && dpr / zoomed < settings.quality - 0.01) warnings.push(tc('warn.frameQuality', { scale: Math.round((dpr / zoomed) * 100) / 100 }));
+    // The page's own pixel ratio already includes the capture quality and the browser zoom.
+    const estScale = dpr;
     if (target.width * estScale > MAX_CANVAS_SIDE) {
       target.width = Math.floor(MAX_CANVAS_SIDE / estScale);
       warnings.push(tc('warn.widthLimited', { width: target.width }));
     }
 
     const maxStepCss = Math.floor(settings.maxTileHeight / estScale);
-    const beyond = engine.kind === 'cdp' && settings.cdpStrategy === 'beyond' && prep.rootKind === 'document' && mode !== 'visible';
+    const beyond = engine.kind === 'cdp' && settings.cdpStrategy === 'beyond' && prep.rootKind === 'document' && mode !== 'visible' && !framed;
     let shots: (PlannedShot & { clip?: Rect })[];
     if (beyond) {
       shots = [];
@@ -187,7 +219,7 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
     } else {
       shots = planScrolls({
         target,
-        window: prep.window,
+        window: start.view,
         maxScroll: prep.maxScroll,
         current: { x: start.x, y: start.y },
         overlap: mode === 'visible' ? 0 : OVERLAP_CSS[engine.kind],
@@ -195,6 +227,9 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
       });
     }
     const lastRow = Math.max(...shots.map((s) => s.row));
+    // Loading lazy content left the page at the bottom: take the tiles on the way
+    // back up, so the page sweeps down once and up once instead of jumping.
+    if (prep.atEnd && !beyond) shots.sort((a, b) => b.row - a.row || a.col - b.col);
     let firstScroll = { x: start.x, y: start.y };
     let lastScroll = firstScroll;
 
@@ -205,27 +240,33 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
         checkCancel();
       }
       const s = shots[i];
-      const st = beyond
-        ? await callContent(tabId, 'scrollState')
-        : await callContent(tabId, 'scrollTo', s.x, s.y, mode === 'visible' ? 0 : SETTLE_MS[engine.kind]);
-      if (!beyond) await callContent(tabId, 'setTileState', s.row, lastRow);
-      else if (i === 0) await callContent(tabId, 'setTileState', 0, 0);
+      const st = inTab(
+        beyond
+          ? await callContent(page, 'scrollState')
+          : await callContent(page, 'scrollTo', s.x, s.y, mode === 'visible' ? 0 : SETTLE_MS[engine.kind]),
+      );
+      if (st.cancelled) active!.cancelled = true;
+      checkCancel();
+      if (!beyond) await callContent(page, 'setTileState', s.row, lastRow);
+      else if (i === 0) await callContent(page, 'setTileState', 0, 0);
       if (s.row === 0) firstScroll = { x: st.x, y: st.y };
       if (s.row === lastRow) lastScroll = { x: st.x, y: st.y };
       const shotH = Math.min(st.view.height, maxStepCss);
       const shot = await engine.shoot({
         view: { ...st.view, height: shotH },
-        winX: st.winX,
-        winY: st.winY,
         docClip: s.clip,
       });
       if (!scale) {
-        scale = engine.kind === 'cdp' ? shot.width / shot.cssWidth : shot.width / st.innerWidth;
+        // innerWidth is rounded on zoomed pages, so prefer the page's exact pixel ratio when they agree.
+        scale = shot.width / (s.clip?.width ?? st.innerWidth);
+        if (Math.abs(scale / dpr - 1) < 0.01) scale = dpr;
         // Snap tiny float errors (e.g. 1.9999) but keep genuine fractional zoom scales.
         if (Math.abs(scale - Math.round(scale)) < 0.01) scale = Math.round(scale);
       }
       const key = `${id}/t${i}`;
-      await putBlob(key, new Blob([shot.bytes as BlobPart], { type: 'image/png' }));
+      await saving;
+      saving = putBlob(key, new Blob([shot.bytes as BlobPart], { type: 'image/png' }));
+      saving.catch(() => {}); // reported by the await above or below
       tiles.push({ key, width: shot.width, height: shot.height });
       tileBytes += shot.bytes.length;
       const geom = s.clip
@@ -256,8 +297,9 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
       setBadge(tabId, `${Math.min(99, Math.round(((i + 1) / shots.length) * 100))}%`);
     }
 
+    await saving;
     checkCancel();
-    const text = await callContent(tabId, 'collectText', { target, firstScroll, lastScroll });
+    const text = await callContent(page, 'collectText', { target, firstScroll, lastScroll });
     words = text.words.map((w) => ({
       text: w.t,
       x: w.x * scale,
@@ -273,7 +315,10 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
     forbidden = text.forbidden.map(([a, b]) => [a * scale, b * scale] as Interval);
     ocrRegions = text.ocrRegions.map((r) => ({ x: r.x * scale, y: r.y * scale, width: r.width * scale, height: r.height * scale }));
   } finally {
-    await callContent(tabId, 'restore').catch(() => {});
+    await saving.catch(() => {}); // so a cancelled capture's cleanup finds every tile
+    await callContent(page, 'restore').catch(() => {});
+    // Without a frame this still clears a marker left by a search that failed.
+    for (const host of [...(framed?.hosts ?? [{ tabId }])].reverse()) await callContent(host, 'releaseFrame').catch(() => {});
     await engine.end().catch(() => {});
   }
 

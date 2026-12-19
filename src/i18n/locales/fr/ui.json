@@ -434,7 +434,7 @@
   },
   "pv.lossyNote": "Les formats JPEG et WebP sont plus légers mais un peu moins nets. Le PNG conserve chaque pixel.",
   "pv.moreOptions": "Plus d'options",
-  "pv.dragBreaks": "Faites glisser les lignes bleues sur l'image pour déplacer les sauts de page.",
+  "pv.dragBreaks": "Faites glisser les lignes orange sur l'image pour déplacer les sauts de page.",
   "pv.aboutPng": "environ {size} en PNG",
   "pv.busy": "{action}… {percent} %",
   "ann.tool.select": "Sélectionner et déplacer",

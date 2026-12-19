@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Snaps to full-height sections</title>
+<style>html, body { margin: 0; font: 15px/1.5 Helvetica, Arial, sans-serif; } #inner { position: relative; height: 5000px; } article { margin-left: 30px; padding: 16px; max-width: 700px; } html { scroll-snap-type: y mandatory; scroll-behavior: smooth; } section { height: 500px; scroll-snap-align: start; } #inner { position: absolute; left: 0; top: 0; width: 100%; } </style>
+<script src="ruler.js"></script>
+</head>
+<body>
+<div id="inner"><article id="msgs"></article></div>
+<section></section><section></section><section></section><section></section><section></section><section></section><section></section><section></section><section></section><section></section>
+<script>
+  drawRuler(document.getElementById('inner'), 5000);
+  { const s = prose(11), a = document.getElementById('msgs'); for (let i = 0; i < 40; i++) { const p = document.createElement('p'); p.textContent = `Message ${i + 1}. ` + s(20); a.appendChild(p); } }
+</script>
+</body>
+</html>

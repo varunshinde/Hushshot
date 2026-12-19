@@ -7,6 +7,8 @@ export default {
   'warn.imagesStuck': {"one": "{count} image didn't load before the {seconds}s timeout.", "other": "{count} images didn't load before the {seconds}s timeout."},
   'warn.pageCapped': "Page is {height} px tall; capture was capped at {max} CSS px (change in settings).",
   'warn.innerScroller': "Captured the inner scroll container {label}. Use \"Pick scroll area\" if this is wrong.",
+  'warn.frameNeedsSharp': "Part of this page is in a frame from another website ({label}), so only what was on screen was captured. Turn on Sharp mode to capture all of it.",
+  'warn.frameQuality': "The content is in a frame from another website, so it was captured at your screen's own resolution ({scale}×).",
   'picker.region': "Drag to select an area · scrolls when you drag near an edge · Esc to cancel",
   'picker.scroller': "Click the area that scrolls (or anywhere for the whole page) · Esc to cancel",
   'picker.element': "Click an element to capture it · ↑ parent · ↓ child · Enter to confirm · Esc to cancel",

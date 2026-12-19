@@ -4,9 +4,6 @@ import type { Settings } from '../../lib/settings';
 export interface ShotRequest {
   /** Visible window onto the scroll root, client coordinates (CSS px). */
   view: { x: number; y: number; width: number; height: number };
-  /** Window scroll position (document coordinates = client + window scroll). */
-  winX: number;
-  winY: number;
   /** For CDP beyond-viewport tiles: an explicit clip in document coordinates. */
   docClip?: { x: number; y: number; width: number; height: number };
 }
@@ -18,8 +15,6 @@ export interface Shot {
   /** Where the requested window's top-left sits inside the image (CSS px). */
   originX: number;
   originY: number;
-  /** CSS width of the area the image represents (for measuring the scale). */
-  cssWidth: number;
 }
 
 /**

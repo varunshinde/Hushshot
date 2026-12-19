@@ -2,9 +2,10 @@ import type { Rect } from '../lib/types';
 import type { StickyMode } from '../lib/settings';
 import { elementTarget, selectElement, selectRegion } from './picker';
 import { chooseScroller, currentScroller, prepare, restore, setTileState, type PrepOptions } from './prep';
-import { nextFrame, sleep } from './scroller';
+import { findFrame, frameBox, frameContentSize, hasScroll, holdFrame, ownViewport, rejectFrame, releaseFrame } from './frames';
+import { describe, glideTo, isFrame, scrollCandidates, nextFrame, sleep } from './scroller';
 import { collectText, type TextRequest } from './text';
-import { initCoreI18n } from '../i18n/core';
+import { initCoreI18n, useCoreLang } from '../i18n/core';
 
 /**
  * Capture-side API installed in the page's isolated world. The service worker
@@ -21,6 +22,8 @@ export interface ScrollState {
   winX: number;
   winY: number;
   innerWidth: number;
+  /** Esc was pressed here. */
+  cancelled: boolean;
   /** The visible window onto the root's content, in client coordinates. */
   view: { x: number; y: number; width: number; height: number; offsetX: number; offsetY: number };
 }
@@ -38,7 +41,8 @@ let cancelled = false;
 const onEsc = (e: KeyboardEvent) => {
   if (e.key !== 'Escape') return;
   cancelled = true;
-  chrome.runtime.sendMessage({ target: 'background', type: 'content-cancel' }).catch(() => {});
+  // Frames from other sites run without extension APIs; there the next scrollTo reports it.
+  if (typeof chrome !== 'undefined') chrome.runtime?.sendMessage({ target: 'background', type: 'content-cancel' }).catch(() => {});
 };
 
 const api = {
@@ -46,6 +50,10 @@ const api = {
 
   /** Quick size estimate for the popup, without changing the page. */
   measure(useAuto = true) {
+    const auto = pickedContainer === undefined && useAuto;
+    const top = auto ? scrollCandidates((f) => { const s = frameContentSize(f); return !!s && s.height > s.view + 4; })[0]?.el : pickedContainer;
+    const inFrame = top && isFrame(top) ? frameContentSize(top) : null;
+    if (top && inFrame) return { width: inFrame.width, height: inFrame.height, contentWidth: inFrame.width, dpr: window.devicePixelRatio, root: describe(top) };
     const sc = chooseScroller(pickedContainer !== undefined ? pickedContainer ?? null : useAuto ? 'auto' : null, 'full');
     const c = sc.contentSize();
     const w = sc.window();
@@ -65,6 +73,28 @@ const api = {
     selection = r ? { root: r.root, rect: r.rect, label: r.label } : null;
     return r ? { rect: r.rect, label: r.label, inner: !!r.root } : null;
   },
+
+  /** Frames: see frames.ts. `start` begins a new capture. */
+  findFrame(start: boolean) {
+    return findFrame(pickedContainer, start);
+  },
+  rejectFrame,
+  hasScroll,
+  ownViewport,
+  holdFrame() {
+    cancelled = false;
+    window.addEventListener('keydown', onEsc, true);
+    holdFrame();
+    return nextFrame();
+  },
+  frameBox,
+  releaseFrame() {
+    window.removeEventListener('keydown', onEsc, true);
+    releaseFrame();
+    return true;
+  },
+
+  useLang: useCoreLang,
 
   /** Use a known region/element instead of the interactive pickers (automation and tests). */
   useRegion(rect: Rect) {
@@ -113,7 +143,7 @@ const api = {
 
   async scrollTo(x: number, y: number, settleMs = 0): Promise<ScrollState> {
     const sc = currentScroller();
-    sc.scrollTo(x, y);
+    await glideTo(sc, x, y);
     await nextFrame();
     if (settleMs) await sleep(settleMs);
     await nextFrame();
@@ -123,7 +153,7 @@ const api = {
   scrollState(): ScrollState {
     const sc = currentScroller();
     const s = sc.scroll();
-    return { x: s.x, y: s.y, winX: window.scrollX, winY: window.scrollY, innerWidth: window.innerWidth, view: sc.window() };
+    return { x: s.x, y: s.y, winX: window.scrollX, winY: window.scrollY, innerWidth: window.innerWidth, cancelled, view: sc.window() };
   },
 
   setTileState,

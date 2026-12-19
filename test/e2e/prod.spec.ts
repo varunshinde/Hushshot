@@ -59,3 +59,30 @@ test('production build: Settings shows Sharp mode as an on/off switch, not a per
   await sharp.check();
   await expect.poll(engine).toBe('auto');
 });
+
+test('production build: Sharp mode can reach a frame from another website', async ({ ext }) => {
+  const demo = await ext.context.newPage();
+  await demo.goto(`${BASE}/frame.html?host=localhost`);
+  await demo.frames()[1].waitForSelector('#chat');
+  const page = await ext.context.newPage();
+  await page.goto(`chrome-extension://${ext.extId}/options.html`);
+  const text = await page.evaluate(async () => {
+    const tab = (await chrome.debugger.getTargets()).find((t) => t.url.includes('/frame.html'))!;
+    const target = { tabId: tab.tabId! };
+    let child: { sessionId: string; targetInfo: { targetId: string } } | undefined;
+    chrome.debugger.onEvent.addListener((_s, method, params) => {
+      if (method === 'Target.attachedToTarget') child = params as typeof child;
+    });
+    await chrome.debugger.attach(target, '1.3');
+    try {
+      await chrome.debugger.sendCommand(target, 'Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true, filter: [{ type: 'iframe' }] });
+      const frame = { ...target, sessionId: child!.sessionId };
+      const { executionContextId: contextId } = (await chrome.debugger.sendCommand(frame, 'Page.createIsolatedWorld', { frameId: child!.targetInfo.targetId })) as { executionContextId: number };
+      const r = (await chrome.debugger.sendCommand(frame, 'Runtime.evaluate', { expression: 'document.title', contextId, returnByValue: true })) as { result: { value: string } };
+      return r.result.value;
+    } finally {
+      await chrome.debugger.detach(target);
+    }
+  });
+  expect(text).toBe('Framed document');
+});

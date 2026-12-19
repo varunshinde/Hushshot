@@ -12,9 +12,13 @@ const locales = import.meta.glob<Record<string, Msg>>('./locales/*/core.json', {
 
 export const coreCatalogue = (lang: Lang): Record<string, Msg> => (lang === 'en' ? enCore : (locales[`./locales/${lang}/core.json`] ?? {}));
 
-function apply(pref: unknown) {
-  const lang = resolveLang(pref);
+/** Use this language as is: for scripts that can't read the setting themselves. */
+export function useCoreLang(lang: Lang) {
   useMessages(lang, [coreCatalogue(lang)], [enCore]);
+}
+
+function apply(pref: unknown) {
+  useCoreLang(resolveLang(pref));
 }
 
 // English until the setting is read, so nothing ever shows a bare key.
@@ -24,6 +28,7 @@ let started: Promise<void> | undefined;
 /** Load the Language setting and follow changes to it. Safe to call more than once. */
 export function initCoreI18n(): Promise<void> {
   return (started ??= (async () => {
+    if (typeof chrome === 'undefined' || !chrome.storage) return; // a frame from another site: useCoreLang sets it
     const got = await chrome.storage.local.get('settings').catch(() => ({}) as Record<string, unknown>);
     apply((got.settings as { language?: unknown } | undefined)?.language);
     chrome.storage.onChanged.addListener((changes, area) => {

@@ -1,5 +1,6 @@
 import type { Rect } from '../lib/types';
-import { describe, isScrollable, scrollableAncestor } from './scroller';
+import { deepElementFromPoint, describe, isFrame, isScrollable, scrollableAncestor } from './scroller';
+import { frameContentSize } from './frames';
 import { tc } from '../i18n/core';
 
 /**
@@ -170,11 +171,13 @@ export function selectElement(scrollable = false): Promise<ElementResult | null>
     const under = (x: number, y: number): Element | null => {
       host.style.pointerEvents = 'none';
       pane.style.pointerEvents = 'none';
-      const el = document.elementFromPoint(x, y);
+      const el = scrollable ? deepElementFromPoint(x, y) : document.elementFromPoint(x, y);
       host.style.pointerEvents = '';
       pane.style.pointerEvents = '';
       if (!el || el === host) return null;
-      return scrollable ? scrollableAncestor(el) ?? document.documentElement : el;
+      if (!scrollable) return el;
+      // Whether a frame scrolls is only known from inside, so every frame is offered.
+      return isFrame(el) ? el : (scrollableAncestor(el) ?? document.documentElement);
     };
     const show = (el: Element | null) => {
       current = el;
@@ -186,7 +189,7 @@ export function selectElement(scrollable = false): Promise<ElementResult | null>
       const r = el === document.documentElement ? new DOMRect(0, 0, window.innerWidth, window.innerHeight) : el.getBoundingClientRect();
       Object.assign(box.style, { display: 'block', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
       const full = el === document.documentElement ? tc('picker.wholePage') : describe(el);
-      const h = el === document.documentElement ? document.documentElement.scrollHeight : scrollable ? (el as HTMLElement).scrollHeight : r.height;
+      const h = el === document.documentElement ? document.documentElement.scrollHeight : isFrame(el) ? (frameContentSize(el)?.height ?? r.height) : scrollable ? (el as HTMLElement).scrollHeight : r.height;
       lab.textContent = `${full} · ${Math.round(r.width)} × ${Math.round(h)}`;
       lab.style.display = 'block';
       lab.style.left = `${Math.max(4, Math.min(window.innerWidth - 220, r.left))}px`;
@@ -197,7 +200,7 @@ export function selectElement(scrollable = false): Promise<ElementResult | null>
       host.remove();
       if (!el) return resolve(null);
       if (scrollable) {
-        const isDoc = el === document.documentElement || !isScrollable(el);
+        const isDoc = el === document.documentElement || (!isScrollable(el) && !isFrame(el));
         return resolve({ el, rect: { x: 0, y: 0, width: 0, height: 0 }, root: isDoc ? null : el, label: isDoc ? 'page' : describe(el) });
       }
       resolve(elementTarget(el));

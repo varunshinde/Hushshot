@@ -91,42 +91,102 @@ export function isScrollable(el: Element): boolean {
   return /(auto|scroll|overlay)/.test(s.overflowY + s.overflowX);
 }
 
-export function documentScrolls(): boolean {
+/** An element's shadow tree, including closed ones where Chrome lets extensions see them. */
+export function shadowOf(el: Element): ShadowRoot | null {
+  if (el.shadowRoot) return el.shadowRoot;
+  if (!el.localName.includes('-')) return null;
+  try {
+    return (typeof chrome !== 'undefined' && chrome.dom?.openOrClosedShadowRoot(el as HTMLElement)) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Every element below `root`, including those inside web components. */
+export function* deepElements(root: ParentNode): Generator<Element> {
+  for (const el of root.querySelectorAll('*')) {
+    yield el;
+    const shadow = shadowOf(el);
+    if (shadow) yield* deepElements(shadow);
+  }
+}
+
+export const isFrame = (el: Element): boolean => el.localName === 'iframe' || el.localName === 'frame';
+
+/** How far the page itself scrolls (CSS px); 0 when it doesn't. */
+export function documentOverflow(): number {
   const se = document.scrollingElement ?? document.documentElement;
   const s = getComputedStyle(document.documentElement);
   const b = document.body ? getComputedStyle(document.body) : s;
-  if (/hidden|clip/.test(s.overflowY) && /hidden|clip/.test(b.overflowY)) return false;
-  return se.scrollHeight > window.innerHeight + 4;
+  if (/hidden|clip/.test(s.overflowY) && /hidden|clip/.test(b.overflowY)) return 0;
+  return Math.max(0, se.scrollHeight - window.innerHeight);
 }
 
-/** The largest visible scrollable element, if it covers a meaningful part of the viewport. */
-export function largestScrollable(): Element | null {
-  let best: Element | null = null;
-  let bestArea = 0;
-  const vpArea = window.innerWidth * window.innerHeight;
-  for (const el of document.querySelectorAll('body *')) {
-    const e = el as HTMLElement;
-    if (e.scrollHeight <= e.clientHeight + 20 || e.clientHeight < 100) continue;
-    const s = getComputedStyle(e);
-    if (!/(auto|scroll|overlay)/.test(s.overflowY)) continue;
-    const r = e.getBoundingClientRect();
-    const w = Math.max(0, Math.min(window.innerWidth, r.right) - Math.max(0, r.left));
-    const h = Math.max(0, Math.min(window.innerHeight, r.bottom) - Math.max(0, r.top));
-    const area = w * h;
-    if (area > bestArea) {
-      bestArea = area;
-      best = el;
-    }
-  }
-  return best && bestArea >= vpArea * 0.25 ? best : null;
+/** How much of the window an element covers (CSS px²). */
+export function visibleArea(el: Element): number {
+  const r = el.getBoundingClientRect();
+  const w = Math.max(0, Math.min(window.innerWidth, r.right) - Math.max(0, r.left));
+  const h = Math.max(0, Math.min(window.innerHeight, r.bottom) - Math.max(0, r.top));
+  return w * h;
 }
+
+/**
+ * Scroll areas worth capturing instead of the page, biggest first: panels that
+ * scroll, and frames accepted by `frameOk` (whether those scroll is only known
+ * from inside). Empty when the page itself is what scrolls.
+ */
+export function scrollCandidates(frameOk?: (f: Element) => boolean): { el: Element; area: number }[] {
+  const own = documentOverflow();
+  const vpArea = window.innerWidth * window.innerHeight;
+  // A page that scrolls just a little (a footer, a few stray pixels) around one
+  // big scroll area is really an app layout: the area holds the content.
+  const ownScrolls = own > 4;
+  if (ownScrolls && own > window.innerHeight * 0.25) return [];
+  const minArea = vpArea * (ownScrolls ? 0.6 : 0.25);
+  const out: { el: Element; area: number }[] = [];
+  for (const el of deepElements(document)) {
+    if (el === document.documentElement || el === document.head) continue;
+    const e = el as HTMLElement;
+    if (isFrame(el)) {
+      if (!frameOk || e.clientHeight < 100) continue;
+    } else {
+      const hidden = e.scrollHeight - e.clientHeight;
+      if (hidden <= Math.max(20, own * 2) || e.clientHeight < 100) continue;
+      if (!/(auto|scroll|overlay)/.test(getComputedStyle(e).overflowY)) continue;
+      // The body's overflow belongs to the window unless <html> sets its own.
+      if (el === document.body && getComputedStyle(document.documentElement).overflowY === 'visible') continue;
+    }
+    const area = visibleArea(el);
+    if (area < minArea) continue;
+    if (isFrame(el) && getComputedStyle(el).visibility === 'hidden') continue;
+    out.push({ el, area });
+  }
+  return out.sort((a, b) => b.area - a.area);
+}
+
+const parentOf = (el: Element): Element | null => {
+  if (el.assignedSlot) return el.assignedSlot;
+  if (el.parentElement) return el.parentElement;
+  const root = el.getRootNode();
+  return root instanceof ShadowRoot ? root.host : null;
+};
 
 /** Nearest scrollable ancestor (or null for the document). */
 export function scrollableAncestor(el: Element | null): Element | null {
-  for (let e = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+  for (let e = el; e && e !== document.body && e !== document.documentElement; e = parentOf(e)) {
     if (isScrollable(e)) return e;
   }
   return null;
+}
+
+/** The innermost element at a point, looking inside web components. */
+export function deepElementFromPoint(x: number, y: number): Element | null {
+  let el = document.elementFromPoint(x, y);
+  for (;;) {
+    const inner = el && shadowOf(el)?.elementFromPoint(x, y);
+    if (!inner || inner === el) return el;
+    el = inner;
+  }
 }
 
 export const nextFrame = () =>
@@ -134,5 +194,31 @@ export const nextFrame = () =>
     const t = setTimeout(resolve, 120);
     requestAnimationFrame(() => requestAnimationFrame(() => (clearTimeout(t), resolve())));
   });
+
+/** One animation frame, or a short wait when the tab isn't being painted. */
+export const frame = () =>
+  new Promise<void>((resolve) => {
+    const t = setTimeout(resolve, 60);
+    requestAnimationFrame(() => (clearTimeout(t), resolve()));
+  });
+
+const GLIDE_MS = 60;
+
+/** Scroll to the next tile with a short glide; longer trips (to a selection, or sideways) go straight there. */
+export async function glideTo(sc: Scroller, x: number, y: number): Promise<void> {
+  const from = sc.scroll();
+  const dist = y - from.y;
+  if (Math.abs(dist) > 8 && Math.abs(dist) <= sc.window().height * 1.5 && Math.abs(x - from.x) < 1) {
+    const start = performance.now();
+    for (;;) {
+      await frame();
+      const p = (performance.now() - start) / GLIDE_MS;
+      if (p >= 1) break;
+      sc.scrollTo(x, from.y + dist * p * (2 - p));
+    }
+  }
+  // Always finish on the exact position the tile plan asked for.
+  sc.scrollTo(x, y);
+}
 
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

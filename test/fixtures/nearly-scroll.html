@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page scrolls a little, its panel scrolls a lot</title>
+<style>html, body { margin: 0; font: 15px/1.5 Helvetica, Arial, sans-serif; } #inner { position: relative; height: 5000px; } article { margin-left: 30px; padding: 16px; max-width: 700px; } #s { height: calc(100vh - 20px); overflow: auto; } footer { height: 60px; background: #ddd; }</style>
+<script src="ruler.js"></script>
+</head>
+<body>
+<div id="s"><div id="inner"><article id="msgs"></article></div></div><footer>Footer</footer>
+<script>
+  drawRuler(document.getElementById('inner'), 5000);
+  { const s = prose(11), a = document.getElementById('msgs'); for (let i = 0; i < 40; i++) { const p = document.createElement('p'); p.textContent = `Message ${i + 1}. ` + s(20); a.appendChild(p); } }
+</script>
+</body>
+</html>

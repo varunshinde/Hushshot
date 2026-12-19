@@ -6,6 +6,8 @@
   },
   "warn.pageCapped": "页面高度为 {height} 像素；截图已限制为 {max} CSS 像素（可在设置中更改）。",
   "warn.innerScroller": "已截取内部滚动区域 {label}。如果不对，请使用“选择滚动区域”。",
+  "warn.frameNeedsSharp": "此页面的部分内容位于来自其他网站的框架（{label}）中，因此只截取了屏幕上可见的部分。开启清晰模式即可截取全部内容。",
+  "warn.frameQuality": "内容位于来自其他网站的框架中，因此按屏幕自身的分辨率（{scale}×）截取。",
   "picker.region": "拖动以选择区域 · 靠近边缘时页面会滚动 · 按 Esc 取消",
   "picker.scroller": "点击会滚动的区域（或点击任意位置截取整个页面）· 按 Esc 取消",
   "picker.element": "点击元素即可截取 · ↑ 父元素 · ↓ 子元素 · 按 Enter 确认 · 按 Esc 取消",

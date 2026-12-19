@@ -8,6 +8,8 @@
   },
   "warn.pageCapped": "La página mide {height} px de alto; la captura se limitó a {max} px CSS (puedes cambiarlo en la configuración).",
   "warn.innerScroller": "Se capturó el área desplazable interior {label}. Usa «Elegir área desplazable» si no es la correcta.",
+  "warn.frameNeedsSharp": "Parte de esta página está en un marco de otro sitio web ({label}), por lo que solo se capturó lo que se veía en pantalla. Activa el modo Nitidez para capturarlo todo.",
+  "warn.frameQuality": "El contenido está en un marco de otro sitio web, por lo que se capturó con la resolución de tu pantalla ({scale}×).",
   "picker.region": "Arrastra para seleccionar un área · la página se desplaza cerca de los bordes · Esc para cancelar",
   "picker.scroller": "Haz clic en el área que se desplaza (o en cualquier lugar para la página entera) · Esc para cancelar",
   "picker.element": "Haz clic en un elemento para capturarlo · ↑ elemento superior · ↓ elemento interior · Intro para confirmar · Esc para cancelar",

@@ -434,7 +434,7 @@
   },
   "pv.lossyNote": "JPEG e WebP são menores, mas um pouco menos nítidos. O PNG mantém cada pixel.",
   "pv.moreOptions": "Mais opções",
-  "pv.dragBreaks": "Arraste as linhas azuis na imagem para mover as quebras de página.",
+  "pv.dragBreaks": "Arraste as linhas laranja na imagem para mover as quebras de página.",
   "pv.aboutPng": "cerca de {size} em PNG",
   "pv.busy": "{action}… {percent}%",
   "ann.tool.select": "Selecionar e mover",
