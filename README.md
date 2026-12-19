@@ -6,7 +6,7 @@
 
 **🌐 Website: [hushshot.app](https://hushshot.app/)** · [Add to Chrome](https://chromewebstore.google.com/detail/hushshot/hhefohbdbmjblbchbpnpldebgklbgfle) · [Download zip](https://github.com/varunshinde/Hushshot/releases/latest/download/Hushshot.zip) · [Guide](https://hushshot.app/guide.html) · [Help](https://hushshot.app/help.html) · [Privacy policy](https://hushshot.app/privacy.html)
 
-**Pixel-sharp full-page screenshots, screen recording, annotation and redaction, searchable PDFs and on-device OCR for Chrome. Nothing ever leaves your computer.**
+**Pixel-sharp full-page screenshots, screen recording, annotation and redaction, searchable PDFs and on-device OCR for Chrome, Edge and Brave. Nothing ever leaves your computer.**
 
 Hushshot is a private, offline screenshot and screen-recording extension (Manifest V3). It captures entire web pages at up to 4× resolution, records a tab, a window or your whole screen with sound and your voice, exports lossless PNGs and PDFs you can search and select text in, and pulls the text out of everything, including images and charts. It makes no network requests at all: no analytics, no accounts, no cloud.
 
@@ -111,13 +111,13 @@ Pick **PDF** from the Download menu to choose paper, margins, and whether to pri
 
 ## Install
 
-The easiest way is the [Chrome Web Store](https://chromewebstore.google.com/detail/hushshot/hhefohbdbmjblbchbpnpldebgklbgfle): click **Add to Chrome**, and updates arrive automatically. You can also load it yourself as an unpacked extension, from a ready-made zip or by building it.
+The easiest way is the [Chrome Web Store](https://chromewebstore.google.com/detail/hushshot/hhefohbdbmjblbchbpnpldebgklbgfle): click **Add to Chrome**, and updates arrive automatically. It works in **Google Chrome™, Microsoft Edge and Brave**; Edge may first ask you to allow extensions from other stores. Where this page says Chrome, the same applies in Edge and Brave. You can also load it yourself as an unpacked extension, from a ready-made zip or by building it.
 
 ### Option 1: download a release
 
 1. Download [`Hushshot.zip`](https://github.com/varunshinde/Hushshot/releases/latest/download/Hushshot.zip) (always the latest version; every version is on the [Releases page](https://github.com/varunshinde/Hushshot/releases)) and unzip it.
 2. Optional: check the download. Run `shasum -a 256` on the zip and compare the result with the SHA-256 in the release notes.
-3. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Open `chrome://extensions` (`edge://extensions` in Edge, `brave://extensions` in Brave) and turn on **Developer mode**.
 4. Click **Load unpacked** and choose the unzipped folder.
 5. Click the puzzle-piece icon in the toolbar and pin **Hushshot**.
 
@@ -318,6 +318,8 @@ Only bundled languages are offered; nothing is downloaded at runtime. To add one
 ## Licence
 
 Hushshot is open source under the [MIT licence](LICENSE).
+
+Google Chrome and Chrome Web Store are trademarks of Google LLC. Microsoft Edge is a trademark of the Microsoft group of companies. Brave and the Brave logo are trademarks of Brave Software, Inc. Their names and logos (in `docs/images/browsers/`) are used only to show which browsers Hushshot works in, and the MIT licence doesn't cover them. Hushshot is an independent project and isn't affiliated with, sponsored by or endorsed by any of these companies.
 
 ## What's next
 
