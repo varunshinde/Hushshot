@@ -16,7 +16,7 @@ Upload the same zip that's attached to the GitHub release, so both are byte-for-
 ```
 Capture entire web pages in pixel-sharp quality, mark them up, hide private details, and keep every screenshot on your own computer.
 
-New in 0.7.0: Hushshot speaks your language. It's in English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский and Bahasa Indonesia, follows Chrome's language, and lets you pick another in Settings. Recordings save as MP4, so they play in QuickTime, Windows, VLC and on phones. Also built in: an annotation editor and redaction that really removes private details. Free.
+Hushshot speaks your language. It's in English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский and Bahasa Indonesia, follows Chrome's language, and lets you pick another in Settings. Recordings save as MP4, so they play in QuickTime, Windows, VLC and on phones. Also built in: an annotation editor and redaction that really removes private details. Free.
 
 Hushshot makes no network requests at all. There's no account, no analytics and no upload. Everything it needs, including the text-recognition model, is inside the extension.
 
@@ -41,7 +41,8 @@ MARK UP AND HIDE PRIVATE DETAILS
 
 SAVE AND SHARE
 • Download PNG, JPEG, WebP or PDF in one click; the button remembers your choice
-• PDFs with lossless images, paper size, margins and smart page breaks that avoid cutting through text
+• PDFs with lossless images and smart page breaks that avoid cutting through text, pictures and tables; drag a break to move it
+• PDF pages fit their content, with no empty space at the bottom; or choose A4, Letter or Legal for printing
 • Searchable PDFs: every word can be found and selected, including words inside images
 • Optional page address, capture date and page numbers at the bottom of each PDF page
 • Copy image or copy text straight to the clipboard
@@ -54,6 +55,7 @@ CROP, ZOOM AND TEXT
 PRIVATE BY DESIGN
 • No account, no sign-in, no tracking, no ads, no watermark and no limits
 • Captures are stored in your browser and saved only to your Downloads folder
+• See every saved capture and recording in one list, and delete any or all of them
 • No host permissions: Hushshot only touches a tab when you click its icon or press a shortcut
 
 About the install warning: Sharp mode uses Chrome's debugger permission to draw the page at higher resolution. Chrome's install dialog describes everything that permission could allow in general. Hushshot attaches it only to the tab you're capturing, only while a capture you started is running, and nothing ever leaves your computer. You can turn Sharp mode off in Settings.

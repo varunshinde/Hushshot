@@ -7,7 +7,7 @@ In the developer dashboard, open Store listing, add the language Spanish and pas
 ```
 Captura páginas web completas con una nitidez perfecta, anótalas, oculta los datos privados y guarda cada captura en tu propia computadora.
 
-Novedad en la versión 0.7.0: Hushshot habla tu idioma. Está disponible en English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский y Bahasa Indonesia; usa el idioma de Chrome y puedes elegir otro en la configuración. Las grabaciones se guardan en MP4, así que se reproducen en QuickTime, Windows, VLC y en teléfonos. También incluye un editor de anotaciones y una ocultación que elimina de verdad los datos privados. Gratis.
+Hushshot habla tu idioma. Está disponible en English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский y Bahasa Indonesia; usa el idioma de Chrome y puedes elegir otro en la configuración. Las grabaciones se guardan en MP4, así que se reproducen en QuickTime, Windows, VLC y en teléfonos. También incluye un editor de anotaciones y una ocultación que elimina de verdad los datos privados. Gratis.
 
 Hushshot no hace ninguna solicitud de red. Sin cuenta, sin estadísticas y sin subidas. Todo lo que necesita, incluido el modelo de reconocimiento de texto, está dentro de la extensión.
 
@@ -32,7 +32,8 @@ ANOTA Y OCULTA LOS DATOS PRIVADOS
 
 GUARDA Y COMPARTE
 • Descarga PNG, JPEG, WebP o PDF con un clic; el botón recuerda tu elección
-• PDF con imágenes sin pérdida, tamaño de papel, márgenes y saltos de página inteligentes que no cortan el texto
+• PDF con imágenes sin pérdida y saltos de página inteligentes que evitan cortar el texto, las imágenes y las tablas; arrastra un salto para moverlo
+• Las páginas del PDF se ajustan al contenido, sin espacio vacío al final; o elige A4, Carta u Oficio para imprimir
 • PDF con búsqueda: cada palabra se puede buscar y seleccionar, incluso las que están dentro de imágenes
 • Opcional: dirección de la página, fecha de captura y número de página al pie de cada página del PDF
 • Copia la imagen o el texto directamente al portapapeles
@@ -45,6 +46,7 @@ RECORTA, ACERCA Y LEE EL TEXTO
 PRIVADO POR DISEÑO
 • Sin cuenta, sin inicio de sesión, sin seguimiento, sin anuncios, sin marca de agua y sin límites
 • Las capturas se almacenan en tu navegador y solo se guardan en tu carpeta Descargas
+• Consulta en una sola lista todas las capturas y grabaciones guardadas, y elimina las que quieras, o todas
 • Sin permisos de acceso a sitios: Hushshot solo actúa en una pestaña cuando haces clic en su icono o pulsas un atajo
 
 Sobre la advertencia al instalar: el modo Nitidez usa el permiso «debugger» de Chrome para dibujar la página a mayor resolución. El cuadro de instalación de Chrome describe en general todo lo que ese permiso podría permitir. Hushshot lo usa solo en la pestaña que capturas, solo mientras se realiza una captura que tú iniciaste, y nada sale nunca de tu computadora. Puedes desactivar el modo Nitidez en la configuración.

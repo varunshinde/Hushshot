@@ -7,7 +7,7 @@ In the developer dashboard, open Store listing, add the language French and past
 ```
 Capturez des pages web entières avec une netteté parfaite, annotez-les, masquez les informations privées et gardez chaque capture sur votre propre ordinateur.
 
-Nouveau dans la version 0.7.0 : Hushshot parle votre langue. L'extension est disponible en English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский et Bahasa Indonesia ; elle suit la langue de Chrome et vous pouvez en choisir une autre dans les paramètres. Les enregistrements sont sauvegardés en MP4 et se lisent dans QuickTime, Windows, VLC et sur les téléphones. Également inclus : un éditeur d'annotations et un masquage qui supprime vraiment les informations privées. Gratuit.
+Hushshot parle votre langue. L'extension est disponible en English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский et Bahasa Indonesia ; elle suit la langue de Chrome et vous pouvez en choisir une autre dans les paramètres. Les enregistrements sont sauvegardés en MP4 et se lisent dans QuickTime, Windows, VLC et sur les téléphones. Également inclus : un éditeur d'annotations et un masquage qui supprime vraiment les informations privées. Gratuit.
 
 Hushshot n'envoie aucune requête réseau. Aucun compte, aucune statistique, aucun envoi. Tout ce dont l'extension a besoin, y compris le modèle de reconnaissance de texte, est inclus.
 
@@ -32,7 +32,8 @@ ANNOTER ET MASQUER LES INFORMATIONS PRIVÉES
 
 SAUVEGARDER ET PARTAGER
 • Téléchargez en PNG, JPEG, WebP ou PDF en un clic ; le bouton retient votre choix
-• PDF avec images sans perte, format de papier, marges et sauts de page intelligents qui évitent de couper le texte
+• PDF avec images sans perte et sauts de page intelligents qui évitent de couper le texte, les images et les tableaux ; faites glisser un saut pour le déplacer
+• Les pages du PDF s'adaptent au contenu, sans espace vide en bas ; ou choisissez A4, Lettre US ou Légal US pour l'impression
 • PDF consultables : chaque mot peut être recherché et sélectionné, y compris dans les images
 • En option, l'adresse de la page, la date de capture et les numéros de page en bas de chaque page du PDF
 • Copiez l'image ou le texte directement dans le presse-papiers
@@ -45,6 +46,7 @@ ROGNER, ZOOMER ET LIRE LE TEXTE
 PRIVÉ PAR CONCEPTION
 • Aucun compte, aucune connexion, aucun suivi, aucune publicité, aucun filigrane, aucune limite
 • Les captures sont stockées dans votre navigateur et sauvegardées uniquement dans votre dossier Téléchargements
+• Consultez toutes les captures et tous les enregistrements sauvegardés dans une seule liste, et supprimez ceux que vous voulez, ou tout
 • Aucune autorisation d'accès aux sites : Hushshot n'agit sur un onglet que lorsque vous cliquez sur son icône ou appuyez sur un raccourci
 
 À propos de l'avertissement à l'installation : le mode Netteté utilise l'autorisation « debugger » de Chrome pour dessiner la page en haute résolution. La boîte d'installation de Chrome décrit en général tout ce que cette autorisation pourrait permettre. Hushshot ne l'utilise que sur l'onglet que vous capturez, uniquement pendant une capture que vous avez lancée, et rien ne quitte jamais votre ordinateur. Vous pouvez désactiver le mode Netteté dans les paramètres.

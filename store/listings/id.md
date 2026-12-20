@@ -7,7 +7,7 @@ In the developer dashboard, open Store listing, add the language Indonesian and 
 ```
 Tangkap seluruh halaman web dengan ketajaman sempurna, beri anotasi, sembunyikan info pribadi, dan simpan setiap screenshot di komputer Anda sendiri.
 
-Baru di versi 0.7.0: Hushshot kini tersedia dalam bahasa Anda. Tersedia dalam English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский, dan Bahasa Indonesia, mengikuti bahasa Chrome, dan Anda dapat memilih bahasa lain di Setelan. Rekaman disimpan sebagai MP4, sehingga dapat diputar di QuickTime, Windows, VLC, dan ponsel. Juga sudah tersedia: editor anotasi dan penyembunyian yang benar-benar menghapus info pribadi. Gratis.
+Hushshot tersedia dalam bahasa Anda. Tersedia dalam English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский, dan Bahasa Indonesia, mengikuti bahasa Chrome, dan Anda dapat memilih bahasa lain di Setelan. Rekaman disimpan sebagai MP4, sehingga dapat diputar di QuickTime, Windows, VLC, dan ponsel. Juga sudah tersedia: editor anotasi dan penyembunyian yang benar-benar menghapus info pribadi. Gratis.
 
 Hushshot sama sekali tidak membuat permintaan jaringan. Tanpa akun, tanpa analisis, dan tanpa upload. Semua yang dibutuhkan, termasuk model pengenalan teks, sudah ada di dalam ekstensi.
 
@@ -32,7 +32,8 @@ ANOTASI DAN SEMBUNYIKAN INFO PRIBADI
 
 SIMPAN DAN BAGIKAN
 • Download PNG, JPEG, WebP, atau PDF dengan sekali klik; tombolnya mengingat pilihan Anda
-• PDF dengan gambar lossless, ukuran kertas, margin, dan batas halaman cerdas yang tidak memotong teks
+• PDF dengan gambar lossless dan batas halaman cerdas yang menghindari memotong teks, gambar, dan tabel; seret batas untuk memindahkannya
+• Halaman PDF menyesuaikan dengan isi, tanpa ruang kosong di bagian bawah; atau pilih A4, Letter, atau Legal untuk dicetak
 • PDF yang dapat dicari: setiap kata dapat ditemukan dan dipilih, termasuk kata di dalam gambar
 • Opsional: alamat halaman, tanggal tangkapan, dan nomor halaman di bagian bawah setiap halaman PDF
 • Salin gambar atau teks langsung ke papan klip
@@ -45,6 +46,7 @@ PANGKAS, ZOOM, DAN TEKS
 PRIBADI SEJAK AWAL
 • Tanpa akun, tanpa login, tanpa pelacakan, tanpa iklan, tanpa watermark, dan tanpa batas
 • Tangkapan disimpan di browser Anda dan hanya disimpan ke folder Download
+• Lihat semua tangkapan dan rekaman yang disimpan dalam satu daftar, lalu hapus sebagian atau semuanya
 • Tanpa izin akses situs: Hushshot hanya menyentuh tab saat Anda mengklik ikonnya atau menekan pintasan
 
 Tentang peringatan saat instalasi: mode Tajam menggunakan izin debugger Chrome untuk menggambar halaman dengan resolusi lebih tinggi. Dialog instalasi Chrome menjelaskan secara umum semua hal yang dapat diizinkan oleh izin tersebut. Hushshot hanya menggunakannya pada tab yang sedang Anda tangkap, hanya selama tangkapan yang Anda mulai berjalan, dan tidak ada yang keluar dari komputer Anda. Anda dapat menonaktifkan mode Tajam di Setelan.
