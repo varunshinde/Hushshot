@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",
-    "fflate": "0.8.2",
+    "fflate": "0.8.3",
     "mp4-muxer": "5.2.2",
     "pdf-lib": "1.17.1",
     "preact": "10.29.7",
@@ -37,13 +37,18 @@
     "pdfjs-dist": "6.4.299",
     "pngjs": "7.0.0",
     "typescript": "5.9.3",
-    "vite": "7.3.5",
-    "vitest": "4.1.11",
+    "vite": "7.3.8",
+    "vitest": "4.1.12",
     "wxt": "0.21.4"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "css-what": "8.1.0",
+      "esbuild": "0.28.1",
+      "semver@6": "6.3.2"
+    }
   }
 }
