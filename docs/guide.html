@@ -9,7 +9,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="images/icon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="images/icon-128.png">
-<link rel="stylesheet" href="site.css?v=0107dc6e79">
+<link rel="stylesheet" href="site.css?v=610dbebd19">
 </head>
 <body>
 <header class="nav">
@@ -26,9 +26,10 @@
 </header>
 <main class="guide">
   <div class="wrap">
-    <aside class="toc">
+    <aside class="toc" id="contents">
       <nav aria-label="On this page">
       <p class="eyebrow">On this page</p>
+      <a class="toc-close" href="#contents-closed">Close</a>
       <ol>
         <li><a href="#start">Your first capture</a></li>
         <li><a href="#menu">The Hushshot menu</a></li>
@@ -47,6 +48,10 @@
       </ol>
       </nav>
     </aside>
+    <!-- Phones and tablets: a button that opens the contents. Opening and closing work by address (:target), without scripts. -->
+    <a class="toc-scrim" href="#contents-closed" tabindex="-1" aria-hidden="true"></a>
+    <a class="toc-open" href="#contents"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Contents</a>
+    <span class="toc-closed" id="contents-closed"></span>
     <article class="doc-body">
     <h1>How to use Hushshot</h1>
     <p class="lede">From your first capture to PDFs, redaction and recording. Everything here is free and stays on your computer.</p>
