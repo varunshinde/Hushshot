@@ -91,6 +91,18 @@ export async function updateCapture(
   return next;
 }
 
+export const summary = (r: CaptureRecord): CaptureSummary => ({
+  id: r.id,
+  createdAt: r.createdAt,
+  title: r.title,
+  url: r.url,
+  width: r.width,
+  height: r.height,
+  thumbKey: r.thumbKey,
+  status: r.status,
+  bytes: r.tileBytes,
+});
+
 export async function listCaptures(limit = 20): Promise<CaptureSummary[]> {
   const db = await openDb();
   const out: CaptureSummary[] = [];
@@ -100,8 +112,7 @@ export async function listCaptures(limit = 20): Promise<CaptureSummary[]> {
     cursorReq.onsuccess = () => {
       const c = cursorReq.result;
       if (!c || out.length >= limit) return resolve();
-      const r = c.value as CaptureRecord;
-      out.push({ id: r.id, createdAt: r.createdAt, title: r.title, url: r.url, width: r.width, height: r.height, thumbKey: r.thumbKey, status: r.status });
+      out.push(summary(c.value as CaptureRecord));
       c.continue();
     };
     cursorReq.onerror = () => reject(cursorReq.error);
@@ -109,14 +120,52 @@ export async function listCaptures(limit = 20): Promise<CaptureSummary[]> {
   return out;
 }
 
+/** When each capture was taken, newest first, without reading the captures themselves. */
+export async function captureTimes(): Promise<{ id: string; createdAt: number }[]> {
+  const db = await openDb();
+  const out: { id: string; createdAt: number }[] = [];
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(CAPTURES).objectStore(CAPTURES).index('createdAt').openKeyCursor(null, 'prev');
+    req.onsuccess = () => {
+      const c = req.result;
+      if (!c) return resolve(out);
+      out.push({ id: String(c.primaryKey), createdAt: Number(c.key) });
+      c.continue();
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/** Everything stored for a capture has a key starting "<id>/": pictures, the small preview and a print-style PDF. */
+const blobsOf = (id: string) => IDBKeyRange.bound(`${id}/`, `${id}/\uffff`);
+
 export async function deleteCapture(id: string): Promise<void> {
-  const rec = await getCapture(id);
   const db = await openDb();
   const tx = db.transaction([CAPTURES, BLOBS], 'readwrite');
   tx.objectStore(CAPTURES).delete(id);
-  if (rec) {
-    for (const t of rec.tiles) tx.objectStore(BLOBS).delete(t.key);
-    if (rec.thumbKey) tx.objectStore(BLOBS).delete(rec.thumbKey);
-  }
+  tx.objectStore(BLOBS).delete(blobsOf(id));
   await txDone(tx);
+}
+
+/** The time in an id from newId(). */
+export const idTime = (id: string): number => parseInt(id.split('-')[0], 36);
+
+/**
+ * Delete stored files that belong to no capture: left by a capture that was cut
+ * off (Chrome closed or crashed), or by versions that didn't clean up. Files of
+ * captures started at or after `before` are kept, as they may still be running.
+ * Returns how many files were deleted.
+ */
+export async function deleteLeftoverBlobs(before: number): Promise<number> {
+  const db = await openDb();
+  const tx = db.transaction([CAPTURES, BLOBS], 'readwrite');
+  const [ids, keys] = await Promise.all([done(tx.objectStore(CAPTURES).getAllKeys()), done(tx.objectStore(BLOBS).getAllKeys())]);
+  const known = new Set(ids.map(String));
+  const left = keys.map(String).filter((k) => {
+    const id = k.split('/')[0];
+    return !known.has(id) && idTime(id) < before;
+  });
+  for (const k of left) tx.objectStore(BLOBS).delete(k);
+  await txDone(tx);
+  return left.length;
 }

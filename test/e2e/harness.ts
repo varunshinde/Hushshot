@@ -89,6 +89,8 @@ export const test = base.extend<{ ext: Ext }>({
     await cdp.send('Extensions.loadUnpacked', { path: EXT_PATH });
     const sw = context.serviceWorkers().find((w) => w.url().endsWith('/background.js')) ?? (await context.waitForEvent('serviceworker'));
     const extId = new URL(sw.url()).host;
+    // The one-time privacy note is shown only in the tests about it.
+    await sw.evaluate(() => chrome.storage.local.set({ privacySeen: true }));
     const monitor = new ExtensionNetworkMonitor(cdp, extId);
     if (!process.env.NO_NETMON) await monitor.start();
     const extRequests: string[] = [];

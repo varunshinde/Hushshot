@@ -2,9 +2,9 @@ html, body { background: var(--bg-2); }
 .shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
 .side { border-inline-end: 1px solid var(--border); padding: 20px 12px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100vh; background: var(--bg-2); }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; padding: 0 10px 16px; }
-.side a { color: var(--fg-2); text-decoration: none; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
-.side a:hover { background: var(--bg-3); color: var(--fg); }
-.side a[aria-current='page'] { background: var(--bg); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.side > a { color: var(--fg-2); text-decoration: none; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+.side > a:hover { background: var(--bg-3); color: var(--fg); }
+.side > a[aria-current='page'] { background: var(--bg); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
 .privacy { margin-top: auto; font-size: 12px; color: var(--fg-3); padding: 0 10px; }
 
 main { max-width: 760px; width: 100%; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }

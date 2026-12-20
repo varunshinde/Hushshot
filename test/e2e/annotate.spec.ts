@@ -136,7 +136,7 @@ test('redaction: private details are found, and their pixels and text are gone f
   expect(text.plain).toContain('Member since');
 
   const lib = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const pdf = await ext.exportPdf(id, { pdfPaper: 'a4' });
+  const pdf = await ext.exportPdf(id, { pdfPageSize: 'a4' });
   const doc = await lib.getDocument({ data: new Uint8Array(pdf.pdf) }).promise;
   let pdfText = '';
   for (let i = 1; i <= doc.numPages; i++) pdfText += ((await (await doc.getPage(i)).getTextContent()).items as any[]).map((it) => it.str ?? '').join(' ');

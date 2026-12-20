@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { autoScrollSpeed, dragCrop, HANDLES, isWholeImage, rectFromPoints, type Handle } from '../../lib/geometry/view';
+import type { PagePlanner } from '../../lib/image/pages';
 import type { CaptureRecord, Rect, Word } from '../../lib/types';
 import { t } from '../../i18n/t';
 
@@ -23,6 +24,13 @@ interface Props {
   selection: Word[];
   selectRect: Rect | null;
   onCutsChange: (cuts: number[]) => void;
+  /** PDF pages: breaks snap to clear rows, can be placed anywhere a page can end, and the ones after them follow. */
+  pages?: {
+    /** Breaks the user placed; the others move out of the way. */
+    own: number[];
+    planner: PagePlanner;
+    onMove: (i: number, y: number) => void;
+  };
   onSelectRect: (r: Rect | null, final: boolean) => void;
   viewportRef: { current: HTMLDivElement | null };
   /** Overlays drawn over the image (annotations). */
@@ -47,7 +55,8 @@ export function Viewer(p: Props) {
   const { rec, zoom: z, view } = p;
   const canvasRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
-  const last = useRef<{ x: number; y: number } | null>(null);
+  /** Pointer position, and whether Alt asks for an exact page break. */
+  const last = useRef<{ x: number; y: number; exact: boolean } | null>(null);
   const [draft, setDraft] = useState<Rect | null>(null);
   const [cutDraft, setCutDraft] = useState<{ i: number; y: number } | null>(null);
   const crisp = z * window.devicePixelRatio >= 1;
@@ -63,8 +72,23 @@ export function Viewer(p: Props) {
   };
 
   // Latest move handler, so the auto-scroll loop always sees current props.
-  const move = useRef<(cx: number, cy: number) => void>(() => {});
-  move.current = (cx, cy) => {
+  const move = useRef<(cx: number, cy: number, exact: boolean) => void>(() => {});
+
+  /** Rows break `i` can be moved between. */
+  const cutRange = (i: number): [number, number] => {
+    const before = i > 0 ? p.cuts[i - 1] : 0;
+    const after = p.pages ? p.pages.own.find((y) => y > p.cuts[i]) : p.cuts[i + 1];
+    const hi = (after ?? Math.round(view.height)) - MIN_SEGMENT;
+    return [before + MIN_SEGMENT, p.pages ? Math.min(hi, p.pages.planner.maxBreak(before)) : hi];
+  };
+  const placeCut = (i: number, y: number) => {
+    if (p.pages) return p.pages.onMove(i, y);
+    const next = [...p.cuts];
+    next[i] = y;
+    p.onCutsChange(next);
+  };
+
+  move.current = (cx, cy, exact) => {
     const d = drag.current;
     if (!d) return;
     if (d.kind === 'pan') {
@@ -75,9 +99,9 @@ export function Viewer(p: Props) {
     }
     const pt = toImage(cx, cy);
     if (d.kind === 'cut') {
-      const lo = (d.i > 0 ? p.cuts[d.i - 1] : 0) + MIN_SEGMENT;
-      const hi = (d.i + 1 < p.cuts.length ? p.cuts[d.i + 1] : view.height) - MIN_SEGMENT;
-      setCutDraft({ i: d.i, y: Math.round(Math.max(lo, Math.min(hi, pt.y - view.y))) });
+      const [lo, hi] = cutRange(d.i);
+      const y = Math.round(Math.max(lo, Math.min(hi, pt.y - view.y)));
+      setCutDraft({ i: d.i, y: p.pages && !exact ? p.pages.planner.snap(y, lo, hi) : y });
     } else if (d.kind === 'select') {
       const r = rectFromPoints(d.ax, d.ay, pt.x, pt.y, bounds);
       setDraft(r);
@@ -104,7 +128,7 @@ export function Viewer(p: Props) {
       const before = [vp.scrollLeft, vp.scrollTop];
       vp.scrollLeft += sx;
       vp.scrollTop += sy;
-      if (vp.scrollLeft !== before[0] || vp.scrollTop !== before[1]) move.current(last.current.x, last.current.y);
+      if (vp.scrollLeft !== before[0] || vp.scrollTop !== before[1]) move.current(last.current.x, last.current.y, last.current.exact);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -114,7 +138,7 @@ export function Viewer(p: Props) {
     if (e.button !== 0 || p.tool === 'annotate') return;
     const target = e.target as HTMLElement;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    last.current = { x: e.clientX, y: e.clientY };
+    last.current = { x: e.clientX, y: e.clientY, exact: e.altKey };
     const pt = toImage(e.clientX, e.clientY);
     if (p.tool === 'crop' && p.cropBox) {
       let handle = target.closest<HTMLElement>('[data-handle]')?.dataset.handle as Handle | undefined;
@@ -140,8 +164,8 @@ export function Viewer(p: Props) {
 
   const onMove = (e: PointerEvent) => {
     if (!drag.current) return;
-    last.current = { x: e.clientX, y: e.clientY };
-    move.current(e.clientX, e.clientY);
+    last.current = { x: e.clientX, y: e.clientY, exact: e.altKey };
+    move.current(e.clientX, e.clientY, e.altKey);
   };
 
   const onUp = () => {
@@ -150,9 +174,7 @@ export function Viewer(p: Props) {
     last.current = null;
     if (!d) return;
     if (d.kind === 'cut' && cutDraft) {
-      const next = [...p.cuts];
-      next[cutDraft.i] = cutDraft.y;
-      p.onCutsChange(next);
+      if (cutDraft.y !== p.cuts[cutDraft.i]) placeCut(cutDraft.i, cutDraft.y);
     } else if (d.kind === 'select' && draft) {
       p.onSelectRect(draft.width > 2 && draft.height > 2 ? draft : null, true);
     } else if (d.kind === 'crop-new' && p.cropBox && (p.cropBox.width < 8 || p.cropBox.height < 8)) {
@@ -209,30 +231,38 @@ export function Viewer(p: Props) {
       {!box && p.overlap > 0 &&
         cuts.map((c, i) => <div key={`o${i}`} class="overlap" style={{ left: 0, width: '100%', top: `${(c - p.overlap) * z}px`, height: `${p.overlap * z}px` }} />)}
       {!box &&
-        cuts.map((c, i) => (
-          <div
-            key={`c${i}`}
-            class="cut"
-            data-cut={i}
-            role="slider"
-            aria-label={t('pv.pageBreak', { n: i + 1 })}
-            aria-valuenow={c}
-            tabIndex={0}
-            style={{ left: 0, width: '100%', top: `${c * z - 6}px` }}
-            onKeyDown={(e) => {
-              const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
-              if (!d) return;
-              e.preventDefault();
-              const next = [...p.cuts];
-              next[i] = c + d * (e.shiftKey ? 10 : 1);
-              p.onCutsChange(next);
-            }}
-          >
-            <span data-cut={i}>
-              {i + 1} | {i + 2}
-            </span>
-          </div>
-        ))}
+        cuts.map((c, i) => {
+          const through = !!p.pages?.planner.cutsThrough(c);
+          // While a break is dragged, the ones after it are about to be planned again.
+          const pending = !!p.pages && !!cutDraft && i > cutDraft.i && !p.pages.own.includes(c);
+          if (pending && c < cutDraft!.y + MIN_SEGMENT) return null;
+          return (
+            <div
+              key={`c${i}`}
+              class={`cut${through ? ' through' : ''}${pending ? ' pending' : ''}`}
+              data-cut={i}
+              role="slider"
+              aria-label={t('pv.pageBreak', { n: i + 1 })}
+              aria-valuenow={c}
+              aria-valuetext={through ? t('pv.cutsThrough') : undefined}
+              tabIndex={0}
+              style={{ left: 0, width: '100%', top: `${c * z - 6}px` }}
+              onKeyDown={(e) => {
+                const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+                if (!d) return;
+                e.preventDefault();
+                const [lo, hi] = cutRange(i);
+                const y = Math.max(lo, Math.min(hi, c + d * (e.shiftKey ? 10 : 1)));
+                if (y !== c && hi >= lo) placeCut(i, y);
+              }}
+            >
+              <span data-cut={i}>
+                {through && `${t('pv.cutsThrough')} · `}
+                {i + 1} | {i + 2}
+              </span>
+            </div>
+          );
+        })}
 
       {p.children}
 

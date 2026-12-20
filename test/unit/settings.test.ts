@@ -17,6 +17,14 @@ describe('settings', () => {
     expect(sanitizeSettings({ downloadFormat: 'gif', toolbarClick: 'nope' })).toMatchObject({ downloadFormat: 'png', toolbarClick: 'menu' });
   });
 
+  it('fits PDF pages to their content unless another paper size was chosen before', () => {
+    expect(sanitizeSettings({}).pdfPageSize).toBe('fit');
+    expect(sanitizeSettings({ pdfPaper: 'a4' }).pdfPageSize).toBe('fit');
+    expect(sanitizeSettings({ pdfPaper: 'letter' }).pdfPageSize).toBe('letter');
+    expect(sanitizeSettings({ pdfPaper: 'continuous' }).pdfPageSize).toBe('continuous');
+    expect(sanitizeSettings({ pdfPaper: 'letter', pdfPageSize: 'a4' }).pdfPageSize).toBe('a4');
+  });
+
   it('resets advanced settings without touching general ones', () => {
     const adv = advancedDefaults();
     for (const k of GENERAL_KEYS) expect(k in adv).toBe(false);

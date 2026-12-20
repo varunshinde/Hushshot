@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 (2026-12-20): PDF pages that fit, and a list of everything you've saved
+
+- **PDF pages fit their content.** The new page size **Fit content**, now the default, makes each page as tall as what's on it, so there's no empty space at the bottom. A4, US Letter, Legal and one long page are still there.
+- **Smarter page breaks:** pictures, diagrams, code, table rows, product cards and headings stay together where they fit on a page. On A4, Letter and Legal, blank areas between sections stretch or shrink a little to fill each page.
+- **Adjust pages by hand:** drag an orange line and it snaps to a clear spot; hold **Alt** to place it exactly. The line turns red if it cuts through something. The pages above stay as they are, the ones below are planned again, and every move can be undone. PDF page breaks are now separate from the breaks of long images.
+- **All your captures and recordings in one list:** open it with **See all** in the menu, or from Settings → Backup & reset. Delete any of them, or all of them at once.
+- **Nothing left behind:** a capture that's cancelled or fails no longer leaves pieces of pictures in the browser's storage, pieces left by earlier versions are deleted, and deleting a capture also deletes its print-style PDF.
+- **A short privacy note**, shown once, says what Hushshot saves and where, with a link to the privacy policy. It's in all 10 languages.
+- If your PDF page size was A4, it's now Fit content, because A4 was the old default. You can choose A4 again in Settings or in Download options; other sizes are kept.
+
 ## 0.8.0 (2026-12-18): Frames and smoother scrolling
 
 - **Pages that scroll inside a frame** are now captured in full, including frames from other websites (with Sharp mode) and frames inside frames. To capture a frame embedded in a longer page, use **Pick scroll area…** and click it.

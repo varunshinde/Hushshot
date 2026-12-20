@@ -1,6 +1,6 @@
-import type { Interval, Rect } from '../lib/types';
+import type { Interval, LayoutUnit, Rect } from '../lib/types';
 import { fixedElements, HIDE_ATTRS } from './prep';
-import type { Scroller } from './scroller';
+import { shadowOf, type Scroller } from './scroller';
 
 /**
  * DOM text layer: every visible word with its box, plus layout data for smart
@@ -31,6 +31,8 @@ export interface TextRequest {
 export interface TextResult {
   words: CssWord[];
   forbidden: Interval[];
+  /** Pictures, code blocks, boxes and table rows, for PDF page breaks. */
+  units: LayoutUnit[];
   ocrRegions: Rect[];
   domTextChars: number;
 }
@@ -40,6 +42,31 @@ const BLOCK_DISPLAY = /^(block|list-item|flex|grid|table|table-cell|table-row|ta
 const ATOMIC = 'img,video,canvas,svg,iframe,embed,object,input,select,textarea,button,picture,math';
 const OCR_SELECTOR = 'img,canvas,video,svg,iframe,embed,object';
 const BLOCK_TAGS = /^(h[1-6]|li|pre|blockquote|td|th|p|figcaption|dt|dd|caption)$/;
+
+const PICTURE = 'img,video,canvas,svg,iframe,embed,object';
+/** Code, table rows, captioned figures and quotes: their content belongs together on one PDF page. */
+const TOGETHER = 'pre,tr,[role="row"],figure,blockquote';
+const CLEAR = /^(transparent|rgba\(.*, 0\))$/;
+
+/** One of several alike items with a picture and text, such as a product in a shop or a post in a list. */
+function isCard(el: Element): boolean {
+  const alike = (o: Element | null) => !!o && o.tagName === el.tagName && o.className === el.className;
+  if (!el.matches('article,li') && !(el.classList.length && (alike(el.nextElementSibling) || alike(el.previousElementSibling)))) return false;
+  return !!el.querySelector('img,picture,video,canvas,svg') && /\S/.test(el.textContent ?? '');
+}
+
+/** Whether an element is drawn as a box of its own: bordered on all sides, or filled differently from what's behind it. */
+function isPanel(el: Element, cs: CSSStyleDeclaration): boolean {
+  if (cs.display === 'inline' || cs.display === 'contents' || cs.display === 'none' || el.tagName === 'TR' || el.tagName === 'TD' || el.tagName === 'TH') return false;
+  const bordered = (['Top', 'Right', 'Bottom', 'Left'] as const).every(
+    (s) => parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Style`] !== 'none' && !CLEAR.test(cs[`border${s}Color`]),
+  );
+  if (bordered) return true;
+  if (CLEAR.test(cs.backgroundColor)) return false;
+  let behind = el.parentElement;
+  while (behind && CLEAR.test(getComputedStyle(behind).backgroundColor)) behind = behind.parentElement;
+  return (behind ? getComputedStyle(behind).backgroundColor : 'rgb(255, 255, 255)') !== cs.backgroundColor;
+}
 
 export function collectText(sc: Scroller, req: TextRequest): TextResult {
   const { target } = req;
@@ -131,10 +158,74 @@ export function collectText(sc: Scroller, req: TextRequest): TextResult {
 
   const words: CssWord[] = [];
   const forbidden: Interval[] = [];
+  const units: LayoutUnit[] = [];
   const ocrRegions: Rect[] = [];
+  /** The element each entry of `words` came from. */
+  const wordEls: Element[] = [];
   let domTextChars = 0;
   const range = document.createRange();
   let prev: { block: number; top: number; right: number; h: number; line: number } | null = null;
+
+  /** Record something a page break shouldn't cut, as far as it shows on the page. */
+  const addUnit = (kind: LayoutUnit['kind'], el: Element, r: DOMRect, ox: number, oy: number, frameClip: DOMRect | null) => {
+    let { left, top, right, bottom } = r;
+    for (const c of [clipRect(el.parentElement), frameClip]) {
+      if (!c) continue;
+      left = Math.max(left, c.left);
+      top = Math.max(top, c.top);
+      right = Math.min(right, c.right);
+      bottom = Math.min(bottom, c.bottom);
+    }
+    if (right - left < 8 || bottom - top < 8) return null;
+    const p = toTarget({ left, top }, el, ox, oy);
+    const box = clampRect({ x: p.x, y: p.y, width: right - left, height: bottom - top }, target);
+    if (box.width < 8 || box.height < 8) return null;
+    units.push({ kind, ...box });
+    return box;
+  };
+
+  /** A backdrop: a picture behind text that isn't part of it, across the page or marked as decoration. */
+  const isBackdrop = (el: Element, r: DOMRect, ox: number, oy: number) => {
+    const wide = r.width >= target.width * 0.9;
+    if (!wide && !el.closest('[aria-hidden="true"]') && getComputedStyle(el).pointerEvents !== 'none') return false;
+    const p = toTarget(r, el, ox, oy);
+    const holder = el.closest('figure') ?? el;
+    return words.some((w, i) => {
+      const cx = w.x + w.w / 2;
+      const cy = w.y + w.h / 2;
+      return cx > p.x && cx < p.x + r.width && cy > p.y && cy < p.y + r.height && !holder.contains(wordEls[i]);
+    });
+  };
+
+  const collectUnits = (root: Node, ox: number, oy: number, frameClip: DOMRect | null) => {
+    const find = (selector: string) => (root as ParentNode).querySelectorAll(selector);
+    const usable = (el: Element) => visible(el) && !fixedKind(el);
+    for (const el of find(PICTURE)) {
+      if (el.tagName.toLowerCase() === 'svg' && el.parentElement?.closest('svg')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.height >= 40 && r.width * r.height >= 9000 && usable(el) && !isBackdrop(el, r, ox, oy)) addUnit('picture', el, r, ox, oy, frameClip);
+    }
+    for (const el of find(TOGETHER)) {
+      const r = el.getBoundingClientRect();
+      if (r.height < 20 || !usable(el)) continue;
+      const row = el.matches('tr,[role="row"]');
+      addUnit(row ? 'row' : el.tagName === 'PRE' ? 'code' : 'group', el, r, ox, oy, frameClip);
+      // A table's heading row goes with the row after it.
+      if (row && el.querySelector('th,[role="columnheader"]')) {
+        const next = el.nextElementSibling ?? el.parentElement?.nextElementSibling?.querySelector('tr,[role="row"]');
+        const n = next?.getBoundingClientRect();
+        if (n && n.height > 0 && n.top >= r.top) addUnit('row', el, new DOMRect(r.left, r.top, r.width, n.bottom - r.top), ox, oy, frameClip);
+      }
+    }
+    for (const el of find('*')) {
+      const shadow = shadowOf(el);
+      if (shadow) collectUnits(shadow, ox, oy, frameClip);
+      const r = el.getBoundingClientRect();
+      if (r.height < 50) continue;
+      if (isCard(el) && r.height <= 900 && r.width <= target.width * 0.95 && usable(el)) addUnit('group', el, r, ox, oy, frameClip);
+      if (r.width >= 150 && r.width <= target.width * 0.95 && isPanel(el, getComputedStyle(el)) && usable(el)) addUnit('box', el, r, ox, oy, frameClip);
+    }
+  };
 
   const walkDoc = (doc: Document, root: Node, ox: number, oy: number, frameClip: DOMRect | null) => {
     const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -172,6 +263,7 @@ export function collectText(sc: Scroller, req: TextRequest): TextResult {
         const sameLine = prev && prev.block === block && Math.abs(prev.top - p.y) < Math.max(prev.h, r.height) * 0.5 && p.x >= prev.right - 2;
         const line = sameLine ? prev!.line : nextLine++;
         words.push({ t: m[0], x: p.x, y: p.y, w: r.width, h: r.height, line, block, tag: blockTag.get(block) });
+        wordEls.push(el);
         prev = { block, top: p.y, right: p.x + r.width, h: r.height, line };
         domTextChars += m[0].length;
         forbidden.push([p.y, p.y + r.height]);
@@ -199,6 +291,13 @@ export function collectText(sc: Scroller, req: TextRequest): TextResult {
         if (sameOrigin) continue; // walked as DOM text below
       }
       ocrRegions.push(clampRect({ x: p.x, y: p.y, width: r.width, height: r.height }, target));
+    }
+
+    try {
+      collectUnits(root, ox, oy, frameClip);
+    } catch (e) {
+      // Only PDF page breaks use these; the capture is fine without them.
+      console.warn('Hushshot: page layout', e);
     }
 
     // Elements with background images (banners with text baked in).
@@ -231,7 +330,7 @@ export function collectText(sc: Scroller, req: TextRequest): TextResult {
   };
 
   walkDoc(document, sc.kind === 'element' ? sc.el : document.body ?? document.documentElement, 0, 0, null);
-  return { words, forbidden, ocrRegions: ocrRegions.filter((r) => r.width > 8 && r.height > 8), domTextChars };
+  return { words, forbidden, units, ocrRegions: ocrRegions.filter((r) => r.width > 8 && r.height > 8), domTextChars };
 }
 
 function clampRect(r: Rect, target: Rect): Rect {

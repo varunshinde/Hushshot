@@ -65,6 +65,17 @@ export interface Word {
   tag?: string;
 }
 
+/** Something on the page a page break shouldn't cut: its kind and box in master-image pixels. */
+export interface LayoutUnit extends Rect {
+  kind: 'picture' | 'code' | 'box' | 'row' | 'group';
+}
+
+/** A page break the PDF keeps where it is. `own`: placed by the user, not carried over from the automatic ones. */
+export interface PageBreak {
+  y: number;
+  own: boolean;
+}
+
 export type OcrStatus = 'pending' | 'running' | 'done' | 'skipped' | 'error';
 
 export interface CaptureRecord {
@@ -87,12 +98,16 @@ export interface CaptureRecord {
   placements: Placement[];
   /** Spans (text lines, images, controls) a split line must not cut through. */
   forbidden: Interval[];
+  /** Pictures, code blocks, boxes and table rows, for PDF page breaks. Missing in captures made before 0.9.0. */
+  units?: LayoutUnit[];
   /** Areas without DOM text where image OCR should run (images, canvas, …). */
   ocrRegions: Rect[];
   words: Word[];
   crop: Rect | null;
-  /** User-adjusted split positions; null means "compute automatically". */
+  /** User-adjusted split positions for images; null means "compute automatically". */
   splits: number[] | null;
+  /** PDF page breaks to keep, relative to the crop; null means "compute automatically". Missing in older captures, which used `splits`. */
+  pdfBreaks?: PageBreak[] | null;
   warnings: string[];
   status: 'capturing' | 'finalizing' | 'ready' | 'error';
   error?: string;
@@ -114,4 +129,6 @@ export interface CaptureSummary {
   height: number;
   thumbKey?: string;
   status: CaptureRecord['status'];
+  /** Size of the stored pictures. */
+  bytes: number;
 }

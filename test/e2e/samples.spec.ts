@@ -14,13 +14,13 @@ test('write sample outputs', async ({ ext }) => {
   const a = await ext.capture(article.tabId, { mode: 'full', settings: { quality: 2, ocrMode: 'demand' } });
   expect(a.ok, a.error).toBe(true);
   for (const f of (await ext.exportPng(a.id!)).files) save(`article-2x_${f.name.split('_').pop()}`, f.png);
-  save('article-2x-a4.pdf', (await ext.exportPdf(a.id!, { pdfPaper: 'a4' })).pdf);
+  save('article-2x-a4.pdf', (await ext.exportPdf(a.id!, { pdfPageSize: 'a4' })).pdf);
   const t = await ext.text(a.id!);
   save('article.md', t.md);
 
   const paged = await ext.open('paged.html');
   const pg = await ext.capture(paged.tabId, { mode: 'full', settings: { quality: 2, ocrMode: 'demand' } });
-  save('paged-a4-normal.pdf', (await ext.exportPdf(pg.id!, { pdfPaper: 'a4', pdfMargins: 'normal', pdfSmaller: true })).pdf);
+  save('paged-a4-normal.pdf', (await ext.exportPdf(pg.id!, { pdfPageSize: 'a4', pdfMargins: 'normal', pdfSmaller: true })).pdf);
 
   const sticky = await ext.open('sticky.html');
   const s = await ext.capture(sticky.tabId, { mode: 'full', settings: { quality: 2, ocrMode: 'demand' } });
@@ -34,7 +34,7 @@ test('write sample outputs', async ({ ext }) => {
   const o = await ext.capture(ocr.tabId, { mode: 'element', elementSelector: '#shot', settings: { quality: 2, ocrMode: 'auto' } });
   await ext.record(o.id!, true);
   save('ocr-image-2x.png', (await ext.exportPng(o.id!)).files[0].png);
-  save('ocr-image-2x-searchable.pdf', (await ext.exportPdf(o.id!, { pdfPaper: 'continuous' })).pdf);
+  save('ocr-image-2x-searchable.pdf', (await ext.exportPdf(o.id!, { pdfPageSize: 'continuous' })).pdf);
   save('ocr-image.txt', (await ext.text(o.id!)).plain);
 
   // Preview page screenshot for a visual check of the UI.

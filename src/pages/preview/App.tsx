@@ -5,6 +5,7 @@ import {
   exportImages,
   exportPdf,
   exportZip,
+  pdfBreaks,
   planSplits,
   type ExportedFile,
   type ExportFormat,
@@ -28,15 +29,16 @@ import { onEvent, sendToBackground } from '../../lib/messages';
 import { loadSettings, saveSettings, type Settings } from '../../lib/settings';
 import { deleteCapture, getBlob, getCapture, updateCapture } from '../../lib/storage/db';
 import { toMarkdown, toPlainText, wordsForArea, wordsInRect } from '../../lib/text/words';
-import type { CaptureRecord, Rect, Word } from '../../lib/types';
+import type { CaptureRecord, PageBreak, Rect, Word } from '../../lib/types';
 import { fmtBytes, fmtDate, fmtPx } from '../shared/format';
+import { PrivacyNote, usePrivacyNote } from '../shared/PrivacyNote';
 import { IconChevron, IconClose, IconCopy, IconCrop, IconDownload, IconHand, IconMinus, IconMore, IconPlus, IconSelectText, IconText } from '../shared/icons';
 import { Viewer, type Tool } from './Viewer';
 import { exportWords } from '../../annotate/apply';
 import { redactions } from '../../annotate/model';
 import { AnnotateBar } from '../../annotate/ui/AnnotateBar';
 import { AnnotateLayer } from '../../annotate/ui/AnnotateLayer';
-import { IconPen } from '../../annotate/ui/icons';
+import { IconPen, IconUndo } from '../../annotate/ui/icons';
 import { PrivatePanel } from '../../annotate/ui/PrivatePanel';
 import { useAnnotations } from '../../annotate/ui/state';
 import { composedFits, composes, renderComposed } from '../../edition';
@@ -54,8 +56,8 @@ const FORMATS: { f: ExportFormat; name: string; hint: () => string }[] = [
 ];
 const FORMAT_NAME = Object.fromEntries(FORMATS.map((x) => [x.f, x.name])) as Record<ExportFormat, string>;
 
-/** Settings that move page breaks; changing one resets breaks the user dragged. */
-const BREAK_KEYS: (keyof Settings)[] = ['maxSegmentHeight', 'segmentOverlap', 'pdfPaper', 'pdfMargins', 'pdfOrientation', 'pdfStamp'];
+/** Settings that move page breaks; changing one resets breaks the user dragged, except their own in a PDF. */
+const BREAK_KEYS: (keyof Settings)[] = ['maxSegmentHeight', 'segmentOverlap', 'pdfPageSize', 'pdfMargins', 'pdfOrientation', 'pdfStamp'];
 
 /** Largest image the clipboard path renders in one canvas. */
 const COPY_MAX_SIDE = 16384;
@@ -126,8 +128,11 @@ function Preview({ id }: { id: string }) {
   const [ocr, setOcr] = useState<{ progress: number; status: string } | null>(null);
   const [selRect, setSelRect] = useState<Rect | null>(null);
   const [menu, setMenu] = useState<'download' | 'more' | null>(null);
+  const privacy = usePrivacyNote();
   const [panel, setPanel] = useState<string | null>(null);
   const [annotating, setAnnotating] = useState(false);
+  /** PDF page breaks before each change made by hand. */
+  const [undo, setUndo] = useState<(PageBreak[] | null)[]>([]);
   const edition = useEdition();
   const [rawRec, setRawRec] = useState<CaptureRecord | null | undefined>(undefined);
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -196,7 +201,7 @@ function Preview({ id }: { id: string }) {
   const editing = tool === 'crop' && !!cropBox;
 
   // Page breaks for the current format and options.
-  const planKey = rec && settings ? JSON.stringify([rec.crop, rec.splits, rec.placements.length, format, ...BREAK_KEYS.map((k) => settings[k]), rec.words.length]) : '';
+  const planKey = rec && settings ? JSON.stringify([rec.crop, rec.splits, rec.pdfBreaks, rec.placements.length, format, ...BREAK_KEYS.map((k) => settings[k]), rec.words.length]) : '';
   useEffect(() => {
     if (!rec || !settings || rec.status !== 'ready' || !tilesRef.current) return;
     let alive = true;
@@ -204,7 +209,7 @@ function Preview({ id }: { id: string }) {
     return () => {
       alive = false;
     };
-  }, [planKey]);
+  }, [planKey, format === 'pdf' ? rec?.edits : null]);
 
   const full: Rect = rec ? { x: 0, y: 0, width: rec.width, height: rec.height } : { x: 0, y: 0, width: 1, height: 1 };
   const area = rec ? exportArea(rec) : full;
@@ -301,7 +306,7 @@ function Preview({ id }: { id: string }) {
     if (!rec || !cropBox) return;
     const box = roundRect(cropBox, rec);
     const crop = isWholeImage(box, rec) ? null : box;
-    await updateCapture(id, (r) => void ((r.crop = crop), (r.splits = null)));
+    await updateCapture(id, (r) => void ((r.crop = crop), (r.splits = null), (r.pdfBreaks = null)));
     await reload();
     setCropBox(null);
     setTool('pan');
@@ -310,7 +315,7 @@ function Preview({ id }: { id: string }) {
     flash(crop ? t('pv.croppedTo', { size: fmtPx(crop.width, crop.height) }) : t('pv.showingWhole'));
   };
   const removeCrop = async () => {
-    await updateCapture(id, (r) => void ((r.crop = null), (r.splits = null)));
+    await updateCapture(id, (r) => void ((r.crop = null), (r.splits = null), (r.pdfBreaks = null)));
     await reload();
     flash(t('pv.cropRemoved'));
   };
@@ -322,7 +327,7 @@ function Preview({ id }: { id: string }) {
   }, [selection]);
 
   // Actions below need the loaded record; keyboard handling refers to them through a ref.
-  const actions = useRef({ download: () => {}, copyImage: () => {}, copyText: () => {} });
+  const actions = useRef({ download: () => {}, copyImage: () => {}, copyText: () => {}, undoBreak: () => {} });
 
   // Rebuilt every render so it always sees current state; attached once below.
   const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -350,6 +355,10 @@ function Preview({ id }: { id: string }) {
       if (mod && e.key === '0') {
         e.preventDefault();
         return setZoomMode('fit-width');
+      }
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'z' && format === 'pdf') {
+        e.preventDefault();
+        return actions.current.undoBreak();
       }
       if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault();
@@ -388,7 +397,31 @@ function Preview({ id }: { id: string }) {
 
   const update = async (patch: Partial<Settings>) => {
     setSettings(await saveSettings(patch));
-    if (rec.splits && BREAK_KEYS.some((k) => k in patch)) await updateCapture(id, (r) => void (r.splits = null)).then(reload);
+    if (!(rec.splits || rec.pdfBreaks) || !BREAK_KEYS.some((k) => k in patch)) return;
+    // PDF breaks the user placed themselves still make sense on another page size.
+    const own = pdfBreaks(rec)?.filter((b) => b.own) ?? [];
+    setUndo([]);
+    await updateCapture(id, (r) => void ((r.splits = null), (r.pdfBreaks = own.length ? own : null))).then(reload);
+  };
+  /** Breaks placed by hand in the current format. */
+  const handBreaks = format === 'pdf' ? pdfBreaks(rec) : rec.splits;
+  const setPdfBreaks = (next: PageBreak[] | null) => updateCapture(id, (r) => void (r.pdfBreaks = next)).then(reload);
+  const movePdfBreak = (i: number, y: number) => {
+    const now = pdfBreaks(rec);
+    const own = new Set(now?.filter((b) => b.own).map((b) => b.y));
+    const cuts = plan?.cuts ?? [];
+    setUndo([...undo, now]);
+    // Pages above stay as they are, and so do breaks the user placed further down; the rest is planned again.
+    void setPdfBreaks([
+      ...cuts.slice(0, i).map((c) => ({ y: c, own: own.has(c) })),
+      { y, own: true },
+      ...cuts.slice(i + 1).filter((c) => own.has(c) && c > y).map((c) => ({ y: c, own: true })),
+    ]);
+  };
+  const undoBreak = () => {
+    if (!undo.length) return;
+    void setPdfBreaks(undo[undo.length - 1]);
+    setUndo(undo.slice(0, -1));
   };
   const segs = plan?.segments ?? [];
   const words = wordsForArea(exportWords(rec), area);
@@ -440,7 +473,7 @@ function Preview({ id }: { id: string }) {
     await navigator.clipboard.writeText(toPlainText(words));
     flash(t('pv.copiedWords', { count: words.length }));
   };
-  actions.current = { download: () => doExport(), copyImage, copyText };
+  actions.current = { download: () => doExport(), copyImage, copyText, undoBreak };
 
   const exportText = (kind: 'txt' | 'md') =>
     guard(t('pv.exportText'), async () => {
@@ -568,6 +601,7 @@ function Preview({ id }: { id: string }) {
         </div>
       </header>
 
+      {privacy.show && <PrivacyNote onDone={privacy.dismiss} />}
       {rec.warnings.length > 0 && (
         <ul class="warnings">
           {rec.warnings.map((w, i) => (
@@ -622,8 +656,16 @@ function Preview({ id }: { id: string }) {
                 <button onClick={removeCrop}>{t('pv.cropped.remove')}</button>
               </span>
             )}
-            {rec.splits && (
-              <button onClick={() => updateCapture(id, (r) => void (r.splits = null)).then(reload)} title={t('pv.resetBreaks.title')}>
+            {format === 'pdf' && undo.length > 0 && (
+              <button class="icon-only flip-rtl" onClick={undoBreak} aria-label={t('ann.undo')} title={`${t('ann.undo')} (⌘Z)`}>
+                <IconUndo />
+              </button>
+            )}
+            {handBreaks && (
+              <button
+                onClick={() => (format === 'pdf' ? (setUndo([...undo, pdfBreaks(rec)]), setPdfBreaks(null)) : updateCapture(id, (r) => void (r.splits = null)).then(reload))}
+                title={t('pv.resetBreaks.title')}
+              >
                 {t('pv.resetBreaks')}
               </button>
             )}
@@ -682,6 +724,7 @@ function Preview({ id }: { id: string }) {
             selectRect={selRect}
             viewportRef={viewportRef}
             onCutsChange={(cuts) => updateCapture(id, (r) => void (r.splits = [...cuts].sort((a, b) => a - b))).then(reload)}
+            pages={format === 'pdf' && plan?.pages ? { own: pdfBreaks(rec)?.filter((b) => b.own).map((b) => b.y) ?? [], planner: plan.pages, onMove: movePdfBreak } : undefined}
             onSelectRect={(r, final) => {
               setSelRect(r);
               if (final && r) {
@@ -720,20 +763,15 @@ function Preview({ id }: { id: string }) {
             {format === 'pdf' && (
               <div class="fields">
                 <span class="label">{t('pv.paper')}</span>
-                <div class="seg wide" role="radiogroup" aria-label={t('pv.paper')}>
-                  {(
-                    [
-                      ['a4', 'A4'],
-                      ['letter', t('pv.paper.letter')],
-                      ['legal', t('pv.paper.legal')],
-                      ['continuous', t('pv.paper.long')],
-                    ] as const
-                  ).map(([v, l]) => (
-                    <button key={v} role="radio" aria-checked={settings.pdfPaper === v} aria-pressed={settings.pdfPaper === v} onClick={() => update({ pdfPaper: v })}>
-                      {l}
-                    </button>
-                  ))}
-                </div>
+                <select aria-label={t('pv.paper')} value={settings.pdfPageSize} onChange={(e) => update({ pdfPageSize: e.currentTarget.value as Settings['pdfPageSize'] })}>
+                  <option value="fit">{t('opt.pdfPaper.fit')}</option>
+                  <option value="a4">A4</option>
+                  <option value="letter">{t('opt.pdfPaper.letter')}</option>
+                  <option value="legal">{t('opt.pdfPaper.legal')}</option>
+                  <option value="continuous">{t('opt.pdfPaper.continuous')}</option>
+                </select>
+                {settings.pdfPageSize !== 'continuous' && <p class="muted small">{t(settings.pdfPageSize === 'fit' ? 'pv.paper.fitNote' : 'pv.paper.paperNote')}</p>}
+                {segs.length > 1 && <p class="muted small">{t('pv.adjustPages')}</p>}
                 <span class="label">{t('pv.margins')}</span>
                 <div class="seg wide" role="radiogroup" aria-label={t('pv.margins')}>
                   {(
@@ -785,7 +823,7 @@ function Preview({ id }: { id: string }) {
                     </select>
                   </label>
                 )}
-                {(format !== 'pdf' || settings.pdfPaper === 'continuous') && (
+                {(format !== 'pdf' || settings.pdfPageSize === 'continuous') && (
                   <label>
                     {t('opt.maxSegmentHeight')}
                     <input type="number" min={500} max={16000} step={100} value={settings.maxSegmentHeight} onChange={(e) => update({ maxSegmentHeight: Number(e.currentTarget.value) })} />
@@ -799,7 +837,7 @@ function Preview({ id }: { id: string }) {
                     <option value={80}>80 px</option>
                   </select>
                 </label>
-                <p class="muted small">{t('pv.dragBreaks')}</p>
+                {format !== 'pdf' && <p class="muted small">{t('pv.dragBreaks')}</p>}
               </div>
             </details>
 

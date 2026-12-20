@@ -3,7 +3,7 @@ import { LANG_PREFS, type LangPref } from '../i18n/langs';
 export type Quality = 1 | 2 | 3 | 4;
 export type EngineSetting = 'auto' | 'cdp' | 'scroll';
 export type StickyMode = 'once' | 'hide' | 'asis';
-export type PaperSize = 'a4' | 'letter' | 'legal' | 'continuous';
+export type PaperSize = 'fit' | 'a4' | 'letter' | 'legal' | 'continuous';
 export type DownloadFormat = 'png' | 'pdf' | 'jpeg' | 'webp';
 export type RecordQuality = '720p' | '1080p' | '1440p' | '2160p';
 export const RECORD_QUALITIES: RecordQuality[] = ['720p', '1080p', '1440p', '2160p'];
@@ -34,7 +34,8 @@ export interface Settings {
   multiPart: 'separate' | 'zip';
   imageFormat: 'png' | 'jpeg' | 'webp';
   lossyQuality: number;
-  pdfPaper: PaperSize;
+  /** PDF page size. 'fit' pages are as tall as their content. */
+  pdfPageSize: PaperSize;
   pdfMargins: 'none' | 'small' | 'normal';
   pdfOrientation: 'auto' | 'portrait' | 'landscape';
   pdfSmaller: boolean;
@@ -122,7 +123,7 @@ export const DEFAULT_SETTINGS: Settings = {
   multiPart: 'separate',
   imageFormat: 'png',
   lossyQuality: 0.92,
-  pdfPaper: 'a4',
+  pdfPageSize: 'fit',
   pdfMargins: 'none',
   pdfOrientation: 'auto',
   pdfSmaller: false,
@@ -157,7 +158,7 @@ export const GENERAL_KEYS = [
   'hideChatWidgets',
   'stickyMode',
   'downloadFormat',
-  'pdfPaper',
+  'pdfPageSize',
   'ocrMode',
   'downloadFolder',
   'recordMic',
@@ -221,7 +222,8 @@ export function sanitizeSettings(input: unknown): Settings {
     imageFormat,
     lossyQuality:
       typeof i.lossyQuality === 'number' && i.lossyQuality >= 0.5 && i.lossyQuality <= 1 ? i.lossyQuality : d.lossyQuality,
-    pdfPaper: pick(i.pdfPaper, ['a4', 'letter', 'legal', 'continuous'] as const, d.pdfPaper),
+    // Until 0.9.0 this was `pdfPaper`, A4 unless changed: any other choice carries over.
+    pdfPageSize: pick(i.pdfPageSize ?? (i.pdfPaper === 'a4' ? undefined : i.pdfPaper), ['fit', 'a4', 'letter', 'legal', 'continuous'] as const, d.pdfPageSize),
     pdfMargins: pick(i.pdfMargins, ['none', 'small', 'normal'] as const, d.pdfMargins),
     pdfOrientation: pick(i.pdfOrientation, ['auto', 'portrait', 'landscape'] as const, d.pdfOrientation),
     pdfSmaller: bool(i.pdfSmaller, d.pdfSmaller),

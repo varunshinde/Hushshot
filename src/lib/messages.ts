@@ -9,6 +9,8 @@ export type BackgroundRequest =
   | { target: 'background'; type: 'cancel' }
   | { target: 'background'; type: 'print-pdf'; id: string }
   | { target: 'background'; type: 'ocr'; id: string }
+  /** Delete stored files that belong to no capture or recording. */
+  | { target: 'background'; type: 'clean-up' }
   | { target: 'background'; type: 'measure'; tabId: number }
   /** Screen recording (popup, shortcut). */
   | { target: 'background'; type: 'rec-start'; tabId: number; test?: boolean }

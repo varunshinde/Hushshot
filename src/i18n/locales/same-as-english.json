@@ -3,6 +3,7 @@
   "ann.style",
   "ann.tool.ellipse",
   "ann.tool.rect",
+  "lib.captures",
   "opt.pdfOrientation",
   "opt.pdfOrientation.portrait",
   "opt.recordQuality.1080p",
@@ -29,9 +30,7 @@
   "pv.zoom"
  ],
  "ru": [
-  "opt.pdfPaper.letter",
-  "pv.paper.legal",
-  "pv.paper.letter"
+  "opt.pdfPaper.letter"
  ],
  "id": [
   "group.reset",
@@ -43,27 +42,15 @@
   "pv.cropped.edit",
   "pv.download",
   "pv.format",
-  "pv.paper.legal",
-  "pv.paper.letter",
   "pv.zoom",
   "rec.downloadMp4"
  ],
- "zh-CN": [
-  "pv.paper.legal",
-  "pv.paper.letter"
- ],
+ "zh-CN": [],
  "hi": [
-  "opt.pdfPaper.letter",
-  "pv.paper.legal",
-  "pv.paper.letter"
+  "opt.pdfPaper.letter"
  ],
  "bn": [
-  "opt.pdfPaper.letter",
-  "pv.paper.legal",
-  "pv.paper.letter"
+  "opt.pdfPaper.letter"
  ],
- "ar": [
-  "pv.paper.legal",
-  "pv.paper.letter"
- ]
+ "ar": []
 }

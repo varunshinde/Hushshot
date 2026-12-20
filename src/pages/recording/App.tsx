@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { buildFilename, withFolder } from '../../lib/export/filename';
 import { loadSettings, saveSettings } from '../../lib/settings';
 import { deleteRecording, getRecording, mp4Copy, readVideo, type RecordingMeta } from '../../record/store';
+import { PrivacyNote, usePrivacyNote } from '../shared/PrivacyNote';
 import { fmtBytes, fmtDate, fmtDuration } from '../shared/format';
 import { IconDelete, IconDownload, IconMic, IconRecord } from '../shared/icons';
 import { RecordingTools } from './edition';
@@ -57,6 +58,7 @@ function Player({ id }: { id: string }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   // Converting a WebM recording to MP4: progress 0–1, or null when idle.
   const [converting, setConverting] = useState<number | null>(null);
+  const privacy = usePrivacyNote();
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -122,8 +124,12 @@ function Player({ id }: { id: string }) {
   };
   const remove = async () => {
     if (!confirm(t('rec.deleteConfirm'))) return;
-    await deleteRecording(meta.id);
-    setMeta(null);
+    try {
+      await deleteRecording(meta.id);
+      setMeta(null);
+    } catch (e) {
+      setMsg({ text: t('lib.deleteFailed', { error: (e as Error).message }), err: true });
+    }
   };
 
   return (
@@ -164,6 +170,7 @@ function Player({ id }: { id: string }) {
           <IconDelete /> {t('rec.delete')}
         </button>
       </header>
+      {privacy.show && <PrivacyNote onDone={privacy.dismiss} />}
       {meta.status === 'recovered' && (
         <p class="notice warn">{t('rec.recovered')}</p>
       )}

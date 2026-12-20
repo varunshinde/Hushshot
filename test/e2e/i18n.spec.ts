@@ -68,11 +68,14 @@ test('every screen in every language', async ({ ext }) => {
     const hooks = await ext.hooks();
 
     // Toolbar popup, first with the one-time tips, then without.
-    await hooks.evaluate(() => chrome.storage.local.remove('tipsSeen'));
+    await hooks.evaluate(() => chrome.storage.local.remove(['tipsSeen', 'privacySeen']));
     const popup = await ext.context.newPage();
     await popup.setViewportSize({ width: 800, height: 600 });
     await popup.goto(`chrome-extension://${ext.extId}/popup.html?tab=${demo.tabId}`);
     await popup.waitForTimeout(1200);
+    await shot(popup, code, 'popup-privacy', 'body');
+    await popup.locator('.privacy-note button').click();
+    await popup.locator('.tips').waitFor();
     await shot(popup, code, 'popup-tips', 'body');
     await hooks.evaluate(() => chrome.storage.local.set({ tipsSeen: true }));
     await popup.reload();
@@ -80,12 +83,21 @@ test('every screen in every language', async ({ ext }) => {
     await shot(popup, code, 'popup', 'body');
     await popup.close();
 
+    // Every saved capture and recording.
+    const library = await ext.context.newPage();
+    await library.setViewportSize({ width: 1000, height: 560 });
+    await library.goto(`chrome-extension://${ext.extId}/library.html`);
+    await library.locator('.cards img').first().waitFor();
+    await library.waitForTimeout(300);
+    await shot(library, code, 'library');
+    await library.close();
+
     // Settings, every tab.
     const options = await ext.context.newPage();
     await options.setViewportSize({ width: 960, height: 900 });
     await options.goto(`chrome-extension://${ext.extId}/options.html`);
     await options.waitForTimeout(800);
-    const tabs = options.locator('nav.side a');
+    const tabs = options.locator('nav.side > a');
     const n = await tabs.count();
     for (let i = 0; i < n; i++) {
       await tabs.nth(i).click();

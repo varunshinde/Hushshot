@@ -42,7 +42,8 @@ function crop(img: Img, x: number, y: number, width: number, height: number): Im
 type W = { text: string; x: number; y: number; w: number; h: number; source: string };
 
 test('write README screenshots', async ({ ext }) => {
-  rmSync(OUT, { recursive: true, force: true });
+  // docs/images also holds files this test doesn't make (icons, browser logos), so it is only overwritten.
+  if (process.env.DOCS_LANG) rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   const save = (name: string, data: Buffer) => writeFileSync(join(OUT, name), data);
   await ext.sw.evaluate((language) => (globalThis as any).__lcTest.saveSettings({ language }), LANG);
@@ -341,6 +342,33 @@ test('write guide screenshots', async ({ ext }) => {
   });
   await shoot(recorder, 'recorder.png', 420, 400, { x: 0, y: Math.max(0, card.top - 20), width: 420, height: card.bottom - card.top + 40 });
   await recorder.close();
+
+  // The list of everything that's saved, with a few more captures in it.
+  for (const [title, dek, hue] of [
+    ['Packing for a Windy Headland', 'What to wear, what to carry and what to leave at home on an exposed coast.', 150],
+    ['Tide Tables, Explained', 'How to read one, and why the beach crossing depends on it.', 200],
+    ['Five Quiet Campgrounds', 'Small, simple places to sleep within a short walk of the sea.', 290],
+  ] as const) {
+    const more = await ext.open(`demo.html?hue=${hue}`); // its own address: tabs are found by it
+    await more.page.evaluate(
+      ([title, dek, hue]) => {
+        document.title = `${title} · Trailhead Journal`;
+        document.querySelector('h1')!.textContent = title;
+        document.querySelector('.dek')!.textContent = dek;
+        document.querySelector<SVGElement>('.art')!.style.filter = `hue-rotate(${hue}deg)`;
+      },
+      [title, dek, hue] as const,
+    );
+    const out = await ext.capture(more.tabId, { mode: 'visible', settings: { quality: 1, ocrMode: 'demand' } });
+    expect(out.ok, out.error).toBe(true);
+    await more.page.close();
+  }
+  const library = await ext.context.newPage();
+  await library.setViewportSize({ width: 1120, height: 560 });
+  await library.goto(`chrome-extension://${ext.extId}/library.html`);
+  await expect(library.locator('.cards img')).toHaveCount(5);
+  await shoot(library, 'library.png', 1120, 560);
+  await library.close();
 
   // The menu, numbered. The captures dropped the page's size, so set it again for the estimate.
   await demo.page.setViewportSize({ width: 1281, height: 800 });

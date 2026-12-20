@@ -33,7 +33,11 @@ button.link:hover:not(:disabled) { background: none; text-decoration: underline;
 .sharp-note { margin: 0; line-height: 1.45; }
 
 .small { margin: 0; font-size: 12px; }
-h2 { font-size: 12px; margin: 0 0 6px; color: var(--fg-2); font-weight: 600; }
+h2 { font-size: 12px; margin: 0; color: var(--fg-2); font-weight: 600; }
+
+.list-heading { margin: 0 0 6px; }
+.list-heading a { font-size: 12px; text-decoration: none; }
+.list-heading a:hover { text-decoration: underline; }
 .recent { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .recent a { display: grid; gap: 4px; text-decoration: none; color: inherit; border-radius: 8px; padding: 4px; }
 .recent a:hover { background: var(--bg-2); }

@@ -2,7 +2,7 @@ import { isTrustedSender, type BackgroundRequest, type ContentRequest, type Repl
 import { loadSettings, saveSettings } from '../lib/settings';
 import { getCapture, putBlob } from '../lib/storage/db';
 import type { CaptureMode } from '../lib/types';
-import { cancelActive, runCapture, type CaptureOutcome, type CaptureRequest } from './capture';
+import { cancelActive, cleanUp, runCapture, type CaptureOutcome, type CaptureRequest } from './capture';
 import { printTabToPdf } from './engines/cdp';
 import { ensureOffscreen, ocrInOffscreen } from './offscreen';
 import { controlRecording, drawFromBar, fromBar, getRecState, onEnded, onTabUpdated, onTick, onRecorderClosed, recoverInterrupted, startRecording, startScreenRecording, toggleRecording, windowFailed, windowReady, windowStarting } from './record';
@@ -45,6 +45,7 @@ async function printPdf(id: string): Promise<string> {
   }
   if (tab.url !== rec.url) throw new Error(tc('bg.vectorTabMoved'));
   const bytes = await printTabToPdf(tab.id!);
+  if (!(await getCapture(id))) throw new Error('Capture not found.'); // deleted meanwhile
   const key = `${id}/vector.pdf`;
   await putBlob(key, new Blob([bytes as BlobPart], { type: 'application/pdf' }));
   return key;
@@ -65,6 +66,8 @@ async function handle(msg: BackgroundRequest | ContentRequest, sender: chrome.ru
       return printPdf(msg.id);
     case 'ocr':
       return ocrInOffscreen(msg.id);
+    case 'clean-up':
+      return cleanUp();
     case 'rec-start':
       return startRecording(msg.tabId, { test: msg.test });
     case 'rec-control':
@@ -140,6 +143,8 @@ export function main() {
 
   // A recording cut off by a crash or a closed browser keeps what was saved.
   void recoverInterrupted().catch(() => {});
+  // Files left by a capture that was cut off belong to nothing: delete them.
+  void cleanUp().catch(() => {});
 
   // Never open a welcome page or anything else on install.
   chrome.runtime.onInstalled.addListener(() => {});
@@ -153,6 +158,7 @@ export function main() {
         loadSettings,
         saveSettings,
         ensureOffscreen,
+        cleanUp,
         printPdf,
         recStart: (tabId: number) => startRecording(tabId, { test: true }),
         recStartTab: (tabId: number) => startRecording(tabId),

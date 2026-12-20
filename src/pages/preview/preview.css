@@ -29,6 +29,7 @@ button.icon-only { padding: 6px 8px; }
 .popover hr { border: 0; border-top: 1px solid var(--border); margin: 4px 2px; }
 .popover .danger b { color: var(--err-fg); }
 
+.layout > .privacy-note { margin: 8px 16px 0; }
 .warnings { list-style: none; margin: 0; padding: 8px 16px 0; display: flex; flex-direction: column; gap: 6px; }
 
 /* Toolbar: tools or the crop bar on the left, zoom on the right. */
@@ -64,6 +65,9 @@ button.icon-only { padding: 6px 8px; }
 .cut { position: absolute; height: 12px; cursor: ns-resize; z-index: 2; }
 .cut::before { content: ''; position: absolute; left: 0; right: 0; top: 5px; border-top: 2px dashed var(--accent); }
 .cut span { position: absolute; right: 4px; top: -8px; font: 11px/1 var(--font); background: var(--accent); color: var(--accent-fg); padding: 3px 6px; border-radius: 4px; }
+.cut.pending { opacity: .35; }
+.cut.through::before { border-top-color: var(--err-fg); }
+.cut.through span { background: var(--err-fg); color: var(--bg); }
 .cut:focus-visible { outline: none; }
 .cut:focus-visible::before { border-top-style: solid; }
 .hit { position: absolute; background: rgba(245, 154, 46, .32); pointer-events: none; }

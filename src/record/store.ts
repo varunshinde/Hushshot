@@ -1,3 +1,4 @@
+import { idTime } from '../lib/storage/db';
 import { withDuration } from './webm';
 
 /**
@@ -155,14 +156,32 @@ export async function mp4Copy(meta: RecordingMeta, onProgress?: (fraction: numbe
   return (await dir.getFileHandle(MP4_COPY)).getFile();
 }
 
-export async function deleteRecording(id: string): Promise<void> {
+async function deleteFolder(id: string): Promise<void> {
+  const root = await navigator.storage.getDirectory();
+  const all = await root.getDirectoryHandle('recordings', { create: true });
   try {
-    const root = await navigator.storage.getDirectory();
-    const all = await root.getDirectoryHandle('recordings', { create: true });
     await all.removeEntry(id, { recursive: true });
-  } catch {
-    /* no video saved yet */
+  } catch (e) {
+    if ((e as DOMException).name !== 'NotFoundError') throw e; // no video saved yet
   }
+}
+
+/** Delete video folders that belong to no recording. Folders of recordings started at or after `before` are kept. */
+export async function deleteLeftoverVideo(before: number): Promise<number> {
+  const root = await navigator.storage.getDirectory();
+  const all = await root.getDirectoryHandle('recordings', { create: true });
+  const names: string[] = [];
+  for await (const [name] of all as unknown as AsyncIterable<[string, FileSystemHandle]>) names.push(name);
+  // Listed after the folders: a recording is always saved before its folder.
+  const known = new Set((await listRecordings(Infinity)).map((r) => r.id));
+  const left = names.filter((id) => !known.has(id) && idTime(id) < before);
+  for (const id of left) await deleteFolder(id).catch(() => {}); // in use: next time
+  return left.length;
+}
+
+export async function deleteRecording(id: string): Promise<void> {
+  // The video goes first: if it can't be deleted (a file is in use), the recording stays listed so it can be tried again.
+  await deleteFolder(id);
   const db = await openDb();
   await done(db.transaction(STORE, 'readwrite').objectStore(STORE).delete(id));
 }

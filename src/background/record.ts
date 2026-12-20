@@ -91,7 +91,7 @@ export async function recoverInterrupted(): Promise<string[]> {
   const stuck = (await listRecordings(200)).filter((r) => r.status === 'recording');
   for (const r of stuck) {
     if (r.chunks > 0) await updateRecording(r.id, { status: 'recovered' });
-    else await deleteRecording(r.id);
+    else await deleteRecording(r.id).catch(() => {});
   }
   return stuck.filter((r) => r.chunks > 0).map((r) => r.id);
 }

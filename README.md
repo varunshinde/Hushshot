@@ -14,13 +14,13 @@ Hushshot is a private, offline screenshot and screen-recording extension (Manife
   <img src="docs/images/result.png" alt="The Hushshot result page with Download, Copy image and Copy text buttons and a zoom slider" width="900">
 </p>
 
-## New in 0.8.0
+## New in 0.9.0
 
-- **Pages that scroll inside a frame** are captured in full, including frames from other websites and frames inside frames.
-- **More kinds of scrolling:** web components, pages whose body scrolls, app pages that barely scroll themselves, and pages that snap from section to section.
-- **Smoother captures:** the page glides down once and is captured on the way back up, instead of racing and jumping.
-- **Zoomed pages** are captured as you see them, without being cut off on the right.
-- **A [step-by-step guide](https://hushshot.app/guide.html)** with pictures.
+- **PDF pages that fit their content:** each page is as tall as what's on it, with no empty space at the bottom. A4, Letter and Legal are still there for printing.
+- **Smarter page breaks:** pictures, code, table rows and headings stay together where they fit on a page.
+- **Adjust pages by hand:** drag a line and it snaps to a clear spot, with undo.
+- **See everything you've saved:** one list of all captures and recordings, where you can delete any or all of them.
+- **Nothing left behind:** cancelled captures leave no pieces in the browser's storage.
 
 Earlier versions are in the [changelog](CHANGELOG.md).
 
@@ -31,7 +31,7 @@ Earlier versions are in the [changelog](CHANGELOG.md).
 | 🔍 **Pixel-sharp** | Re-renders the page at 2×, 3× or 4× instead of upscaling, so text stays crisp when you zoom in. No seams, no duplicated rows. |
 | 🖼️ **Pages that scroll differently** | Finds the part that really scrolls: a panel in an app like Gmail or Notion, a frame (even from another website), a web component or the page itself. |
 | 🧹 **Clean output** | Hides scrollbars, shows sticky headers once, waits for lazy images and can remove cookie banners and chat bubbles. |
-| 📄 **Searchable PDFs** | Every PDF has an invisible text layer, so you can search, select and copy text in any PDF viewer. |
+| 📄 **Searchable PDFs** | Pages fit their content and breaks go around pictures and tables. An invisible text layer lets you search, select and copy text in any PDF viewer. |
 | 🎥 **Record a tab, window or screen** | A tab in one click, with no screen picker, or any window or your whole screen. Sound and your voice, as sharp as your screen, with controls you can keep out of the video. Saved every second so a crash loses nothing. |
 | ✏️ **Mark up and redact** | Arrows, boxes, text, numbered steps, callouts and stamps. Blur, pixelate or black out private details, and the hidden pixels and text are really removed from every download. |
 | 🔤 **Text from anything** | Exact text from the page, plus offline OCR for images, canvas charts and video frames. |
@@ -101,10 +101,10 @@ One big button for the full page; Visible, Area and Element next to it, and **Re
 
 ### PDFs set up in one panel
 
-Pick **PDF** from the Download menu to choose paper, margins, and whether to print the page address and date on each page.
+Choose **PDF** in Download options to set the page size and margins, and whether to print the page address and date on each page. The orange lines show where pages end; drag one to end a page somewhere else.
 
 <p align="center">
-  <img src="docs/images/export-pdf.png" alt="Download options panel with PDF paper size, margins and the page address and date option" width="900">
+  <img src="docs/images/export-pdf.png" alt="Download options panel with PDF page size, margins and the page address and date option" width="900">
 </p>
 
 > The screenshots are generated automatically from a generic demo page in this repo (`test/fixtures/demo.html`) with `pnpm docs:screenshots`.
@@ -203,7 +203,7 @@ Click **Window or screen** in the menu. A small recorder window opens; click **C
 ### Export options
 
 - **PNG:** lossless, with the correct DPI saved in the file. Long pages split into parts at points that don't cut through text or images, and you can drag the orange break lines yourself.
-- **PDF:** fit to A4, Letter or Legal width, or one long page, with searchable text. Every page has the same width, and each page is filled to the bottom with the break placed between lines of text, so lines are never cut and gaps stay small. Optionally print the page address, capture date and page number at the bottom of each page. A **print-style PDF** (real vector text from the open tab) is in the ⋯ menu.
+- **PDF:** searchable pages, all the same width. **Fit content** makes each page as tall as what's on it. A4, Letter and Legal are for printing: blank areas between sections stretch or shrink a little to fill each page. Or choose one long page. Breaks go around pictures, code, table rows and headings where they fit on a page, and you can drag them: they snap to a clear spot, or hold **Alt** to place one exactly. Optionally print the page address, capture date and page number at the bottom of each page. A **print-style PDF** (real vector text from the open tab) is in the ⋯ menu.
 - **JPEG / WebP:** only if you choose them, for smaller files.
 - **Text:** copy all text, export `.txt` or `.md` (headings and lists kept), or select an area to copy.
 
@@ -213,7 +213,7 @@ Click **Window or screen** in the menu. A small recorder window opens; click **C
 - **No remote code.** No `eval` and no downloaded scripts. The Content Security Policy is `script-src 'self' 'wasm-unsafe-eval'`.
 - **Minimal permissions.** No host permissions: Hushshot only touches a tab when you click its icon or press a shortcut. Sharp mode needs Chrome's *debugger* permission, which brings a broad-sounding install warning; it's only used on the tab you capture. Every permission is explained in [PERMISSIONS.md](PERMISSIONS.md).
 - **Checked by tests.** The end-to-end tests record every request from every part of the extension and fail on anything that isn't a bundled file.
-- Captures and recordings are stored only in the extension's local storage in your Chrome profile, until you delete them. The [privacy policy](https://hushshot.app/privacy.html) says exactly what is kept.
+- Captures and recordings are stored only in the extension's local storage in your Chrome profile, until you delete them. **See all** in the menu lists every one of them, and can delete them all. The [privacy policy](https://hushshot.app/privacy.html) says exactly what is kept.
 
 ## Development
 
@@ -248,10 +248,10 @@ src/
   background/     service worker: shortcuts, capture orchestration, CDP engine, scroll engine
   content/        injected on demand: page prep, pickers, scroll-area and frame detection, DOM text
   offscreen/      hidden page: seam alignment, thumbnails, Tesseract OCR in a Web Worker
-  pages/          popup, preview, options (Preact)
+  pages/          popup, preview, recording, library, options (Preact)
   lib/
     capture/      tile planning, protected-page checks
-    image/        PNG encoder, smart split, tile composition, renderer
+    image/        PNG encoder, smart split, PDF page breaks, tile composition, renderer
     ocr/          image preprocessing, Tesseract config
     pdf/          PDF builder with an invisible text layer and a glyphless font
     text/         word merging, plain text / Markdown, selection

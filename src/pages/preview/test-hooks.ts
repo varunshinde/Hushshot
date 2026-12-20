@@ -1,4 +1,4 @@
-import { exportImages, exportPdf, planSplits, type ExportFormat } from '../../lib/export/exporter';
+import { exportImages, exportPdf, planSplits, type ExportFormat, type SplitPlan } from '../../lib/export/exporter';
 import { TileSource } from '../../lib/image/render';
 import { loadSettings, sanitizeSettings, type Settings } from '../../lib/settings';
 import { getBlob, getCapture, updateCapture } from '../../lib/storage/db';
@@ -22,6 +22,9 @@ async function ctx(id: string, patch: Partial<Settings> = {}) {
   return { rec, settings, tiles: new TileSource(rec) };
 }
 
+/** What tests read: the planner itself holds an entry for every row. */
+const planOnly = ({ pages, ...plan }: SplitPlan) => ({ ...plan, capacity: pages?.capacity, cutsThrough: pages ? plan.cuts.filter((y) => pages.cutsThrough(y)) : undefined });
+
 export const previewTestHooks = {
   getRecord: (id: string) => getCapture(id),
   /** Same as dragging split lines in the preview. */
@@ -35,10 +38,12 @@ export const previewTestHooks = {
       await new Promise((res) => setTimeout(res, 200));
     }
   },
+  /** Same as placing PDF page breaks by hand. */
+  setPdfBreaks: (id: string, rows: number[] | null) => updateCapture(id, (r) => void (r.pdfBreaks = rows?.map((y) => ({ y, own: true })) ?? null)),
   async plan(id: string, patch: Partial<Settings>, format: ExportFormat) {
     const { rec, settings, tiles } = await ctx(id, patch);
     try {
-      return await planSplits(rec, tiles, settings, format);
+      return planOnly(await planSplits(rec, tiles, settings, format));
     } finally {
       tiles.close();
     }
@@ -48,7 +53,7 @@ export const previewTestHooks = {
     try {
       const plan = await planSplits(rec, tiles, settings, format);
       const files = await exportImages(rec, tiles, settings, plan, format);
-      return { plan, files: await Promise.all(files.map(async (f) => ({ name: f.name, data: await b64(f.blob) }))) };
+      return { plan: planOnly(plan), files: await Promise.all(files.map(async (f) => ({ name: f.name, data: await b64(f.blob) }))) };
     } finally {
       tiles.close();
     }
@@ -58,7 +63,7 @@ export const previewTestHooks = {
     try {
       const plan = await planSplits(rec, tiles, settings, 'pdf');
       const f = await exportPdf(rec, tiles, settings, plan);
-      return { plan, name: f.name, data: await b64(f.blob) };
+      return { plan: planOnly(plan), name: f.name, data: await b64(f.blob) };
     } finally {
       tiles.close();
     }

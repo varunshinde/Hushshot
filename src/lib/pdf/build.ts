@@ -22,6 +22,8 @@ export interface PdfPageInput {
   heightPt: number;
   /** Image placement in points, origin bottom-left. */
   box: { x: number; y: number; w: number; h: number };
+  /** Colour behind the image, where it doesn't fill the page (0–255 RGB). */
+  background?: [number, number, number];
   /** Visible footer line (page address on the left, date and page number on the right). */
   footer?: { left: string; right: string };
 }
@@ -32,7 +34,7 @@ export interface PdfMeta {
   created: Date;
 }
 
-export const PAPER_PT: Record<Exclude<PaperSize, 'continuous'>, [number, number]> = {
+export const PAPER_PT: Record<Exclude<PaperSize, 'continuous' | 'fit'>, [number, number]> = {
   a4: [595.28, 841.89],
   letter: [612, 792],
   legal: [612, 1008],
@@ -64,9 +66,10 @@ export interface FitLayout {
   rowsPerPage: number;
 }
 
-/** Fit-to-width layout on a fixed paper size. */
+/** Fit-to-width layout on a fixed paper size. 'fit' pages are as wide as A4, with A4's height as the usual maximum. */
 export function fitLayout(imageW: number, imageH: number, o: PageLayoutOptions): FitLayout {
-  const [pw, ph] = PAPER_PT[o.paper === 'continuous' ? 'a4' : o.paper];
+  // Whole points: PDF viewers show a light line where a page ends between two pixels.
+  const [pw, ph] = o.paper === 'fit' ? PAPER_PT.a4.map(Math.round) : PAPER_PT[o.paper === 'continuous' ? 'a4' : o.paper];
   const landscape = o.orientation === 'landscape' || (o.orientation === 'auto' && imageW > imageH);
   const pageW = landscape ? ph : pw;
   const pageH = landscape ? pw : ph;
@@ -100,6 +103,11 @@ export function pageForSegment(
   const fl = doc ?? fitLayout(imageW, imageH, o);
   const w = imageW * fl.k;
   const h = imageH * fl.k;
+  if (o.paper === 'fit') {
+    const footer = o.footer ? FOOTER_PT : 0;
+    const heightPt = Math.max(3, Math.ceil(h + 2 * fl.margin + footer - 0.01));
+    return { widthPt: fl.pageW, heightPt, box: { x: fl.margin, y: heightPt - fl.margin - h, w, h } };
+  }
   // Top-aligned on the page.
   return { widthPt: fl.pageW, heightPt: fl.pageH, box: { x: fl.margin, y: fl.pageH - fl.margin - h, w, h } };
 }
@@ -248,7 +256,14 @@ export async function buildPdf(pages: PdfPageInput[], meta: PdfMeta): Promise<Ui
     page.node.setXObject(PDFName.of('Im0'), imgRef);
     page.node.setFontDictionary(PDFName.of('F0'), font);
     const { x, y, w, h } = p.box;
-    let content = `q\n${n(w)} 0 0 ${n(h)} ${n(x)} ${n(y)} cm\n/Im0 Do\nQ\n${textLayerOps(p.words, img.width, p.box)}\n`;
+    // Colour under the whole content area (the footer stays on white), so a part-filled page isn't two-tone.
+    // Without a margin it runs past the page's edge, where viewers would otherwise show a light line.
+    const bleed = x === 0 ? 2 : 0;
+    const bottom = p.footer ? x + FOOTER_PT : x - bleed;
+    const behind = p.background
+      ? `q ${p.background.map((c) => n(c / 255)).join(' ')} rg ${n(x - bleed)} ${n(bottom)} ${n(p.widthPt - 2 * (x - bleed))} ${n(p.heightPt - x + bleed - bottom)} re f Q\n`
+      : '';
+    let content = `${behind}q\n${n(w)} 0 0 ${n(h)} ${n(x)} ${n(y)} cm\n/Im0 Do\nQ\n${textLayerOps(p.words, img.width, p.box)}\n`;
     if (p.footer && helvetica) {
       page.node.setFontDictionary(PDFName.of('F1'), helvetica.ref);
       content += `${footerOps(helvetica, p.footer, p)}\n`;

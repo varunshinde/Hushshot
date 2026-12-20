@@ -1,11 +1,13 @@
-import { exportWords, renderEdited } from '../../annotate/apply';
+import { docOf, exportWords, renderEdited } from '../../annotate/apply';
+import { bounds, expand } from '../../annotate/model';
 import { composes, renderComposed } from '../../edition';
-import { readPixels, rowEnergyFrom, type TileSource } from '../image/render';
-import { computeSplits, fitCutsToCapacity, paginate, segmentsFromCuts, type Segment } from '../image/split';
+import { mapRow, pageUnits, PagePlanner, withoutMarks } from '../image/pages';
+import { edgeColour, readPixels, restack, rowEnergyFrom, scanRows, type TileSource } from '../image/render';
+import { computeSplits, segmentsFromCuts, type Segment } from '../image/split';
 import { fitLayout, pageForSegment, type FitLayout, type PdfImage, type PdfPageInput } from '../pdf/build';
 import type { Settings } from '../settings';
 import { lineIntervals, wordsForArea } from '../text/words';
-import type { CaptureRecord, Interval, Rect } from '../types';
+import type { CaptureRecord, Interval, PageBreak, Rect } from '../types';
 import { buildFilename } from './filename';
 import { runExportJob } from './worker-client';
 
@@ -15,8 +17,8 @@ export interface SplitPlan {
   area: Rect;
   cuts: number[];
   segments: Segment[];
-  target: number;
-  methods: string[];
+  /** PDF only: the planner that chose the breaks. */
+  pages?: PagePlanner;
 }
 
 export function exportArea(rec: CaptureRecord): Rect {
@@ -31,13 +33,6 @@ export function localForbidden(rec: CaptureRecord, area: Rect): Interval[] {
     .filter(([a, b]) => b > 0 && a < area.height);
 }
 
-/** Text line boxes relative to the export area (DOM and OCR words). */
-function localLines(rec: CaptureRecord, area: Rect): Interval[] {
-  return lineIntervals(rec.words)
-    .map(([a, b]) => [a - area.y, b - area.y] as Interval)
-    .filter(([a, b]) => b > 0 && a < area.height);
-}
-
 /** One page layout for the whole PDF, so every page has the same size, orientation and scale. */
 export function pdfLayout(rec: CaptureRecord, s: Settings): FitLayout {
   const area = exportArea(rec);
@@ -45,7 +40,7 @@ export function pdfLayout(rec: CaptureRecord, s: Settings): FitLayout {
 }
 
 export function pdfLayoutOptions(rec: CaptureRecord, s: Settings) {
-  return { paper: s.pdfPaper, margins: s.pdfMargins, orientation: s.pdfOrientation, dpi: rec.dpi, footer: s.pdfStamp };
+  return { paper: s.pdfPageSize, margins: s.pdfMargins, orientation: s.pdfOrientation, dpi: rec.dpi, footer: s.pdfStamp };
 }
 
 /** Footer text for "page address and date" PDFs. */
@@ -54,41 +49,49 @@ export function pdfFooter(rec: CaptureRecord, page: number, pages: number) {
   return { left: rec.url, right: `Captured ${when} \u00b7 Page ${page} of ${pages}` };
 }
 
-/** Segment height target for a format (PDF fit-to-width: one paper page, less the overlap). */
-export function segmentTarget(rec: CaptureRecord, s: Settings, format: ExportFormat): { target: number; hard: boolean } {
-  if (format === 'pdf' && s.pdfPaper !== 'continuous') {
-    return { target: Math.max(50, pdfLayout(rec, s).rowsPerPage - s.segmentOverlap), hard: true };
-  }
-  return { target: s.maxSegmentHeight, hard: false };
+/** Canvas limits for one page or part: rows, and pixels in all. */
+const MAX_ROWS = 16000;
+const MAX_PIXELS = 240e6;
+
+/** Chooses the PDF's page breaks; the result page also uses it while the user drags one. */
+async function pagePlanner(rec: CaptureRecord, tiles: TileSource, s: Settings, area: Rect): Promise<PagePlanner> {
+  const rowsMax = Math.min(MAX_ROWS, Math.floor(MAX_PIXELS / area.width));
+  const free = s.pdfPageSize === 'fit' || s.pdfPageSize === 'continuous';
+  let capacity = s.pdfPageSize === 'continuous' ? Math.floor(s.maxSegmentHeight * 1.15) : pdfLayout(rec, s).rowsPerPage;
+  if (free) capacity = Math.min(capacity, rowsMax);
+  const scan = await scanRows(tiles, rec.placements, area);
+  const marks = (docOf(rec)?.items ?? []).map((a) => expand(bounds(a), a.width));
+  const units = pageUnits({ words: rec.words, units: rec.units, forbidden: rec.forbidden, marks }, area, rec.scale);
+  const rows = { ...scan, blank: withoutMarks(scan.blank, marks.map((m) => [m.y - area.y, m.y + m.height - area.y])) };
+  return new PagePlanner(Math.round(area.height), units, rows, {
+    capacity: Math.max(50, capacity - s.segmentOverlap),
+    mode: free ? 'fit' : 'even',
+    scale: rec.scale,
+    overlap: s.segmentOverlap,
+    maxPage: Math.min(rowsMax, 2 * capacity) - s.segmentOverlap,
+  });
 }
+
+/** Breaks the PDF keeps. Captures made before 0.9.0 had one list for images and PDFs. */
+export const pdfBreaks = (rec: CaptureRecord): PageBreak[] | null =>
+  rec.pdfBreaks !== undefined ? rec.pdfBreaks : (rec.splits?.map((y) => ({ y, own: true })) ?? null);
 
 export async function planSplits(rec: CaptureRecord, tiles: TileSource, s: Settings, format: ExportFormat): Promise<SplitPlan> {
   const area = exportArea(rec);
-  const { target, hard } = segmentTarget(rec, s, format);
   const H = Math.round(area.height);
-  const energy = rowEnergyFrom(tiles, rec.placements, area);
+  if (format === 'pdf') {
+    const pages = await pagePlanner(rec, tiles, s, area);
+    const cuts = pages.plan(pdfBreaks(rec)?.map((b) => b.y));
+    return { area, cuts, segments: segmentsFromCuts(H, cuts, s.segmentOverlap), pages };
+  }
   let cuts: number[];
-  let methods: string[] = [];
-  if (hard) {
-    // Fixed-size pages: fill each page and break between text lines (see paginate).
-    const lines = localLines(rec, area);
-    const objects = localForbidden(rec, area);
-    const breaks = async (y0: number, y1: number) => {
-      const shift = (list: Interval[]) => list.map(([a, b]) => [a - y0, b - y0] as Interval).filter(([a, b]) => b > 0 && a < y1 - y0);
-      const r = await paginate(y1 - y0, shift(lines), shift(objects), { capacity: target }, (a, b) => energy(a + y0, b + y0));
-      methods.push(...r.methods);
-      return r.cuts.map((c) => c + y0);
-    };
-    // Split lines the user placed are kept, with extra breaks wherever a part wouldn't fit a page.
-    cuts = rec.splits ? await fitCutsToCapacity(H, rec.splits, s.segmentOverlap, breaks, target + s.segmentOverlap) : await breaks(0, H);
-  } else if (rec.splits) {
+  if (rec.splits) {
     cuts = rec.splits.filter((c) => c > 0 && c < H);
   } else {
-    const r = await computeSplits(H, localForbidden(rec, area), { target, maxFrac: 1.15, hardMax: 16000 }, energy);
-    cuts = r.cuts;
-    methods = r.methods;
+    const energy = rowEnergyFrom(tiles, rec.placements, area);
+    cuts = (await computeSplits(H, localForbidden(rec, area), { target: s.maxSegmentHeight, maxFrac: 1.15, hardMax: MAX_ROWS }, energy)).cuts;
   }
-  return { area, cuts, segments: segmentsFromCuts(H, cuts, s.segmentOverlap), target, methods };
+  return { area, cuts, segments: segmentsFromCuts(H, cuts, s.segmentOverlap) };
 }
 
 export function segmentRect(area: Rect, seg: Segment): Rect {
@@ -150,9 +153,22 @@ export async function exportPdf(
   const layout = pdfLayoutOptions(rec, s);
   const doc = pdfLayout(rec, s);
   const n = plan.segments.length;
+  const pageColour = (await scanRows(tiles, rec.placements, plan.area)).background;
   for (let i = 0; i < n; i++) {
-    const rect = segmentRect(plan.area, plan.segments[i]);
-    const canvas = await renderEdited(tiles, rec, rect);
+    const seg = plan.segments[i];
+    const rect = segmentRect(plan.area, seg);
+    let canvas = await renderEdited(tiles, rec, rect);
+    // Words under a redaction never reach the PDF's text layer.
+    let words = wordsForArea(exportWords(rec), rect);
+    // Paper pages: blank areas take up or give back a little room, so the page is filled.
+    const strips = plan.pages?.strips(seg.y0, seg.y1);
+    if (strips) {
+      canvas = restack(canvas, strips, seg.y0);
+      words = words.map((w) => ({ ...w, y: mapRow(strips, seg.y0 + w.y + w.h / 2) - w.h / 2 }));
+    }
+    // The last page of a paper PDF ends with the page's own colour, not a long stretch of its footer's.
+    const paper = s.pdfPageSize !== 'fit' && s.pdfPageSize !== 'continuous';
+    const background = (paper && i === n - 1 ? null : edgeColour(canvas)) ?? pageColour;
     let image: PdfImage;
     if (s.pdfSmaller) {
       const jpg = await canvas.convertToBlob({ type: 'image/jpeg', quality: s.lossyQuality });
@@ -164,8 +180,8 @@ export async function exportPdf(
     }
     pages.push({
       image,
-      // Words under a redaction never reach the PDF's text layer.
-      words: wordsForArea(exportWords(rec), rect),
+      words,
+      background,
       ...pageForSegment(canvas.width, canvas.height, layout, doc),
       ...(s.pdfStamp ? { footer: pdfFooter(rec, i + 1, n) } : {}),
     });

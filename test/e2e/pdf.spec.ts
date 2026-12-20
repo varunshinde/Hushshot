@@ -33,7 +33,7 @@ test('multi-page A4 PDF is searchable, selectable and aligned with the image', a
   const { page, tabId } = await ext.open('article.html');
   const out = await ext.capture(tabId, { mode: 'full', settings: { quality: 2, ocrMode: 'demand' } });
   expect(out.ok, out.error).toBe(true);
-  const { pdf, plan, name } = await ext.exportPdf(out.id!, { pdfPaper: 'a4', pdfMargins: 'none', pdfSmaller: false });
+  const { pdf, plan, name } = await ext.exportPdf(out.id!, { pdfPageSize: 'a4', pdfMargins: 'none', pdfSmaller: false });
   expect(name).toMatch(/\.pdf$/);
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   const dir = mkdtempSync(join(tmpdir(), 'lc-pdf-'));
@@ -94,7 +94,7 @@ test('continuous-page PDF uses the image size at its DPI', async ({ ext }) => {
   const { tabId } = await ext.open('article.html');
   const out = await ext.capture(tabId, { mode: 'region', region: { x: 0, y: 0, width: 1280, height: 3000 }, settings: { quality: 2, ocrMode: 'demand' } });
   expect(out.ok, out.error).toBe(true);
-  const { pdf, plan } = await ext.exportPdf(out.id!, { pdfPaper: 'continuous', maxSegmentHeight: 16000 });
+  const { pdf, plan } = await ext.exportPdf(out.id!, { pdfPageSize: 'continuous', maxSegmentHeight: 16000 });
   const doc = await pdfjs(pdf);
   expect(doc.pages.length).toBe(1);
   expect(plan.segments.length).toBe(1);

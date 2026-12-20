@@ -177,3 +177,76 @@ test('download menu: choosing a format in Download options updates the main butt
   await expect(p2.getByRole('button', { name: 'Download PDF' }).first()).toBeVisible();
   await ext.sw.evaluate(() => (globalThis as any).__lcTest.saveSettings({ downloadFormat: 'png', pdfStamp: false }));
 });
+
+test('PDF page breaks: drag with snapping, exact placement, undo, reset, and page size', async ({ ext }) => {
+  const { tabId } = await ext.open('paged.html');
+  const cap = await ext.capture(tabId, { mode: 'full', settings: { quality: 1, ocrMode: 'demand' } });
+  expect(cap.ok, cap.error).toBe(true);
+  await ext.sw.evaluate(() => (globalThis as any).__lcTest.saveSettings({ downloadFormat: 'pdf', pdfPageSize: 'fit' }));
+  const p = await openResult(ext, cap.id!);
+  const lines = p.locator('.cut');
+  const rows = async () => (await lines.evaluateAll((els) => els.map((e) => Number(e.getAttribute('aria-valuenow'))))) as number[];
+  await expect(lines.first()).toBeVisible();
+  const auto = await rows();
+  expect(auto.length).toBeGreaterThan(3);
+  await expect(p.locator('.cut.through')).toHaveCount(0);
+  const rec = await ext.record(cap.id!);
+  const z = (await p.locator('.canvas').boundingBox())!.width / rec.width;
+  const cutsWord = (y: number) => rec.words.some((w: { y: number; h: number }) => y > w.y + 1 && y < w.y + w.h - 1);
+
+  const drag = async (i: number, dy: number, alt = false) => {
+    const line = lines.nth(i);
+    await line.scrollIntoViewIfNeeded();
+    const b = (await line.boundingBox())!;
+    await p.mouse.move(b.x + b.width / 2, b.y + 6);
+    await p.mouse.down();
+    if (alt) await p.keyboard.down('Alt');
+    for (let k = 1; k <= 4; k++) await p.mouse.move(b.x + b.width / 2, b.y + 6 + (dy * z * k) / 4);
+    await p.mouse.up();
+    if (alt) await p.keyboard.up('Alt');
+    await p.waitForTimeout(600);
+  };
+
+  // The break lands on a clear row near the pointer; pages above stay put, those below are planned again.
+  await drag(1, -260);
+  const moved = await rows();
+  expect(moved[0]).toBe(auto[0]);
+  expect(Math.abs(moved[1] - (auto[1] - 260))).toBeLessThan(120);
+  expect(cutsWord(moved[1])).toBe(false);
+  await expect(p.locator('.cut.through')).toHaveCount(0);
+
+  // Alt places it exactly, even through a word, and the line says so.
+  // (The nearest word above, so the page doesn't scroll during the drag.)
+  const word = rec.words.filter((w: { y: number; h: number }) => w.y + w.h < moved[1] - 60).sort((a: { y: number }, b: { y: number }) => b.y - a.y)[0];
+  await drag(1, Math.round(word.y + word.h / 2) - moved[1], true);
+  const exact = await rows();
+  expect(Math.abs(exact[1] - (word.y + word.h / 2))).toBeLessThanOrEqual(word.h / 2);
+  await expect(p.locator('.cut.through')).toHaveCount(1);
+  await expect(p.locator('.cut.through')).toContainText('Cuts through content');
+
+  // The arrow keys move one row at a time.
+  await lines.nth(1).focus();
+  await p.keyboard.press('ArrowDown');
+  await expect.poll(async () => (await rows())[1]).toBe(exact[1] + 1);
+
+  // Undo steps back through each change, then Reset returns to the automatic breaks (and can be undone too).
+  await p.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(rows).toEqual(exact);
+  await p.keyboard.press('ControlOrMeta+z');
+  await expect.poll(rows).toEqual(moved);
+  await p.getByRole('button', { name: 'Reset page breaks' }).click();
+  await expect.poll(rows).toEqual(auto);
+  await p.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(rows).toEqual(moved);
+
+  // Another page size keeps the user's own break.
+  await p.getByRole('button', { name: 'Choose format' }).click();
+  await p.getByRole('menuitem', { name: /Download options/ }).click();
+  await expect(p.getByLabel('Page size')).toHaveValue('fit');
+  await p.getByLabel('Page size').selectOption('a4');
+  await expect(p.getByText('Blank areas between sections stretch or shrink')).toBeVisible();
+  await expect.poll(async () => (await rows()).includes(moved[1])).toBe(true);
+  expect((await ext.sw.evaluate(() => (globalThis as any).__lcTest.loadSettings())).pdfPageSize).toBe('a4');
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+  await ext.sw.evaluate(() => (globalThis as any).__lcTest.saveSettings({ downloadFormat: 'png', pdfPageSize: 'fit' }));
+});

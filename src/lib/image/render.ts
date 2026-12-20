@@ -1,5 +1,6 @@
 import { getBlob } from '../storage/db';
-import type { CaptureRecord, Placement, Rect } from '../types';
+import type { CaptureRecord, Interval, Placement, Rect } from '../types';
+import type { RowScan } from './pages';
 
 /**
  * Renders any area of a capture's master image straight from the stored
@@ -115,4 +116,92 @@ export function rowEnergyFrom(src: TileSource, placements: Placement[], area: Re
     }
     return out;
   };
+}
+
+const scans = new WeakMap<TileSource, Map<string, Promise<RowScan>>>();
+
+/** Looks at every row of `area` once (the result is kept as long as the tile source): blank runs, busyness, background colour. */
+export function scanRows(src: TileSource, placements: Placement[], area: Rect): Promise<RowScan> {
+  const key = [area.x, area.y, area.width, area.height].join();
+  let known = scans.get(src);
+  if (!known) scans.set(src, (known = new Map()));
+  let p = known.get(key);
+  if (!p) {
+    p = scan(src, placements, area);
+    p.catch(() => known.delete(key));
+    known.set(key, p);
+  }
+  return p;
+}
+
+async function scan(src: TileSource, placements: Placement[], area: Rect): Promise<RowScan> {
+  const W = Math.round(area.width);
+  const H = Math.round(area.height);
+  const busy = new Float32Array(H);
+  const blank: Interval[] = [];
+  const colours = new Map<number, number>();
+  const step = Math.max(1, Math.ceil(W / 256));
+  let above: Uint32Array | null = null;
+  let start = -1;
+  for (let top = 0; top < H; top += 1024) {
+    const h = Math.min(1024, H - top);
+    const bytes = readPixels(await renderArea(src, placements, { x: area.x, y: area.y + top, width: W, height: h })).data;
+    const px = new Uint32Array(bytes.buffer, bytes.byteOffset, W * h);
+    for (let r = 0; r < h; r++) {
+      const y = top + r;
+      const o = r * W;
+      let same = above !== null;
+      for (let x = 0; same && x < W; x++) same = px[o + x] === above![x];
+      above = px.subarray(o, o + W);
+      if (same) {
+        if (start < 0) start = y - 1;
+      } else {
+        if (start >= 0 && y - start > 2) blank.push([start, y]);
+        start = -1;
+        let s = 0;
+        let s2 = 0;
+        let n = 0;
+        for (let x = 0; x < W; x += step, n++) {
+          const i = (o + x) * 4;
+          const l = 0.299 * bytes[i] + 0.587 * bytes[i + 1] + 0.114 * bytes[i + 2];
+          s += l;
+          s2 += l * l;
+        }
+        busy[y] = 2 + 6 * Math.min(1, Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)) / 40);
+      }
+      if (y % 8 === 0) for (let x = step >> 1; x < W; x += step * 4) colours.set(px[o + x], (colours.get(px[o + x]) ?? 0) + 1);
+    }
+  }
+  if (start >= 0 && H - start > 2) blank.push([start, H]);
+  // The first row of a blank run is as blank as the rest.
+  for (const [a] of blank) busy[a] = 0;
+  let background = 0xffffff;
+  let most = 0;
+  for (const [c, n] of colours) if (n > most) (most = n), (background = c);
+  return { blank, busy, background: [background & 255, (background >>> 8) & 255, (background >>> 16) & 255] };
+}
+
+/** The same page with its blank strips at their new height. Every blank strip is one repeated row, so nothing is blurred. */
+export function restack(page: OffscreenCanvas, strips: { y: number; h: number; out: number }[], top: number): OffscreenCanvas {
+  const W = page.width;
+  const canvas = new OffscreenCanvas(W, strips.reduce((n, s) => n + s.out, 0));
+  const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb', willReadFrequently: true })!;
+  ctx.imageSmoothingEnabled = false;
+  let at = 0;
+  for (const s of strips) {
+    if (s.out === s.h) ctx.drawImage(page, 0, s.y - top, W, s.h, 0, at, W, s.h);
+    else if (s.out > 0) ctx.drawImage(page, 0, s.y - top, W, 1, 0, at, W, s.out);
+    at += s.out;
+  }
+  return canvas;
+}
+
+/** Colour of a picture's last row if most of it is one colour, otherwise null. */
+export function edgeColour(canvas: OffscreenCanvas): [number, number, number] | null {
+  const d = canvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, canvas.height - 1, canvas.width, 1, { colorSpace: 'srgb' }).data;
+  const px = new Uint32Array(d.buffer, d.byteOffset, canvas.width);
+  const count = new Map<number, number>();
+  for (const c of px) count.set(c, (count.get(c) ?? 0) + 1);
+  for (const [c, n] of count) if (n >= px.length * 0.6) return [c & 255, (c >>> 8) & 255, (c >>> 16) & 255];
+  return null;
 }

@@ -7,8 +7,9 @@ import { join } from 'node:path';
 
 const dir = process.argv[2] ?? 'dist/chrome-mv3';
 const CDN = /https:\/\/cdn\.jsdelivr\.net\/npm\//g;
-// Strings that look like URLs but are never fetched: XML namespaces and a source comment.
-const ALLOWED = [/^http:\/\/www\.w3\.org\//, /^https:\/\/github\.com\/Hopding\/pdf-lib/];
+// Strings that look like URLs but are never fetched: XML namespaces, a source comment, and the
+// privacy policy link, which opens only when the user clicks it.
+const ALLOWED = [/^https:\/\/hushshot\.app\/privacy\.html$/, /^http:\/\/www\.w3\.org\//, /^https:\/\/github\.com\/Hopding\/pdf-lib/];
 
 const files = [];
 const walk = (d) => {

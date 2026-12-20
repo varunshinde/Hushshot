@@ -6,6 +6,7 @@ import { loadSettings, saveSettings, type Settings } from '../../lib/settings';
 import { getBlob, listCaptures } from '../../lib/storage/db';
 import type { CaptureMode, CaptureSummary } from '../../lib/types';
 import { listRecordings, type RecordingMeta } from '../../record/store';
+import { PrivacyNote, usePrivacyNote } from '../shared/PrivacyNote';
 import { fmtBytes, fmtDate, fmtDuration, fmtPx } from '../shared/format';
 import { IconArea, IconDelete, IconElement, IconGear, IconLock, IconMic, IconPause, IconPlay, IconRecord, IconScreen, IconStop, IconVisible } from '../shared/icons';
 import { tj } from '../../i18n/jsx';
@@ -41,11 +42,22 @@ const SMALL_MODES: { mode: CaptureMode; label: () => string; Icon: typeof IconVi
   { mode: 'element', label: () => t('popup.mode.element'), Icon: IconElement },
 ];
 
+/** A heading with a link to the full list. */
+const ListHeading = ({ title, show }: { title: string; show: 'captures' | 'recordings' }) => (
+  <div class="row list-heading">
+    <h2 class="grow">{title}</h2>
+    <a href={chrome.runtime.getURL(`/library.html#${show}`)} target="_blank" rel="noreferrer" aria-label={`${title}: ${t('popup.seeAll')}`}>
+      {t('popup.seeAll')}
+    </a>
+  </div>
+);
+
 export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [tab, setTab] = useState<chrome.tabs.Tab | null>(null);
   const [measure, setMeasure] = useState<Measure | null>(null);
   const [tipsSeen, setTipsSeen] = useState(true);
+  const privacy = usePrivacyNote();
   const [shortcuts, setShortcuts] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -207,7 +219,9 @@ export function App() {
         </button>
       </header>
 
-      {!tipsSeen && (
+      {privacy.show && <PrivacyNote onDone={privacy.dismiss} />}
+      {/* One thing at a time: the tips follow once the privacy note is read. */}
+      {!tipsSeen && privacy.show === false && (
         <section class="tips" aria-label={t('popup.tips')}>
           <p>{tj('popup.tips.welcome', { welcome: <b>{t('popup.tips.welcomeWord')}</b> })}</p>
           <ul>
@@ -317,7 +331,7 @@ export function App() {
 
       {recent.length > 0 && (
         <section aria-label={t('popup.recent.label')}>
-          <h2>{t('popup.recent')}</h2>
+          <ListHeading title={t('popup.recent')} show="captures" />
           <ul class="recent">
             {recent.map((c) => (
               <li key={c.id}>
@@ -333,7 +347,7 @@ export function App() {
 
       {recordings.length > 0 && (
         <section aria-label={t('popup.recordings.label')}>
-          <h2>{t('popup.recordings')}</h2>
+          <ListHeading title={t('popup.recordings')} show="recordings" />
           <ul class="recordings">
             {recordings.map((r) => (
               <li key={r.id}>

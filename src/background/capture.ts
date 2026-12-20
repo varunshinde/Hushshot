@@ -2,8 +2,8 @@ import { geomForShot, planScrolls, type PlannedShot } from '../lib/capture/plan'
 import { FILE_URL_MESSAGE, restrictionReason } from '../lib/capture/restricted';
 import { broadcast } from '../lib/messages';
 import { loadSettings, type Settings } from '../lib/settings';
-import { newId, putBlob, putCapture } from '../lib/storage/db';
-import type { CaptureMode, CaptureRecord, Interval, Rect, TileGeom, TileRef, Word } from '../lib/types';
+import { deleteCapture, deleteLeftoverBlobs, newId, putBlob, putCapture } from '../lib/storage/db';
+import type { CaptureMode, CaptureRecord, Interval, LayoutUnit, Rect, TileGeom, TileRef, Word } from '../lib/types';
 import type { ScrollState } from '../content';
 import type { FrameBox } from '../content/frames';
 import { callContent, CaptureError, injectContent, type PageTarget } from './content-call';
@@ -12,6 +12,7 @@ import { ScrollEngine } from './engines/scroll';
 import { CaptureCancelled, type CaptureEngine } from './engines/types';
 import { findFramedPage, holdFrames, placeFrame, stateInTab, type FramedPage, type FramePlace } from './frames';
 import { finalizeInOffscreen } from './offscreen';
+import { deleteLeftoverVideo } from '../record/store';
 import { tc } from '../i18n/core';
 
 export interface CaptureRequest {
@@ -38,7 +39,7 @@ const MAX_CANVAS_SIDE = 16384;
 const OVERLAP_CSS = { cdp: 24, scroll: 64 } as const;
 const SETTLE_MS = { cdp: 40, scroll: 60 } as const;
 
-let active: { tabId: number; cancelled: boolean } | null = null;
+let active: { tabId: number; since: number; cancelled: boolean } | null = null;
 
 export function cancelActive(tabId?: number): boolean {
   if (!active || (tabId !== undefined && active.tabId !== tabId)) return false;
@@ -48,6 +49,12 @@ export function cancelActive(tabId?: number): boolean {
 
 export function isCapturing(): boolean {
   return active !== null;
+}
+
+/** Delete stored files that belong to no capture or recording, leaving a running one alone. */
+export async function cleanUp(): Promise<number> {
+  const before = active?.since ?? Date.now();
+  return (await deleteLeftoverBlobs(before)) + (await deleteLeftoverVideo(before));
 }
 
 async function pickEngine(s: Settings): Promise<{ engine: CaptureEngine; note?: string }> {
@@ -82,7 +89,7 @@ export async function runCapture(req: CaptureRequest): Promise<CaptureOutcome> {
     return { ok: false, error: (e as Error).message, code: 'no-tab' };
   }
   const tabId = tab.id!;
-  active = { tabId, cancelled: false };
+  active = { tabId, since: Date.now(), cancelled: false };
   setBadge(tabId, '…');
   let failed = false;
   try {
@@ -144,9 +151,11 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
   let words: Word[] = [];
   let forbidden: Interval[] = [];
   let ocrRegions: Rect[] = [];
+  let units: LayoutUnit[] = [];
 
   // Each tile is saved while the page moves to the next one.
   let saving: Promise<void> = Promise.resolve();
+  let complete = false;
   try {
     await engine.begin(tabId, tab.windowId, settings);
     const hide = [
@@ -313,13 +322,17 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
       tag: w.tag,
     }));
     forbidden = text.forbidden.map(([a, b]) => [a * scale, b * scale] as Interval);
+    units = text.units.map((u) => ({ kind: u.kind, x: u.x * scale, y: u.y * scale, width: u.width * scale, height: u.height * scale }));
     ocrRegions = text.ocrRegions.map((r) => ({ x: r.x * scale, y: r.y * scale, width: r.width * scale, height: r.height * scale }));
+    complete = geoms.length > 0;
   } finally {
-    await saving.catch(() => {}); // so a cancelled capture's cleanup finds every tile
+    await saving.catch(() => {}); // so the cleanup below finds every tile
     await callContent(page, 'restore').catch(() => {});
     // Without a frame this still clears a marker left by a search that failed.
     for (const host of [...(framed?.hosts ?? [{ tabId }])].reverse()) await callContent(host, 'releaseFrame').catch(() => {});
     await engine.end().catch(() => {});
+    // Cancelled or failed: keep none of its pictures.
+    if (!complete) await deleteCapture(id).catch(() => {});
   }
 
   if (!geoms.length) throw new CaptureError(tc('bg.emptyArea'), 'empty');
@@ -340,18 +353,26 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
     geoms,
     placements: [],
     forbidden,
+    units,
     ocrRegions,
     words,
     crop: null,
     splits: null,
+    pdfBreaks: null,
     warnings,
     status: 'finalizing',
     ocr: { status: 'pending', progress: 0 },
     sourceTabId: tabId,
     tileBytes,
   };
-  await putCapture(rec);
-  await finalizeInOffscreen(id, settings);
+  try {
+    await putCapture(rec);
+    await finalizeInOffscreen(id, settings);
+  } catch (e) {
+    // It can't be opened without this step, so don't leave it behind.
+    await deleteCapture(id).catch(() => {});
+    throw e;
+  }
   if (req.openPreview ?? settings.openPreview) {
     await chrome.tabs.create({ url: chrome.runtime.getURL(`/preview.html?id=${encodeURIComponent(id)}`), index: tab.index + 1, openerTabId: tabId });
   }

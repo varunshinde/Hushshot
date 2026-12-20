@@ -16,6 +16,7 @@ import { LANGS, langInfo, resolveLang, type LangPref } from '../../i18n/langs';
 import { onLanguageChange } from '../../i18n/page';
 import { t } from '../../i18n/t';
 import { qualityLabel } from '../shared/labels';
+import { PRIVACY_URL } from '../shared/PrivacyNote';
 
 type Opt<T> = [T, string][];
 type Tab = 'general' | 'shortcuts' | 'advanced' | 'backup';
@@ -151,7 +152,12 @@ export function App() {
             {tabName(id)}
           </a>
         ))}
-        <p class="privacy">{t('opt.privacy')}</p>
+        <p class="privacy">
+          {t('opt.privacy')}{' '}
+          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+            {t('privacy.policy')}
+          </a>
+        </p>
       </nav>
 
       <main>
@@ -217,8 +223,9 @@ export function App() {
                   ['webp', t('opt.downloadFormat.webp')],
                 ])}
               </Row>
-              <Row id="pdfPaper" name={t('opt.pdfPaper')}>
-                {sel('pdfPaper', [
+              <Row id="pdfPageSize" name={t('opt.pdfPaper')} help={t('opt.pdfPaper.help')}>
+                {sel('pdfPageSize', [
+                  ['fit', t('opt.pdfPaper.fit')],
                   ['a4', 'A4'],
                   ['letter', t('opt.pdfPaper.letter')],
                   ['legal', t('opt.pdfPaper.legal')],
@@ -455,6 +462,11 @@ export function App() {
                   {t('opt.import')}
                   <input type="file" accept="application/json,.json" class="sr-only" onChange={(e) => importJson(e.currentTarget.files?.[0])} />
                 </label>
+              </Row>
+            </Group>
+            <Group title={t('lib.title')}>
+              <Row name={t('opt.library')} help={t('opt.library.help')}>
+                <button onClick={() => chrome.tabs.create({ url: chrome.runtime.getURL('/library.html') })}>{t('opt.library.open')}</button>
               </Row>
             </Group>
             <Group title={t('group.reset')}>
