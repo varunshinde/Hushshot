@@ -28,7 +28,8 @@
   }
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+/* Without text-size-adjust, Safari enlarges paragraphs but not lists on wide iPhone screens. */
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--font); }
 img { max-width: 100%; height: auto; display: block; }
@@ -185,13 +186,15 @@ footer.site .marks p { margin: 0; max-width: 90ch; }
 @media print { .toc-open { display: none; } }
 
 @media (max-width: 860px) {
-  .tour, .split-2 { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .split-2 { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .tour figure { max-width: 340px; }
   .steps, .grid, .privacy, .install, .feature, .feature.flip, .pair { grid-template-columns: minmax(0, 1fr); }
   .feature.flip .copy { order: 0; }
   .perm li { grid-template-columns: 1fr; gap: 2px; }
   section.band { padding: 52px 0; }
 }
+@media (max-width: 720px) { .tour { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+@media (max-width: 480px) { .hero { padding-top: 32px; } .hero .wrap { gap: 18px; } }
 
 /* Spacing helpers (the site has no inline styles, so its Content Security Policy can forbid them). */
 .gap-top { margin-top: 26px; }
