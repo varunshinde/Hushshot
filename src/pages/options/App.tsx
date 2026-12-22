@@ -17,6 +17,7 @@ import { onLanguageChange } from '../../i18n/page';
 import { t } from '../../i18n/t';
 import { qualityLabel } from '../shared/labels';
 import { PRIVACY_URL } from '../shared/PrivacyNote';
+import { openReportPage, openReviewPage } from '../../lib/review';
 
 type Opt<T> = [T, string][];
 type Tab = 'general' | 'shortcuts' | 'advanced' | 'backup';
@@ -278,6 +279,14 @@ export function App() {
                   ['auto', t('opt.ocrMode.auto')],
                   ['demand', t('opt.ocrMode.demand')],
                 ])}
+              </Row>
+            </Group>
+            <Group title={t('group.feedback')}>
+              <Row name={t('opt.rate')} help={t('opt.rate.help')}>
+                <button onClick={openReviewPage}>{t('opt.rate.button')}</button>
+              </Row>
+              <Row name={t('review.report')} help={t('opt.report.help')}>
+                <button onClick={openReportPage}>{t('opt.report.button')}</button>
               </Row>
             </Group>
           </>

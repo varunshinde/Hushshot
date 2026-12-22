@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0 (2026-12-21): Rate Hushshot
+
+- **Rate Hushshot:** after about a week of regular use, a small pop-up asks for a rating once you've saved or copied something. It never appears during a capture, a recording or an edit, or soon after an error. Choose **Not now** and it asks once more after 90 days, then never again.
+- **Rate Hushshot** and **Report a problem** are also in **Settings → General**.
+- When to ask is decided on your computer. There are still no analytics and no network requests; the store opens only when you click.
+- **Safer building blocks:** packages with known security fixes are updated.
+
 ## 0.9.0 (2026-12-20): PDF pages that fit, and a list of everything you've saved
 
 - **PDF pages fit their content.** The new page size **Fit content**, now the default, makes each page as tall as what's on it, so there's no empty space at the bottom. A4, US Letter, Legal and one long page are still there.

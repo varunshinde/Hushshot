@@ -32,6 +32,8 @@ import { toMarkdown, toPlainText, wordsForArea, wordsInRect } from '../../lib/te
 import type { CaptureRecord, PageBreak, Rect, Word } from '../../lib/types';
 import { fmtBytes, fmtDate, fmtPx } from '../shared/format';
 import { PrivacyNote, usePrivacyNote } from '../shared/PrivacyNote';
+import { ReviewPrompt, useReview } from '../shared/ReviewPrompt';
+import { noteError } from '../../lib/review';
 import { IconChevron, IconClose, IconCopy, IconCrop, IconDownload, IconHand, IconMinus, IconMore, IconPlus, IconSelectText, IconText } from '../shared/icons';
 import { Viewer, type Tool } from './Viewer';
 import { exportWords } from '../../annotate/apply';
@@ -76,6 +78,10 @@ async function download(file: ExportedFile, folder: string) {
 const ERROR_HELP = ['restricted', 'busy', 'no-tab', 'missing'];
 
 function ErrorPage({ code, message }: { code: string; message: string }) {
+  // Something really went wrong (not just a page Chrome keeps off limits): no asking for a rating for a while.
+  useEffect(() => {
+    if (!ERROR_HELP.includes(code)) noteError().catch(() => {});
+  }, [code]);
   return (
     <main class="error-page">
       <img src="/icons/icon-48.png" width="40" height="40" alt="" />
@@ -131,6 +137,7 @@ function Preview({ id }: { id: string }) {
   const privacy = usePrivacyNote();
   const [panel, setPanel] = useState<string | null>(null);
   const [annotating, setAnnotating] = useState(false);
+  const review = useReview(() => annotating || editing || !!busy || !!menu || privacy.show !== false || !!rec?.warnings.length);
   /** PDF page breaks before each change made by hand. */
   const [undo, setUndo] = useState<(PageBreak[] | null)[]>([]);
   const edition = useEdition();
@@ -284,6 +291,7 @@ function Preview({ id }: { id: string }) {
       await fn((progress) => setBusy({ label, progress }));
     } catch (e) {
       flash(t('pv.failed', { action: label, error: (e as Error).message }), 'err');
+      review.failed();
     } finally {
       setBusy(null);
     }
@@ -333,6 +341,7 @@ function Preview({ id }: { id: string }) {
   const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   {
     const onKey = (e: KeyboardEvent) => {
+      if (review.open) return;
       if ((e.target as HTMLElement).closest('input, textarea, select')) return;
       const mod = e.metaKey || e.ctrlKey;
       if (annotating && rec) {
@@ -450,6 +459,7 @@ function Preview({ id }: { id: string }) {
         else for (const file of files) await download(file, settings.downloadFolder);
       }
       flash(settings.downloadFolder ? t('pv.savedTo', { folder: settings.downloadFolder }) : t('pv.saved'));
+      review.saved();
     });
 
   const pickFormat = async (f: ExportFormat) => {
@@ -465,6 +475,7 @@ function Preview({ id }: { id: string }) {
           const blob = await canvas.convertToBlob({ type: 'image/png' });
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
           flash(t('pv.imageCopied'));
+          review.saved();
         })
       : flash(t('pv.tooLargeToCopy'), 'err');
 
@@ -472,6 +483,7 @@ function Preview({ id }: { id: string }) {
     if (!words.length) return flash(t('pv.noText'), 'err');
     await navigator.clipboard.writeText(toPlainText(words));
     flash(t('pv.copiedWords', { count: words.length }));
+    review.saved();
   };
   actions.current = { download: () => doExport(), copyImage, copyText, undoBreak };
 
@@ -482,6 +494,7 @@ function Preview({ id }: { id: string }) {
       const name = buildFilename(settings.filenameTemplate, { title: rec.title, date: new Date(rec.createdAt), ext: kind });
       await download({ name, blob: new Blob([body], { type: kind === 'md' ? 'text/markdown' : 'text/plain' }) }, settings.downloadFolder);
       flash(t(kind === 'md' ? 'pv.savedMd' : 'pv.savedTxt'));
+      review.saved();
     });
 
   const vectorPdf = () =>
@@ -491,6 +504,7 @@ function Preview({ id }: { id: string }) {
       const blob = await getBlob(key);
       if (!blob) throw new Error('PDF missing');
       await download({ name: buildFilename(settings.filenameTemplate, { title: `${rec.title} (print)`, date: new Date(rec.createdAt), ext: 'pdf' }), blob }, settings.downloadFolder);
+      review.saved();
     });
 
   const runOcr = () => {
@@ -863,6 +877,7 @@ function Preview({ id }: { id: string }) {
           {toast.text}
         </div>
       )}
+      {review.open && <ReviewPrompt onClose={review.close} />}
     </div>
   );
 }

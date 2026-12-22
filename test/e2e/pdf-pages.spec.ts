@@ -1,4 +1,4 @@
-import { decode, expect, test } from './harness';
+import { BASE, decode, expect, test } from './harness';
 
 /**
  * Multi-page PDF quality on a page with mixed content: page breaks never cut
@@ -128,7 +128,7 @@ test('"page address and date" footer on every page, below the image', async ({ e
     const items = (tc.items as any[]).filter((it) => 'str' in it);
     const footer = items.filter((it) => it.transform[5] < 18);
     const text = footer.map((it) => it.str).join(' ');
-    expect(text).toContain('127.0.0.1:4517/paged.html');
+    expect(text).toContain(`${BASE.replace('http://', '')}/paged.html`);
     expect(text).toContain(`Page ${i} of ${plan.segments.length}`);
     // The image sits above the footer band.
     expect(pages[i - 1].img.y).toBeGreaterThanOrEqual(18 - 0.5);

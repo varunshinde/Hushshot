@@ -42,6 +42,7 @@ async function overflow(page: Page): Promise<string[]> {
 }
 
 test('every screen in every language', async ({ ext }) => {
+  ext.context.setDefaultTimeout(30_000); // a missing screen fails quickly instead of using up the whole test
   const report: string[] = [];
   const shot = async (page: Page, lang: string, name: string, el?: string) => {
     mkdirSync(join(OUT, lang), { recursive: true });
@@ -132,6 +133,20 @@ test('every screen in every language', async ({ ext }) => {
     await pv.waitForTimeout(600);
     await shot(pv, code, 'result-private-info');
     await pv.close();
+
+    // The rating pop-up, for a regular user who just saved a file, and after a low rating.
+    await hooks.evaluate(() => chrome.storage.local.set({ review: { first: Date.now() - 864e6, saves: 4, days: ['2020-01-01', '2020-01-02'], asks: 0 } }));
+    const rate = await ext.context.newPage();
+    await rate.setViewportSize({ width: 1000, height: 640 });
+    await rate.goto(`chrome-extension://${ext.extId}/preview.html?id=${cap.id}`);
+    await rate.locator('.canvas').waitFor();
+    await rate.locator('.top button.primary').first().click(); // Download: waits until it's ready
+    await rate.locator('dialog.review').waitFor();
+    await rate.waitForTimeout(400);
+    await shot(rate, code, 'review');
+    await rate.locator('.stars button').nth(1).click();
+    await shot(rate, code, 'review-low');
+    await rate.close();
 
     // The recording's own page and the window/screen recorder.
     const recPage = await ext.context.newPage();

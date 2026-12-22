@@ -214,6 +214,7 @@ Click **Window or screen** in the menu. A small recorder window opens; click **C
 - **Minimal permissions.** No host permissions: Hushshot only touches a tab when you click its icon or press a shortcut. Sharp mode needs Chrome's *debugger* permission, which brings a broad-sounding install warning; it's only used on the tab you capture. Every permission is explained in [PERMISSIONS.md](PERMISSIONS.md).
 - **Checked by tests.** The end-to-end tests record every request from every part of the extension and fail on anything that isn't a bundled file.
 - Captures and recordings are stored only in the extension's local storage in your Chrome profile, until you delete them. **See all** in the menu lists every one of them, and can delete them all. The [privacy policy](https://hushshot.app/privacy.html) says exactly what is kept.
+- **Asking for a rating uses no analytics.** After about a week of regular use, Hushshot asks once whether you'd like to rate it, and at most once more 90 days later. It decides on your computer, from a few counts that never leave it, and the store opens only if you click.
 
 ## Development
 

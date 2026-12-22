@@ -3,6 +3,7 @@ import { buildFilename, withFolder } from '../../lib/export/filename';
 import { loadSettings, saveSettings } from '../../lib/settings';
 import { deleteRecording, getRecording, mp4Copy, readVideo, type RecordingMeta } from '../../record/store';
 import { PrivacyNote, usePrivacyNote } from '../shared/PrivacyNote';
+import { ReviewPrompt, useReview } from '../shared/ReviewPrompt';
 import { fmtBytes, fmtDate, fmtDuration } from '../shared/format';
 import { IconDelete, IconDownload, IconMic, IconRecord } from '../shared/icons';
 import { RecordingTools } from './edition';
@@ -59,6 +60,7 @@ function Player({ id }: { id: string }) {
   // Converting a WebM recording to MP4: progress 0–1, or null when idle.
   const [converting, setConverting] = useState<number | null>(null);
   const privacy = usePrivacyNote();
+  const review = useReview(() => converting !== null || privacy.show !== false || meta?.status === 'recovered');
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -99,6 +101,7 @@ function Player({ id }: { id: string }) {
     if (!url) return;
     await save(url, isMp4 ? 'mp4' : 'webm');
     setMsg({ text: t('rec.saved') });
+    review.saved();
   };
   /** A WebM recording as MP4: converted on this computer the first time, then kept. */
   const downloadMp4 = async () => {
@@ -114,9 +117,13 @@ function Player({ id }: { id: string }) {
       // The download has its own copy once it starts.
       setTimeout(() => URL.revokeObjectURL(href), 60_000);
       setMsg({ text: t('rec.savedMp4') });
+      review.saved();
     } catch (e) {
       if ((e as DOMException).name === 'AbortError') setMsg({ text: t('rec.convertCancelled') });
-      else setMsg({ text: t('rec.convertFailed', { error: (e as Error).message }), err: true });
+      else {
+        setMsg({ text: t('rec.convertFailed', { error: (e as Error).message }), err: true });
+        review.failed();
+      }
     } finally {
       setConverting(null);
       abortRef.current = null;
@@ -187,6 +194,7 @@ function Player({ id }: { id: string }) {
               aria-label={t('common.recording')}
               onLoadedMetadata={(e) => e.currentTarget.videoWidth > 0 && setSize({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
             /> : <p class="muted">{t('rec.preparing')}</p>}</div>
+      {review.open && <ReviewPrompt onClose={review.close} />}
     </main>
   );
 }
