@@ -10,7 +10,7 @@ Hushshot asks for the smallest set of permissions that makes each feature work. 
 |---|---|---|
 | `activeTab` | Grants temporary access to the tab you're on, **only** when you click the toolbar icon or press a Hushshot shortcut. Used to inject the capture script and to call `tabs.captureVisibleTab`. | No access to any other tab, and none until you invoke Hushshot. Access ends when the tab navigates. |
 | `scripting` | Injects the capture script (`capture.js`) into the active tab on demand: page preparation, the region/element pickers, layout measurement and the DOM text layer. | Only works on tabs `activeTab` has granted. Nothing is injected automatically; there are no declared content scripts. |
-| `storage` | Saves your settings (quality, PDF options, …) in `chrome.storage.local`, and a few counts used only to choose a good moment to ask for a rating. | Never used for image data. |
+| `storage` | Saves your settings (quality, PDF options, …) in `chrome.storage.local`, and a few usage counts, used only to decide when to show an occasional message. | Never used for image data. |
 | `unlimitedStorage` | Captures (lossless PNG tiles, often tens of MB) are kept in the extension's IndexedDB. Without this, Chrome's quota could evict them. | Stays inside the browser profile. |
 | `offscreen` | Creates a hidden extension page that stitches tiles and runs Tesseract OCR in a Web Worker. The service worker can't start Workers or do heavy canvas work reliably. | The offscreen document can only use `chrome.runtime` messaging. |
 | `downloads` | Saves exported files (PNG, JPEG, WebP, PDF, ZIP, text, Markdown, MP4 and WebM) to your Downloads folder, optionally in a subfolder. | Only for files you export. |

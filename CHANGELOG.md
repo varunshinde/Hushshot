@@ -1,11 +1,10 @@
 # Changelog
 
-## 0.10.0 (2026-12-21): Rate Hushshot
+## 0.10.0 (2026-12-21): Small improvements
 
-- **Rate Hushshot:** after about a week of regular use, a small pop-up asks for a rating once you've saved or copied something. It never appears during a capture, a recording or an edit, or soon after an error. Choose **Not now** and it asks once more after 90 days, then never again.
-- **Rate Hushshot** and **Report a problem** are also in **Settings → General**.
-- When to ask is decided on your computer. There are still no analytics and no network requests; the store opens only when you click.
-- **Safer building blocks:** packages with known security fixes are updated.
+- **Feedback** options in Settings, including a quick way to get help.
+- **Security updates** for the packages Hushshot is built with.
+- Small improvements.
 
 ## 0.9.0 (2026-12-20): PDF pages that fit, and a list of everything you've saved
 
