@@ -514,6 +514,31 @@
   "lib.deleteFailed": "无法删除：{error}",
   "lib.empty": "还没有保存任何内容。您的截图和录制内容会显示在这里。",
   "lib.more": "显示更多",
+  "lib.search": "搜索标题、网址和文字",
+  "lib.reading": "正在读取已保存的文字… {percent}%",
+  "lib.results": {
+    "other": "{count} 个结果"
+  },
+  "lib.noResults": "未找到与“{query}”相关的内容。",
+  "lib.noResults.hint": "只有 Hushshot 识别过的图片文字才能搜到。已遮盖或裁掉的文字不会被搜索。",
+  "lib.used": "已占用此电脑 {size}",
+  "lib.sort": "排序方式",
+  "lib.sort.newest": "最新的在前",
+  "lib.sort.largest": "最大的在前",
+  "lib.older": "删除早于…",
+  "lib.older.days": {
+    "other": "{count} 天"
+  },
+  "lib.older.year": "1 年",
+  "lib.olderConfirm": {
+    "other": "要删除 {date} 之前保存的 {count} 项内容吗？此操作无法撤消。您已下载的文件会保留。"
+  },
+  "lib.olderNone": "这里没有 {date} 之前保存的内容。",
+  "pv.find": "“{query}”的匹配项",
+  "pv.find.count": "第 {n} 个，共 {total} 个",
+  "pv.find.prev": "上一个匹配项",
+  "pv.find.next": "下一个匹配项",
+  "pv.find.close": "隐藏匹配项",
   "title.options": "Hushshot 设置",
   "title.preview": "Hushshot 预览",
   "title.screenrec": "Hushshot 录制器",

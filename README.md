@@ -14,13 +14,11 @@ Hushshot is a private, offline screenshot and screen-recording extension (Manife
   <img src="docs/images/result.png" alt="The Hushshot result page with Download, Copy image and Copy text buttons and a zoom slider" width="900">
 </p>
 
-## New in 0.9.0
+## New in 0.11.0
 
-- **PDF pages that fit their content:** each page is as tall as what's on it, with no empty space at the bottom. A4, Letter and Legal are still there for printing.
-- **Smarter page breaks:** pictures, code, table rows and headings stay together where they fit on a page.
-- **Adjust pages by hand:** drag a line and it snaps to a clear spot, with undo.
-- **See everything you've saved:** one list of all captures and recordings, where you can delete any or all of them.
-- **Nothing left behind:** cancelled captures leave no pieces in the browser's storage.
+- **Search everything you've saved:** find a capture by its title, address or the words in it, in any language, and open it with every match highlighted.
+- **Free up space:** see how much space your captures and recordings take, sort by largest, and delete what's older than 30 days, 90 days or a year.
+- **Safer redaction of wrapped text:** long addresses and Chinese text that wrap over several lines are now found and hidden on every line.
 
 Earlier versions are in the [changelog](CHANGELOG.md).
 
@@ -35,6 +33,7 @@ Earlier versions are in the [changelog](CHANGELOG.md).
 | 🎥 **Record a tab, window or screen** | A tab in one click, with no screen picker, or any window or your whole screen. Sound and your voice, as sharp as your screen, with controls you can keep out of the video. Saved every second so a crash loses nothing. |
 | ✏️ **Mark up and redact** | Arrows, boxes, text, numbered steps, callouts and stamps. Blur, pixelate or black out private details, and the hidden pixels and text are really removed from every download. |
 | 🔤 **Text from anything** | Exact text from the page, plus offline OCR for images, canvas charts and video frames. |
+| 🔎 **Find it again** | Search every capture by title, address or the words in it. The search runs on your computer and isn't saved. |
 | 🔒 **Private by design** | Zero network requests, no remote code, minimal permissions. Everything is bundled, including the OCR model. |
 
 ## What it looks like
@@ -213,7 +212,7 @@ Click **Window or screen** in the menu. A small recorder window opens; click **C
 - **No remote code.** No `eval` and no downloaded scripts. The Content Security Policy is `script-src 'self' 'wasm-unsafe-eval'`.
 - **Minimal permissions.** No host permissions: Hushshot only touches a tab when you click its icon or press a shortcut. Sharp mode needs Chrome's *debugger* permission, which brings a broad-sounding install warning; it's only used on the tab you capture. Every permission is explained in [PERMISSIONS.md](PERMISSIONS.md).
 - **Checked by tests.** The end-to-end tests record every request from every part of the extension and fail on anything that isn't a bundled file.
-- Captures and recordings are stored only in the extension's local storage in your Chrome profile, until you delete them. **See all** in the menu lists every one of them, and can delete them all. The [privacy policy](https://hushshot.app/privacy.html) says exactly what is kept.
+- Captures and recordings are stored only in the extension's local storage in your Chrome profile, until you delete them. **See all** in the menu lists and searches every one of them, and can delete the old ones or all of them. What you search for isn't saved. The [privacy policy](https://hushshot.app/privacy.html) says exactly what is kept.
 
 ## Development
 
@@ -313,7 +312,7 @@ Only bundled languages are offered; nothing is downloaded at runtime. To add one
 - **Print-style PDF** prints the live tab, so the original tab must still be open.
 - **Width** is limited to 16,384 pixels; wider captures are narrowed with a warning.
 - **Copy image** works up to 16,384 px tall. For longer captures, crop first or download instead.
-- **Languages:** the page address and date printed at the bottom of PDF pages stay in English, because the built-in PDF font has only Latin letters. Text recognition (OCR) reads English text only.
+- **Languages:** the page address and date printed at the bottom of PDF pages stay in English, because the built-in PDF font has only Latin letters. Text recognition (OCR) reads English text only, so search finds words inside pictures only in English, and only after Hushshot has read them.
 
 ## Licence
 

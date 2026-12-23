@@ -523,6 +523,34 @@
   "lib.deleteFailed": "মোছা যায়নি: {error}",
   "lib.empty": "এখনও কিছু সেভ করা নেই। আপনার ক্যাপচার ও রেকর্ডিং এখানে দেখা যাবে।",
   "lib.more": "আরও দেখান",
+  "lib.search": "শিরোনাম, ঠিকানা ও শব্দ খুঁজুন",
+  "lib.reading": "সেভ করা টেক্সট পড়া হচ্ছে… {percent}%",
+  "lib.results": {
+    "one": "{count}টি ফলাফল",
+    "other": "{count}টি ফলাফল"
+  },
+  "lib.noResults": "“{query}”-এর জন্য কিছু পাওয়া যায়নি।",
+  "lib.noResults.hint": "ছবির ভেতরের শব্দ শুধু তখনই পাওয়া যায় যখন Hushshot সেগুলো পড়েছে। লুকানো বা ক্রপ করে বাদ দেওয়া টেক্সট খোঁজা হয় না।",
+  "lib.used": "এই কম্পিউটারে {size} ব্যবহৃত",
+  "lib.sort": "সাজান",
+  "lib.sort.newest": "নতুনগুলো আগে",
+  "lib.sort.largest": "বড়গুলো আগে",
+  "lib.older": "এর চেয়ে পুরোনো মুছুন…",
+  "lib.older.days": {
+    "one": "{count} দিন",
+    "other": "{count} দিন"
+  },
+  "lib.older.year": "1 বছর",
+  "lib.olderConfirm": {
+    "one": "{date}-এর আগে সেভ করা {count}টি আইটেম মুছবেন? এটি আর ফেরানো যাবে না। আপনার ডাউনলোড করা ফাইলগুলো থেকে যাবে।",
+    "other": "{date}-এর আগে সেভ করা {count}টি আইটেম মুছবেন? এগুলো আর ফেরানো যাবে না। আপনার ডাউনলোড করা ফাইলগুলো থেকে যাবে।"
+  },
+  "lib.olderNone": "এখানে {date}-এর আগে সেভ করা কিছু নেই।",
+  "pv.find": "“{query}”-এর মিল",
+  "pv.find.count": "{total}টির মধ্যে {n}",
+  "pv.find.prev": "আগের মিল",
+  "pv.find.next": "পরের মিল",
+  "pv.find.close": "মিলগুলো লুকান",
   "title.options": "Hushshot সেটিংস",
   "title.preview": "Hushshot প্রিভিউ",
   "title.screenrec": "Hushshot রেকর্ডার",

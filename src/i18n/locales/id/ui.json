@@ -514,6 +514,31 @@
   "lib.deleteFailed": "Tidak dapat menghapus: {error}",
   "lib.empty": "Belum ada yang tersimpan. Tangkapan dan rekaman Anda akan muncul di sini.",
   "lib.more": "Tampilkan lebih banyak",
+  "lib.search": "Cari judul, alamat, dan kata",
+  "lib.reading": "Membaca teks tersimpan… {percent}%",
+  "lib.results": {
+    "other": "{count} hasil"
+  },
+  "lib.noResults": "Tidak ada yang ditemukan untuk “{query}”.",
+  "lib.noResults.hint": "Kata di dalam gambar hanya ditemukan jika Hushshot sudah membacanya. Teks yang disembunyikan atau terpotong tidak ikut dicari.",
+  "lib.used": "{size} terpakai di komputer ini",
+  "lib.sort": "Urutkan menurut",
+  "lib.sort.newest": "Terbaru dulu",
+  "lib.sort.largest": "Terbesar dulu",
+  "lib.older": "Hapus yang lebih lama dari…",
+  "lib.older.days": {
+    "other": "{count} hari"
+  },
+  "lib.older.year": "1 tahun",
+  "lib.olderConfirm": {
+    "other": "Hapus {count} item yang disimpan sebelum {date}? Tindakan ini tidak dapat diurungkan. File yang sudah Anda unduh tetap ada."
+  },
+  "lib.olderNone": "Tidak ada yang disimpan sebelum {date}.",
+  "pv.find": "Kecocokan untuk “{query}”",
+  "pv.find.count": "{n} dari {total}",
+  "pv.find.prev": "Kecocokan sebelumnya",
+  "pv.find.next": "Kecocokan berikutnya",
+  "pv.find.close": "Sembunyikan kecocokan",
   "title.options": "Setelan Hushshot",
   "title.preview": "Pratinjau Hushshot",
   "title.screenrec": "Perekam Hushshot",

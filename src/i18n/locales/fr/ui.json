@@ -532,6 +532,37 @@
   "lib.deleteFailed": "Suppression impossible : {error}",
   "lib.empty": "Rien n'est sauvegardé pour l'instant. Vos captures et enregistrements apparaîtront ici.",
   "lib.more": "Afficher plus",
+  "lib.search": "Rechercher dans les titres, adresses et mots",
+  "lib.reading": "Lecture du texte sauvegardé… {percent} %",
+  "lib.results": {
+    "one": "{count} résultat",
+    "many": "{count} de résultats",
+    "other": "{count} résultats"
+  },
+  "lib.noResults": "Aucun résultat pour « {query} ».",
+  "lib.noResults.hint": "Les mots contenus dans les images ne sont trouvés que si Hushshot les a lus. Le texte masqué ou rogné n'est pas recherché.",
+  "lib.used": "{size} utilisés sur cet ordinateur",
+  "lib.sort": "Trier par",
+  "lib.sort.newest": "Plus récents d'abord",
+  "lib.sort.largest": "Plus volumineux d'abord",
+  "lib.older": "Supprimer au-delà de…",
+  "lib.older.days": {
+    "one": "{count} jour",
+    "many": "{count} de jours",
+    "other": "{count} jours"
+  },
+  "lib.older.year": "1 an",
+  "lib.olderConfirm": {
+    "one": "Supprimer {count} élément sauvegardé avant le {date} ? Cette action est irréversible. Les fichiers déjà téléchargés sont conservés.",
+    "many": "Supprimer {count} d'éléments sauvegardés avant le {date} ? Cette action est irréversible. Les fichiers déjà téléchargés sont conservés.",
+    "other": "Supprimer {count} éléments sauvegardés avant le {date} ? Cette action est irréversible. Les fichiers déjà téléchargés sont conservés."
+  },
+  "lib.olderNone": "Rien ici n'a été sauvegardé avant le {date}.",
+  "pv.find": "Résultats pour « {query} »",
+  "pv.find.count": "{n} sur {total}",
+  "pv.find.prev": "Résultat précédent",
+  "pv.find.next": "Résultat suivant",
+  "pv.find.close": "Masquer les résultats",
   "title.options": "Paramètres de Hushshot",
   "title.preview": "Aperçu Hushshot",
   "title.screenrec": "Enregistreur Hushshot",

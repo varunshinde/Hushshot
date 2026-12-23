@@ -532,6 +532,37 @@
   "lib.deleteFailed": "Não foi possível excluir: {error}",
   "lib.empty": "Nada salvo ainda. Suas capturas e gravações vão aparecer aqui.",
   "lib.more": "Mostrar mais",
+  "lib.search": "Pesquisar títulos, endereços e palavras",
+  "lib.reading": "Lendo o texto salvo… {percent}%",
+  "lib.results": {
+    "one": "{count} resultado",
+    "many": "{count} de resultados",
+    "other": "{count} resultados"
+  },
+  "lib.noResults": "Nada encontrado para “{query}”.",
+  "lib.noResults.hint": "Palavras em imagens só são encontradas se o Hushshot as tiver lido. Texto oculto ou recortado não é pesquisado.",
+  "lib.used": "{size} em uso neste computador",
+  "lib.sort": "Ordenar por",
+  "lib.sort.newest": "Mais recentes primeiro",
+  "lib.sort.largest": "Maiores primeiro",
+  "lib.older": "Excluir com mais de…",
+  "lib.older.days": {
+    "one": "{count} dia",
+    "many": "{count} de dias",
+    "other": "{count} dias"
+  },
+  "lib.older.year": "1 ano",
+  "lib.olderConfirm": {
+    "one": "Excluir {count} item salvo antes de {date}? Esta ação não pode ser desfeita. Os arquivos que você já baixou serão mantidos.",
+    "many": "Excluir {count} de itens salvos antes de {date}? Esta ação não pode ser desfeita. Os arquivos que você já baixou serão mantidos.",
+    "other": "Excluir {count} itens salvos antes de {date}? Esta ação não pode ser desfeita. Os arquivos que você já baixou serão mantidos."
+  },
+  "lib.olderNone": "Nada aqui foi salvo antes de {date}.",
+  "pv.find": "Ocorrências de “{query}”",
+  "pv.find.count": "{n} de {total}",
+  "pv.find.prev": "Ocorrência anterior",
+  "pv.find.next": "Próxima ocorrência",
+  "pv.find.close": "Ocultar ocorrências",
   "title.options": "Configurações do Hushshot",
   "title.preview": "Visualização do Hushshot",
   "title.screenrec": "Gravador do Hushshot",

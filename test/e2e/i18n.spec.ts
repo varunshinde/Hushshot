@@ -91,6 +91,22 @@ test('every screen in every language', async ({ ext }) => {
     await library.locator('.cards img').first().waitFor();
     await library.waitForTimeout(300);
     await shot(library, code, 'library');
+    await library.locator('.older > button').click();
+    await shot(library, code, 'library-older');
+    await library.keyboard.press('Escape');
+    await library.locator('.search').fill('nothinglikethis');
+    await library.locator('.empty small').waitFor();
+    await shot(library, code, 'library-nothing');
+    await library.locator('.search').fill('trail');
+    await library.locator('.found mark').first().waitFor();
+    await library.waitForTimeout(300);
+    await shot(library, code, 'library-search');
+    const [match] = await Promise.all([ext.context.waitForEvent('page'), library.locator('.cards a:has(mark)').first().click()]);
+    await match.setViewportSize({ width: 1280, height: 800 });
+    await match.locator('.match.now').waitFor();
+    await match.waitForTimeout(600);
+    await shot(match, code, 'result-search');
+    await match.close();
     await library.close();
 
     // Settings, every tab.

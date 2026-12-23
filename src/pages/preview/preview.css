@@ -112,3 +112,9 @@ button.icon-only { padding: 6px 8px; }
 
 /* Arrows that mean back/forward in time point the other way in right-to-left languages. */
 [dir='rtl'] .flip-rtl svg { transform: scaleX(-1); }
+
+/* Matches of the search this capture was opened from. Drawn over the picture, never part of a download. */
+.match { position: absolute; border-radius: 3px; background: rgba(255, 193, 7, .45); mix-blend-mode: multiply; pointer-events: none; }
+.match.now { outline: 2px solid #d9660a; mix-blend-mode: normal; background: rgba(255, 140, 0, .3); }
+.chip.find .q { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.chip.find .n { font-variant-numeric: tabular-nums; white-space: nowrap; }

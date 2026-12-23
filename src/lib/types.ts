@@ -63,6 +63,8 @@ export interface Word {
   block: number;
   /** Block-level tag for DOM words, e.g. "h1", "li", "p", "pre". */
   tag?: string;
+  /** The rest of a word that wrapped: the line its previous part is on. Joined without a space. */
+  cont?: number;
 }
 
 /** Something on the page a page break shouldn't cut: its kind and box in master-image pixels. */

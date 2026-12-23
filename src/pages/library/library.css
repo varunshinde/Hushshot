@@ -24,3 +24,12 @@ h1 { font-size: 22px; margin: 0; }
 .cards .muted { font-size: 12px; }
 .icon-btn { position: absolute; inset-block-start: 14px; inset-inline-end: 14px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; background: var(--bg); color: var(--err-fg); }
 .more { align-self: center; padding: 8px 18px; }
+
+.search { width: 100%; padding: 10px 14px; font-size: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+.used { font-size: 13px; }
+.older { position: relative; }
+.older .menu { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-end: 0; z-index: 5; display: grid; min-width: 100%; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+.older .menu button { border: 0; background: none; text-align: start; padding: 7px 10px; border-radius: 6px; white-space: nowrap; }
+.older .menu button:hover, .older .menu button:focus-visible { background: var(--bg-3); }
+.found { font-size: 12px; line-height: 1.45; color: var(--fg-2); margin-top: 3px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+mark { background: var(--accent); color: var(--accent-fg); border-radius: 3px; padding: 0 1px; }

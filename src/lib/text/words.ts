@@ -91,13 +91,16 @@ export function mergeWords(dom: Word[], ocr: Word[]): Word[] {
   return out;
 }
 
+/** Whether `line` starts with the rest of a word that wrapped from `prev` (Chinese text, a long address). */
+export const continues = (line: Line, prev: Line | null | undefined): boolean => !!prev && line.words[0].cont === prev.id;
+
 /** Plain text with line breaks; blank line between blocks. */
 export function toPlainText(words: Word[]): string {
   const lines = groupLines(words);
   let out = '';
   let prev: Line | null = null;
   for (const l of lines) {
-    if (prev) out += prev.block !== l.block ? '\n\n' : '\n';
+    if (prev && !continues(l, prev)) out += prev.block !== l.block ? '\n\n' : '\n';
     out += l.words.map((w) => w.text).join(' ');
     prev = l;
   }
@@ -111,12 +114,20 @@ export function toMarkdown(words: Word[], title?: string): string {
   const lines = groupLines(words);
   const blocks: { tag?: string; lines: string[] }[] = [];
   let cur: { block: number; tag?: string; lines: string[] } | null = null;
+  let prev: Line | null = null;
   for (const l of lines) {
+    const text = l.words.map((w) => w.text).join(' ');
+    const joined = cur?.block === l.block && continues(l, prev);
+    prev = l;
+    if (joined) {
+      cur!.lines[cur!.lines.length - 1] += text;
+      continue;
+    }
     if (!cur || cur.block !== l.block) {
       cur = { block: l.block, tag: l.tag, lines: [] };
       blocks.push(cur);
     }
-    cur.lines.push(l.words.map((w) => w.text).join(' '));
+    cur.lines.push(text);
   }
   const parts: string[] = [];
   if (title) parts.push(`# ${title}`);

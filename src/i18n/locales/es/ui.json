@@ -532,6 +532,37 @@
   "lib.deleteFailed": "No se pudo eliminar: {error}",
   "lib.empty": "Todavía no hay nada guardado. Tus capturas y grabaciones aparecerán aquí.",
   "lib.more": "Mostrar más",
+  "lib.search": "Buscar en títulos, direcciones y palabras",
+  "lib.reading": "Leyendo el texto guardado… {percent} %",
+  "lib.results": {
+    "one": "{count} resultado",
+    "many": "{count} de resultados",
+    "other": "{count} resultados"
+  },
+  "lib.noResults": "No se encontró nada para “{query}”.",
+  "lib.noResults.hint": "Las palabras dentro de imágenes solo se encuentran si Hushshot las ha leído. El texto oculto o recortado no se busca.",
+  "lib.used": "{size} ocupados en esta computadora",
+  "lib.sort": "Ordenar por",
+  "lib.sort.newest": "Más recientes primero",
+  "lib.sort.largest": "Más grandes primero",
+  "lib.older": "Eliminar anteriores a…",
+  "lib.older.days": {
+    "one": "{count} día",
+    "many": "{count} de días",
+    "other": "{count} días"
+  },
+  "lib.older.year": "1 año",
+  "lib.olderConfirm": {
+    "one": "¿Eliminar {count} elemento guardado antes del {date}? Esta acción no se puede deshacer. Los archivos que ya descargaste se conservan.",
+    "many": "¿Eliminar {count} de elementos guardados antes del {date}? Esta acción no se puede deshacer. Los archivos que ya descargaste se conservan.",
+    "other": "¿Eliminar {count} elementos guardados antes del {date}? Esta acción no se puede deshacer. Los archivos que ya descargaste se conservan."
+  },
+  "lib.olderNone": "No hay nada guardado antes del {date}.",
+  "pv.find": "Coincidencias de “{query}”",
+  "pv.find.count": "{n} de {total}",
+  "pv.find.prev": "Coincidencia anterior",
+  "pv.find.next": "Coincidencia siguiente",
+  "pv.find.close": "Ocultar coincidencias",
   "title.options": "Configuración de Hushshot",
   "title.preview": "Vista previa de Hushshot",
   "title.screenrec": "Grabadora de Hushshot",

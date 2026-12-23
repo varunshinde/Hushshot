@@ -1,4 +1,4 @@
-import { groupLines } from '../lib/text/words';
+import { continues, groupLines } from '../lib/text/words';
 import type { Rect, Word } from '../lib/types';
 import { t } from '../i18n/t';
 
@@ -90,14 +90,21 @@ export function scanText(text: string): Span[] {
 /** Findings with the word boxes that cover each match (padded a little). */
 export function findSensitive(words: Word[], pad = 2): Finding[] {
   const out: Finding[] = [];
-  for (const line of groupLines(words)) {
+  const lines = groupLines(words);
+  for (let i = 0; i < lines.length; ) {
     let text = '';
     const ranges: { w: Word; start: number; end: number }[] = [];
-    for (const w of line.words) {
-      if (text) text += ' ';
-      ranges.push({ w, start: text.length, end: text.length + w.text.length });
-      text += w.text;
-    }
+    // An address or key that wraps is one word over several lines: read them as one.
+    const first = i;
+    do {
+      const joined = i > first;
+      lines[i].words.forEach((w, k) => {
+        if (text && !(joined && k === 0)) text += ' ';
+        ranges.push({ w, start: text.length, end: text.length + w.text.length });
+        text += w.text;
+      });
+      i++;
+    } while (i < lines.length && continues(lines[i], lines[i - 1]));
     for (const s of scanText(text)) {
       const ws = ranges.filter((r) => r.start < s.end && s.start < r.end).map((r) => r.w);
       if (!ws.length) continue;

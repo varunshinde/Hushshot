@@ -367,7 +367,11 @@ test('write guide screenshots', async ({ ext }) => {
   await library.setViewportSize({ width: 1120, height: 560 });
   await library.goto(`chrome-extension://${ext.extId}/library.html`);
   await expect(library.locator('.cards img')).toHaveCount(5);
+  await library.locator('.used').waitFor();
   await shoot(library, 'library.png', 1120, 560);
+  await library.getByRole('searchbox').fill('beach');
+  await library.locator('.found mark').first().waitFor();
+  await shoot(library, 'search.png', 1120, 560);
   await library.close();
 
   // The menu, numbered. The captures dropped the page's size, so set it again for the estimate.

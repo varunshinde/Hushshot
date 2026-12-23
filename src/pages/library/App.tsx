@@ -1,17 +1,22 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n/t';
 import { onEvent, sendToBackground } from '../../lib/messages';
 import { captureTimes, deleteCapture, getBlob, getCapture, summary } from '../../lib/storage/db';
+import { matchItem, passSearch, searchable, searchableWords, searchTerms, type Searchable, type Snippet } from '../../lib/text/search';
 import type { CaptureSummary } from '../../lib/types';
 import { deleteRecording, listRecordings, type RecordingMeta } from '../../record/store';
-import { fmtBytes, fmtDate, fmtDuration, fmtPx } from '../shared/format';
+import { fmtBytes, fmtDate, fmtDay, fmtDuration, fmtPx } from '../shared/format';
 import { IconDelete, IconPlay } from '../shared/icons';
 
-/** Every capture and recording stored in the browser, with a way to delete each one or all of them. */
+/** Every capture and recording stored in the browser: search them, see what they take up, and delete one, some or all. */
 
 type Item = { kind: 'capture'; id: string; createdAt: number } | { kind: 'recording'; id: string; createdAt: number; meta: RecordingMeta };
 const FILTERS = ['all', 'captures', 'recordings'] as const;
 type Filter = (typeof FILTERS)[number];
+type Sort = 'newest' | 'largest';
+
+const DAY = 86_400_000;
+const AGES = [30, 90, 365];
 
 /** Cards drawn at a time: each one reads its capture and preview picture. */
 const PAGE = 48;
@@ -19,6 +24,7 @@ const PAGE = 48;
 const inFilter = (f: Filter) => (i: Item) => f === 'all' || (f === 'captures') === (i.kind === 'capture');
 const running = (i: Item) => i.kind === 'recording' && i.meta.status === 'recording';
 const filterName = (f: Filter) => t(f === 'all' ? 'lib.all' : f === 'captures' ? 'lib.captures' : 'popup.recordings');
+const keyOf = (i: Item) => `${i.kind}/${i.id}`;
 const remove = (i: Item) => (i.kind === 'capture' ? deleteCapture(i.id) : deleteRecording(i.id));
 
 async function loadItems(): Promise<Item[]> {
@@ -31,7 +37,101 @@ async function loadItems(): Promise<Item[]> {
   ].sort((a, b) => b.createdAt - a.createdAt);
 }
 
-function CaptureCard({ id, onDelete }: { id: string; onDelete: () => void }) {
+/** What an item takes up and what can be found in it. Read from storage, kept only while this page is open. */
+interface Detail {
+  bytes: number;
+  search: Searchable;
+}
+
+async function readDetail(i: Item): Promise<Detail | null> {
+  if (i.kind === 'recording') return { bytes: i.meta.bytes, search: searchable(i.meta.title || t('common.recording'), i.meta.url) };
+  const rec = await getCapture(i.id);
+  return rec ? { bytes: rec.tileBytes, search: searchable(rec.title || t('common.untitled'), rec.url, searchableWords(rec)) } : null;
+}
+
+/** Details of every item, read in the background after the list is on screen. `version` changes when they must be read again. */
+function useDetails(items: Item[] | null, version: number) {
+  const [details, setDetails] = useState<Map<string, Detail>>(new Map());
+  const [progress, setProgress] = useState(0);
+  const everRead = useRef(false);
+  const read = useRef({ version, map: new Map<string, Detail>() });
+  useEffect(() => {
+    if (!items) return;
+    if (read.current.version !== version) read.current = { version, map: new Map() };
+    let gone = false;
+    (async () => {
+      const old = read.current.map;
+      const first = !everRead.current;
+      const map = new Map<string, Detail>();
+      let shown = performance.now();
+      for (const [n, i] of items.entries()) {
+        const d = (i.kind === 'capture' && old.get(keyOf(i))) || (await readDetail(i).catch(() => null));
+        if (gone) return;
+        if (d) (map.set(keyOf(i), d), old.set(keyOf(i), d));
+        // The first time, show what's been read so far. Later, keep what's on screen until everything is read.
+        if (first && performance.now() - shown > 200) {
+          shown = performance.now();
+          setDetails(new Map(map));
+          setProgress(n / items.length);
+        }
+      }
+      read.current.map = map;
+      everRead.current = true;
+      setDetails(map);
+      setProgress(1);
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [items, version]);
+  return { details, progress };
+}
+
+const Found = ({ s }: { s?: Snippet }) =>
+  s ? (
+    <span class="found" dir="auto">
+      {s.before}
+      <mark>{s.hit}</mark>
+      {s.after}
+    </span>
+  ) : null;
+
+function OlderMenu({ disabled, onPick }: { disabled: boolean; onPick: (days: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  // Before the menu is drawn, so an Escape right after opening it isn't missed.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('focusin', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('focusin', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return (
+    <span class="older" ref={ref}>
+      <button class="danger" disabled={disabled} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {t('lib.older')}
+      </button>
+      {open && (
+        <span class="menu" role="menu">
+          {AGES.map((d) => (
+            <button key={d} role="menuitem" onClick={() => (setOpen(false), onPick(d))}>
+              {d === 365 ? t('lib.older.year') : t('lib.older.days', { count: d })}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function CaptureCard({ id, found, onOpen, onDelete }: { id: string; found?: Snippet; onOpen: () => void; onDelete: () => void }) {
   const [c, setC] = useState<CaptureSummary | null>(null);
   const [thumb, setThumb] = useState<string | null>(null);
   useEffect(() => {
@@ -53,7 +153,7 @@ function CaptureCard({ id, onDelete }: { id: string; onDelete: () => void }) {
   const title = c?.title || t('common.untitled');
   return (
     <li>
-      <a href={chrome.runtime.getURL(`/preview.html?id=${id}`)} target="_blank" rel="noreferrer" title={c ? `${title}\n${c.url}` : undefined}>
+      <a href={chrome.runtime.getURL(`/preview.html?id=${id}`)} target="_blank" rel="noreferrer" onClick={onOpen} onAuxClick={onOpen} title={c ? `${title}\n${c.url}` : undefined}>
         {thumb ? <img src={thumb} alt="" /> : <span class="ph" />}
         <b dir="auto">{c ? title : '…'}</b>
         {c && (
@@ -63,6 +163,7 @@ function CaptureCard({ id, onDelete }: { id: string; onDelete: () => void }) {
             <bdi>{fmtPx(c.width, c.height)}</bdi> · <bdi>{fmtBytes(c.bytes)}</bdi>
           </span>
         )}
+        <Found s={found} />
       </a>
       <button class="icon-btn" onClick={onDelete} title={t('pv.delete')} aria-label={`${t('pv.delete')}: ${title}`}>
         <IconDelete />
@@ -104,6 +205,12 @@ export function App() {
   const [shown, setShown] = useState(PAGE);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<Sort>('newest');
+  /** Changes when a capture may have been edited, so its words are read again. */
+  const [version, setVersion] = useState(0);
+  const { details, progress } = useDetails(items, version);
 
   const load = useCallback(async () => {
     const list = await loadItems();
@@ -115,9 +222,9 @@ export function App() {
     const reload = () => void load().catch((e) => setError(String((e as Error)?.message ?? e)));
     reload();
     // Something was captured, recorded or deleted in another tab.
-    const onVisible = () => document.visibilityState === 'visible' && reload();
+    const onVisible = () => document.visibilityState === 'visible' && (setVersion((v) => v + 1), reload());
     document.addEventListener('visibilitychange', onVisible);
-    const off = onEvent((e) => e.type === 'capture-updated' && reload());
+    const off = onEvent((e) => e.type === 'capture-updated' && (setVersion((v) => v + 1), reload()));
     const onChange = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       // Not on every tick of the timer, only when a recording starts or ends.
       const r = changes.recording;
@@ -140,6 +247,7 @@ export function App() {
   const deleteItems = async (list: Item[]) => {
     setBusy(true);
     setError(null);
+    setNote(null);
     let failed: string | null = null;
     for (const i of list) {
       try {
@@ -163,16 +271,52 @@ export function App() {
     if (list.length && confirm(t('lib.deleteAllConfirm', { count: list.length }))) await deleteItems(list);
   };
 
+  const deleteOlder = async (days: number) => {
+    const before = Date.now() - days * DAY;
+    const list = (await load()).filter(inFilter(filter)).filter((i) => !running(i) && i.createdAt < before);
+    const date = fmtDay(before);
+    if (!list.length) return setNote(t('lib.olderNone', { date }));
+    if (confirm(t('lib.olderConfirm', { count: list.length, date }))) await deleteItems(list);
+  };
+
+  const terms = useMemo(() => searchTerms(query), [query]);
+  const searching = terms.length > 0;
+  const visible = useMemo(() => {
+    let list = (items ?? []).filter(inFilter(filter)).map((item) => ({ item, found: undefined as Snippet | undefined }));
+    if (searching)
+      list = list.flatMap(({ item }) => {
+        const d = details.get(keyOf(item));
+        const m = d && matchItem(d.search, terms);
+        return m?.found ? [{ item, found: m.snippet }] : [];
+      });
+    const size = (i: Item) => details.get(keyOf(i))?.bytes ?? 0;
+    return sort === 'largest' ? list.sort((a, b) => size(b.item) - size(a.item)) : list;
+  }, [items, filter, terms, details, sort]);
+
   if (!items) return <main class="muted">{error ?? t('common.loading')}</main>;
-  const visible = items.filter(inFilter(filter));
+  const used = [...details.values()].reduce((n, d) => n + d.bytes, 0);
+  const deletable = items.some((i) => inFilter(filter)(i) && !running(i));
 
   return (
     <main>
       <header class="row">
         <img src="/icons/icon-32.png" width="26" height="26" alt="" />
-        <h1>{t('lib.title')}</h1>
+        <h1 class="grow">{t('lib.title')}</h1>
+        {progress === 1 && used > 0 && <span class="muted used">{t('lib.used', { size: fmtBytes(used) })}</span>}
       </header>
       <p class="muted intro">{t('lib.intro')}</p>
+      <input
+        type="search"
+        class="search"
+        placeholder={t('lib.search')}
+        aria-label={t('lib.search')}
+        value={query}
+        maxLength={200}
+        spellcheck={false}
+        autocomplete="off"
+        dir="auto"
+        onInput={(e) => (setQuery(e.currentTarget.value), setShown(PAGE), setNote(null))}
+      />
       <div class="row bar">
         <div class="seg" role="group" aria-label={t('lib.show')}>
           {FILTERS.map((f) => (
@@ -181,22 +325,49 @@ export function App() {
             </button>
           ))}
         </div>
+        <select aria-label={t('lib.sort')} value={sort} onChange={(e) => (setSort(e.currentTarget.value as Sort), setShown(PAGE))}>
+          <option value="newest">{t('lib.sort.newest')}</option>
+          <option value="largest">{t('lib.sort.largest')}</option>
+        </select>
         <span class="grow" />
-        <button class="danger" disabled={busy || !visible.some((i) => !running(i))} onClick={() => void deleteAll()}>
-          <IconDelete /> {t(filter === 'all' ? 'lib.deleteAll' : filter === 'captures' ? 'lib.deleteAllCaptures' : 'lib.deleteAllRecordings')}
-        </button>
+        {searching ? (
+          <span class="muted" role="status">
+            {progress < 1 ? t('lib.reading', { percent: Math.round(progress * 100) }) : t('lib.results', { count: visible.length })}
+          </span>
+        ) : (
+          // Not while searching: "all" would mean more than the results on screen.
+          <>
+            <OlderMenu disabled={busy || !deletable} onPick={(d) => void deleteOlder(d)} />
+            <button class="danger" disabled={busy || !deletable} onClick={() => void deleteAll()}>
+              <IconDelete /> {t(filter === 'all' ? 'lib.deleteAll' : filter === 'captures' ? 'lib.deleteAllCaptures' : 'lib.deleteAllRecordings')}
+            </button>
+          </>
+        )}
       </div>
+      {note && (
+        <p class="notice info" role="status">
+          {note}
+        </p>
+      )}
       {error && (
         <p class="notice err" role="alert">
           {error}
         </p>
       )}
       {visible.length === 0 ? (
-        <p class="empty muted">{t('lib.empty')}</p>
+        <p class="empty muted">
+          {!searching ? t('lib.empty') : progress === 1 && (
+            <>
+              {t('lib.noResults', { query: query.trim() })}
+              <br />
+              <small>{t('lib.noResults.hint')}</small>
+            </>
+          )}
+        </p>
       ) : (
         <ul class="cards" aria-busy={busy}>
-          {visible.slice(0, shown).map((i) =>
-            i.kind === 'capture' ? <CaptureCard key={i.id} id={i.id} onDelete={() => deleteOne(i)} /> : <RecordingCard key={i.id} meta={i.meta} onDelete={() => deleteOne(i)} />,
+          {visible.slice(0, shown).map(({ item: i, found }) =>
+            i.kind === 'capture' ? <CaptureCard key={i.id} id={i.id} found={found} onOpen={() => found && passSearch(i.id, query)} onDelete={() => deleteOne(i)} /> : <RecordingCard key={i.id} meta={i.meta} onDelete={() => deleteOne(i)} />,
           )}
         </ul>
       )}

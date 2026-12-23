@@ -91,6 +91,12 @@ export const IconChevron = (p: IconProps) => (
   </Svg>
 );
 
+export const IconUp = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M6 15l6-6 6 6" />
+  </Svg>
+);
+
 export const IconCrop = (p: IconProps) => (
   <Svg {...p}>
     <path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2" />

@@ -320,6 +320,7 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
       line: w.line,
       block: w.block,
       tag: w.tag,
+      ...(w.cont !== undefined && { cont: w.cont }),
     }));
     forbidden = text.forbidden.map(([a, b]) => [a * scale, b * scale] as Interval);
     units = text.units.map((u) => ({ kind: u.kind, x: u.x * scale, y: u.y * scale, width: u.width * scale, height: u.height * scale }));

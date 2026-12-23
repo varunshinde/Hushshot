@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 (2026-12-22): Find anything you've saved
+
+- **Search your captures and recordings:** type a few words in **See all** and find captures by their title, address or the words in them, in any language. Recordings are found by title and address. Capitals and accents don't matter.
+- **See where it is:** open a result and every match is highlighted, with buttons for the next and previous one. The highlights are never part of a download.
+- **Free up space:** see how much space everything takes, sort by largest, and delete what's older than 30 days, 90 days or a year. Hushshot says how many items will go and asks first.
+- **Private like the rest:** searching happens on your computer, what you search for isn't saved, and text you've hidden or cropped out is never found.
+- **Fixed:** long text without spaces, such as an email address or Chinese text, that wraps over several lines is now tracked line by line. Before, only its first line was. **Find private info** now covers all of it, and hiding any line removes that line from copied text and PDFs. This applies to new captures; for older ones, check redactions over such text or capture the page again.
+
 ## 0.10.0 (2026-12-21): Small improvements
 
 - **Feedback** options in Settings, including a quick way to get help.

@@ -18,6 +18,8 @@ export interface CssWord {
   line: number;
   block: number;
   tag?: string;
+  /** The rest of a word that wrapped: the line its previous part is on. */
+  cont?: number;
 }
 
 export interface TextRequest {
@@ -227,6 +229,32 @@ export function collectText(sc: Scroller, req: TextRequest): TextResult {
     }
   };
 
+  /**
+   * A word that wraps (Chinese, which has no spaces, or a long address): the part on each line with its own box.
+   * Null when it can't be split that way, such as vertical text.
+   */
+  const wrappedLines = (range: Range, node: Text, start: number, word: string, rects: DOMRectList): { t: string; r: DOMRect }[] | null => {
+    const out: { t: string; r: DOMRect }[] = [];
+    let at = start;
+    for (const ch of word) {
+      range.setStart(node, at);
+      range.setEnd(node, (at += ch.length));
+      const r = range.getBoundingClientRect();
+      const last = out[out.length - 1];
+      if (last && (r.width === 0 || Math.abs(r.top - last.r.top) < last.r.height * 0.5)) {
+        last.t += ch;
+        if (r.width === 0) continue;
+        const left = Math.min(last.r.left, r.left);
+        const top = Math.min(last.r.top, r.top);
+        last.r = new DOMRect(left, top, Math.max(last.r.right, r.right) - left, Math.max(last.r.bottom, r.bottom) - top);
+      } else {
+        out.push({ t: ch, r });
+        if (out.length > rects.length * 2) return null;
+      }
+    }
+    return out;
+  };
+
   const walkDoc = (doc: Document, root: Node, ox: number, oy: number, frameClip: DOMRect | null) => {
     const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => {
@@ -246,27 +274,35 @@ export function collectText(sc: Scroller, req: TextRequest): TextResult {
         range.setEnd(node, m.index! + m[0].length);
         const rects = range.getClientRects();
         if (!rects.length) continue;
-        let r: DOMRect = rects[0];
+        let pieces: { t: string; r: DOMRect }[] = [{ t: m[0], r: rects[0] }];
         if (rects.length > 1) {
           const b = range.getBoundingClientRect();
-          if (b.height <= r.height * 1.5) r = b; // pieces on one line (e.g. ligatures, spans)
+          if (b.height <= rects[0].height * 1.5) pieces[0].r = b; // pieces on one line (e.g. ligatures, spans)
+          else pieces = wrappedLines(range, node, m.index!, m[0], rects) ?? pieces;
         }
-        if (r.width < 0.5 || r.height < 0.5) continue;
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height / 2;
-        if (clip && (cx < clip.left || cx > clip.right || cy < clip.top || cy > clip.bottom)) continue;
-        if (frameClip && (cx < frameClip.left || cx > frameClip.right || cy < frameClip.top || cy > frameClip.bottom)) continue;
-        const p = toTarget(r, el, ox, oy);
-        const mx = p.x + r.width / 2;
-        const my = p.y + r.height / 2;
-        if (mx < 0 || my < 0 || mx > target.width || my > target.height) continue;
-        const sameLine = prev && prev.block === block && Math.abs(prev.top - p.y) < Math.max(prev.h, r.height) * 0.5 && p.x >= prev.right - 2;
-        const line = sameLine ? prev!.line : nextLine++;
-        words.push({ t: m[0], x: p.x, y: p.y, w: r.width, h: r.height, line, block, tag: blockTag.get(block) });
-        wordEls.push(el);
-        prev = { block, top: p.y, right: p.x + r.width, h: r.height, line };
-        domTextChars += m[0].length;
-        forbidden.push([p.y, p.y + r.height]);
+        /** The line the previous piece of this word was put on. */
+        let before: number | undefined;
+        for (const { t, r } of pieces) {
+          const after = before;
+          before = undefined;
+          if (r.width < 0.5 || r.height < 0.5) continue;
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          if (clip && (cx < clip.left || cx > clip.right || cy < clip.top || cy > clip.bottom)) continue;
+          if (frameClip && (cx < frameClip.left || cx > frameClip.right || cy < frameClip.top || cy > frameClip.bottom)) continue;
+          const p = toTarget(r, el, ox, oy);
+          const mx = p.x + r.width / 2;
+          const my = p.y + r.height / 2;
+          if (mx < 0 || my < 0 || mx > target.width || my > target.height) continue;
+          const sameLine = prev && prev.block === block && Math.abs(prev.top - p.y) < Math.max(prev.h, r.height) * 0.5 && p.x >= prev.right - 2;
+          const line = sameLine ? prev!.line : nextLine++;
+          words.push({ t, x: p.x, y: p.y, w: r.width, h: r.height, line, block, tag: blockTag.get(block), ...(after !== undefined && after !== line && { cont: after }) });
+          before = line;
+          wordEls.push(el);
+          prev = { block, top: p.y, right: p.x + r.width, h: r.height, line };
+          domTextChars += t.length;
+          forbidden.push([p.y, p.y + r.height]);
+        }
       }
     }
 

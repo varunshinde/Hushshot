@@ -523,6 +523,34 @@
   "lib.deleteFailed": "मिटाया नहीं जा सका: {error}",
   "lib.empty": "अभी कुछ भी सेव नहीं है। आपके कैप्चर और रिकॉर्डिंग यहां दिखेंगे।",
   "lib.more": "और दिखाएं",
+  "lib.search": "शीर्षक, पते और शब्द खोजें",
+  "lib.reading": "सेव किया गया टेक्स्ट पढ़ा जा रहा है… {percent}%",
+  "lib.results": {
+    "one": "{count} नतीजा",
+    "other": "{count} नतीजे"
+  },
+  "lib.noResults": "“{query}” के लिए कुछ नहीं मिला।",
+  "lib.noResults.hint": "तस्वीरों के शब्द तभी मिलते हैं जब Hushshot ने उन्हें पढ़ा हो। छिपाया गया या काटा गया टेक्स्ट नहीं खोजा जाता।",
+  "lib.used": "इस कंप्यूटर पर {size} इस्तेमाल हुआ",
+  "lib.sort": "क्रम",
+  "lib.sort.newest": "सबसे नए पहले",
+  "lib.sort.largest": "सबसे बड़े पहले",
+  "lib.older": "इससे पुराने मिटाएं…",
+  "lib.older.days": {
+    "one": "{count} दिन",
+    "other": "{count} दिन"
+  },
+  "lib.older.year": "1 साल",
+  "lib.olderConfirm": {
+    "one": "{date} से पहले सेव किया गया {count} आइटम मिटाएं? इसे वापस नहीं लाया जा सकता। आपकी डाउनलोड की हुई फ़ाइलें बनी रहेंगी।",
+    "other": "{date} से पहले सेव किए गए {count} आइटम मिटाएं? इन्हें वापस नहीं लाया जा सकता। आपकी डाउनलोड की हुई फ़ाइलें बनी रहेंगी।"
+  },
+  "lib.olderNone": "यहां {date} से पहले का कुछ भी सेव नहीं है।",
+  "pv.find": "“{query}” के मिलान",
+  "pv.find.count": "{total} में से {n}",
+  "pv.find.prev": "पिछला मिलान",
+  "pv.find.next": "अगला मिलान",
+  "pv.find.close": "मिलान छिपाएं",
   "title.options": "Hushshot सेटिंग",
   "title.preview": "Hushshot झलक",
   "title.screenrec": "Hushshot रिकॉर्डर",

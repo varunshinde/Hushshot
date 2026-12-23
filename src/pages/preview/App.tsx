@@ -34,9 +34,10 @@ import { fmtBytes, fmtDate, fmtPx } from '../shared/format';
 import { PrivacyNote, usePrivacyNote } from '../shared/PrivacyNote';
 import { ReviewPrompt, useReview } from '../shared/ReviewPrompt';
 import { noteError } from '../../lib/review';
-import { IconChevron, IconClose, IconCopy, IconCrop, IconDownload, IconHand, IconMinus, IconMore, IconPlus, IconSelectText, IconText } from '../shared/icons';
+import { IconChevron, IconUp, IconClose, IconCopy, IconCrop, IconDownload, IconHand, IconMinus, IconMore, IconPlus, IconSelectText, IconText } from '../shared/icons';
 import { Viewer, type Tool } from './Viewer';
 import { exportWords } from '../../annotate/apply';
+import { findRanges, indexWords, matchBoxes, onSearchPassed, searchableWords, searchTerms } from '../../lib/text/search';
 import { redactions } from '../../annotate/model';
 import { AnnotateBar } from '../../annotate/ui/AnnotateBar';
 import { AnnotateLayer } from '../../annotate/ui/AnnotateLayer';
@@ -138,6 +139,8 @@ function Preview({ id }: { id: string }) {
   const [panel, setPanel] = useState<string | null>(null);
   const [annotating, setAnnotating] = useState(false);
   const review = useReview(() => annotating || editing || !!busy || !!menu || privacy.show !== false || !!rec?.warnings.length);
+  /** What was searched for in the list this capture was opened from, and the match on show. */
+  const [find, setFind] = useState<{ query: string; at: number } | null>(null);
   /** PDF page breaks before each change made by hand. */
   const [undo, setUndo] = useState<(PageBreak[] | null)[]>([]);
   const edition = useEdition();
@@ -278,6 +281,27 @@ function Preview({ id }: { id: string }) {
   const limitsRef = useRef(limits);
   limitsRef.current = limits;
 
+  useEffect(() => onSearchPassed(id, (query) => setFind({ query, at: 0 })), [id]);
+  const matches = useMemo(() => {
+    if (!rec || !find) return [];
+    const words = searchableWords(rec);
+    const idx = indexWords(words);
+    return findRanges(idx.hay, searchTerms(find.query)).map((r) => matchBoxes(idx, words, r));
+  }, [rec?.words, rec?.edits, rec?.crop, find?.query]);
+  const showMatches = !!find && matches.length > 0 && !annotating && !editing;
+  const matchAt = Math.min(find?.at ?? 0, Math.max(0, matches.length - 1));
+  const stepMatch = (d: 1 | -1) => setFind((f) => f && { ...f, at: (matchAt + d + matches.length) % matches.length });
+  useEffect(() => {
+    const el = viewportRef.current;
+    const canvas = el?.querySelector('.canvas');
+    const box = showMatches ? matches[matchAt][0] : undefined;
+    if (!el || !canvas || !box) return;
+    const vr = el.getBoundingClientRect();
+    const cr = canvas.getBoundingClientRect();
+    el.scrollLeft += cr.left + (box.x + box.width / 2 - view.x) * z - (vr.left + vr.width / 2);
+    el.scrollTop += cr.top + (box.y + box.height / 2 - view.y) * z - (vr.top + vr.height / 2);
+  }, [showMatches, matchAt, matches, ready, vp.w]);
+
   const selection: Word[] = useMemo(() => (rec && selRect ? wordsInRect(exportWords(rec), selRect) : []), [rec?.words, rec?.edits, selRect]);
 
   const flash = (text: string, kind?: 'err') => {
@@ -382,7 +406,8 @@ function Preview({ id }: { id: string }) {
         return selection.length ? void copySelection() : actions.current.copyImage();
       }
       if (mod || e.altKey) return;
-      if (e.key === 'Escape') return menu ? setMenu(null) : setSelRect(null);
+      if (e.key === 'Escape') return menu ? setMenu(null) : selRect ? setSelRect(null) : setFind(null);
+      if (e.key === 'Enter' && showMatches && !(e.target as HTMLElement).closest('button, a, summary, [role=slider]')) return stepMatch(e.shiftKey ? -1 : 1);
       if (e.key === '+' || e.key === '=') zoomTo(stepZoom(zRef.current, 1, dpr, limitsRef.current));
       else if (e.key === '-') zoomTo(stepZoom(zRef.current, -1, dpr, limitsRef.current));
       else if (e.key === '0' || e.key === 'w') setZoomMode('fit-width');
@@ -683,6 +708,25 @@ function Preview({ id }: { id: string }) {
                 {t('pv.resetBreaks')}
               </button>
             )}
+            {showMatches && (
+              <span class="chip find" role="group" aria-label={t('pv.find', { query: find.query.trim() })} title={t('pv.find', { query: find.query.trim() })}>
+                <span class="q" dir="auto">
+                  {find.query.trim()}
+                </span>
+                <span class="n" role="status">
+                  {t('pv.find.count', { n: matchAt + 1, total: matches.length })}
+                </span>
+                <button class="icon-only" onClick={() => stepMatch(-1)} aria-label={t('pv.find.prev')} title={`${t('pv.find.prev')} (⇧↵)`}>
+                  <IconUp />
+                </button>
+                <button class="icon-only" onClick={() => stepMatch(1)} aria-label={t('pv.find.next')} title={`${t('pv.find.next')} (↵)`}>
+                  <IconChevron />
+                </button>
+                <button class="icon-only" onClick={() => setFind(null)} aria-label={t('pv.find.close')} title={`${t('pv.find.close')} (Esc)`}>
+                  <IconClose />
+                </button>
+              </span>
+            )}
             {selection.length > 0 && <button onClick={copySelection}>{t('pv.copySelected', { count: selection.length })}</button>}
           </>
         )}
@@ -747,6 +791,16 @@ function Preview({ id }: { id: string }) {
               }
             }}
           >
+            {showMatches &&
+              matches.map((boxes, i) =>
+                boxes.map((b, k) => (
+                  <div
+                    key={`m${i}.${k}`}
+                    class={`match${i === matchAt ? ' now' : ''}`}
+                    style={{ left: `${(b.x - view.x) * z - 2}px`, top: `${(b.y - view.y) * z - 1}px`, width: `${b.width * z + 4}px`, height: `${b.height * z + 2}px` }}
+                  />
+                )),
+              )}
             {ed.doc && (
               <AnnotateLayer rec={rec} doc={ed.doc} view={view} zoom={z} active={annotating && !editing} editor={ed} tiles={tilesRef.current} viewportRef={viewportRef} />
             )}
