@@ -14,11 +14,12 @@ Hushshot is a private, offline screenshot and screen-recording extension (Manife
   <img src="docs/images/result.png" alt="The Hushshot result page with Download, Copy image and Copy text buttons and a zoom slider" width="900">
 </p>
 
-## New in 0.11.0
+## New in 0.12.0
 
-- **Search everything you've saved:** find a capture by its title, address or the words in it, in any language, and open it with every match highlighted.
-- **Free up space:** see how much space your captures and recordings take, sort by largest, and delete what's older than 30 days, 90 days or a year.
-- **Safer redaction of wrapped text:** long addresses and Chinese text that wrap over several lines are now found and hidden on every line.
+- **Page address and date on images:** a strip above or below the picture shows where and when it was captured. In PDFs, the address is now a link.
+- **Save it your way:** choose the folder for each file, or have every capture downloaded automatically.
+- **Several at once:** tick captures and recordings in the list, then download or delete just those.
+- **Large copies:** very large captures can now be copied, at a smaller size, and fit into Google Docs if you want.
 
 Earlier versions are in the [changelog](CHANGELOG.md).
 
@@ -201,6 +202,8 @@ Click **Window or screen** in the menu. A small recorder window opens; click **C
 
 ### Export options
 
+- **Page address and date:** on PNG, JPEG and WebP images, a strip above or below the picture; in PDFs, a line at the bottom of each page with a link. Off until you turn it on.
+- **Where files go:** a folder in Downloads, or turn on **Ask where to save each file**. With **Download every capture automatically**, the file is saved without opening the result page. Tick several items in **See all** to download them together.
 - **PNG:** lossless, with the correct DPI saved in the file. Long pages split into parts at points that don't cut through text or images, and you can drag the orange break lines yourself.
 - **PDF:** searchable pages, all the same width. **Fit content** makes each page as tall as what's on it. A4, Letter and Legal are for printing: blank areas between sections stretch or shrink a little to fill each page. Or choose one long page. Breaks go around pictures, code, table rows and headings where they fit on a page, and you can drag them: they snap to a clear spot, or hold **Alt** to place one exactly. Optionally print the page address, capture date and page number at the bottom of each page. A **print-style PDF** (real vector text from the open tab) is in the ⋯ menu.
 - **JPEG / WebP:** only if you choose them, for smaller files.
@@ -311,7 +314,7 @@ Only bundled languages are offered; nothing is downloaded at runtime. To add one
 - **PDF viewers:** text search and selection are tested automatically in pdf.js (Firefox), Poppler and macOS Preview. Chrome's built-in viewer and Adobe Reader aren't tested automatically. Emoji appear as � in the PDF text layer.
 - **Print-style PDF** prints the live tab, so the original tab must still be open.
 - **Width** is limited to 16,384 pixels; wider captures are narrowed with a warning.
-- **Copy image** works up to 16,384 px tall. For longer captures, crop first or download instead.
+- **Copy image** copies captures over 16,384 px on a side, or 120 million pixels, at a smaller size and says so. Download them for full size.
 - **Languages:** the page address and date printed at the bottom of PDF pages stay in English, because the built-in PDF font has only Latin letters. Text recognition (OCR) reads English text only, so search finds words inside pictures only in English, and only after Hushshot has read them.
 
 ## Licence

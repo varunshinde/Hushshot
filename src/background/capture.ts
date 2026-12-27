@@ -11,7 +11,7 @@ import { CdpEngine } from './engines/cdp';
 import { ScrollEngine } from './engines/scroll';
 import { CaptureCancelled, type CaptureEngine } from './engines/types';
 import { findFramedPage, holdFrames, placeFrame, stateInTab, type FramedPage, type FramePlace } from './frames';
-import { finalizeInOffscreen } from './offscreen';
+import { autoSaveInOffscreen, finalizeInOffscreen } from './offscreen';
 import { deleteLeftoverVideo } from '../record/store';
 import { tc } from '../i18n/core';
 
@@ -78,6 +78,16 @@ async function resolveTab(tabId?: number): Promise<chrome.tabs.Tab> {
 function setBadge(tabId: number, text: string, color = '#b45309') {
   chrome.action.setBadgeBackgroundColor({ color, tabId }).catch(() => {});
   chrome.action.setBadgeText({ text, tabId }).catch(() => {});
+}
+
+/** The result page of a capture whose automatic download failed; it says so. */
+export const openUnsaved = (id: string) => chrome.tabs.create({ url: chrome.runtime.getURL(`/preview.html?id=${encodeURIComponent(id)}&unsaved=1`) });
+
+/** A short-lived mark on the toolbar icon. */
+export function flashBadge(tabId: number | undefined, text: string, color = '#1a7f37') {
+  if (tabId === undefined) return;
+  setBadge(tabId, text, color);
+  setTimeout(() => setBadge(tabId, ''), 3000);
 }
 
 export async function runCapture(req: CaptureRequest): Promise<CaptureOutcome> {
@@ -373,6 +383,18 @@ async function capture(tab: chrome.tabs.Tab, req: CaptureRequest): Promise<strin
     // It can't be opened without this step, so don't leave it behind.
     await deleteCapture(id).catch(() => {});
     throw e;
+  }
+  if (settings.autoDownload) {
+    const started = await autoSaveInOffscreen(id, settings).then(
+      () => true,
+      () => false,
+    );
+    if (!started) {
+      await openUnsaved(id);
+      return id;
+    }
+    // Nothing to look at, unless something about the capture needs attention.
+    if (!warnings.length) return id;
   }
   if (req.openPreview ?? settings.openPreview) {
     await chrome.tabs.create({ url: chrome.runtime.getURL(`/preview.html?id=${encodeURIComponent(id)}`), index: tab.index + 1, openerTabId: tabId });

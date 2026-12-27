@@ -233,11 +233,27 @@ export function App() {
                   ['continuous', t('opt.pdfPaper.continuous')],
                 ])}
               </Row>
+              <Row id="imageStamp" name={t('opt.imageStamp')} help={t('opt.imageStamp.help')}>
+                {sel('imageStamp', [
+                  ['none', t('opt.imageStamp.none')],
+                  ['top', t('opt.imageStamp.top')],
+                  ['bottom', t('opt.imageStamp.bottom')],
+                ])}
+              </Row>
               <Row id="downloadFolder" name={t('opt.downloadFolder')} help={tj('opt.example', { file: <span dir="ltr">{example}</span> })}>
                 <span class="row folder">
                   <span class="muted">{t('opt.downloads')} /</span>
                   <input id="downloadFolder" type="text" value={s.downloadFolder} placeholder={t('opt.downloadFolder.top')} onChange={(e) => set({ downloadFolder: e.currentTarget.value })} />
                 </span>
+              </Row>
+              <Row id="saveAs" name={t('opt.saveAs')} help={t('opt.saveAs.help')}>
+                {toggle('saveAs')}
+              </Row>
+              <Row id="autoDownload" name={t('opt.autoDownload')} help={t('opt.autoDownload.help')}>
+                {toggle('autoDownload')}
+              </Row>
+              <Row id="copyFit" name={t('opt.copyFit')} help={t('opt.copyFit.help')}>
+                {toggle('copyFit')}
               </Row>
             </Group>
 
@@ -401,6 +417,14 @@ export function App() {
               </Row>
               <Row id="lossyQuality" name={t('opt.lossyQuality')} help={t('opt.lossyQuality.help')}>
                 {number('lossyQuality', 0.5, 1, 0.01)}
+              </Row>
+              <Row id="stampDate" name={t('opt.stampDate')} help={t('opt.stampDate.help')}>
+                {sel('stampDate', [
+                  ['datetime', t('opt.stampDate.datetime')],
+                  ['date', t('opt.stampDate.date')],
+                  ['iso', t('opt.stampDate.iso')],
+                  ['none', t('opt.stampDate.none')],
+                ])}
               </Row>
               <Row id="openPreview" name={t('opt.openPreview')}>
                 {toggle('openPreview')}

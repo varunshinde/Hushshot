@@ -46,9 +46,9 @@ export async function decorate(canvas: OffscreenCanvas, rec: CaptureRecord, tile
   ctx.restore();
 }
 
-/** Render an area of the capture with its annotations (no beautify). */
-export async function renderEdited(tiles: TileSource, rec: CaptureRecord, rect: Rect): Promise<OffscreenCanvas> {
-  const canvas = await renderArea(tiles, rec.placements, rect);
+/** Render an area of the capture with its annotations (no beautify). `outScale` below 1 makes a smaller picture. */
+export async function renderEdited(tiles: TileSource, rec: CaptureRecord, rect: Rect, outScale = 1): Promise<OffscreenCanvas> {
+  const canvas = await renderArea(tiles, rec.placements, rect, outScale);
   const doc = docOf(rec);
   if (doc) await decorate(canvas, rec, tiles, rect, doc);
   return canvas;

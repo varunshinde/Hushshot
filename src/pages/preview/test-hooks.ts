@@ -1,4 +1,4 @@
-import { exportImages, exportPdf, planSplits, type ExportFormat, type SplitPlan } from '../../lib/export/exporter';
+import { exportImages, exportPdf, planSplits, renderCopy, type ExportFormat, type SplitPlan } from '../../lib/export/exporter';
 import { TileSource } from '../../lib/image/render';
 import { loadSettings, sanitizeSettings, type Settings } from '../../lib/settings';
 import { getBlob, getCapture, updateCapture } from '../../lib/storage/db';
@@ -67,6 +67,24 @@ export const previewTestHooks = {
     } finally {
       tiles.close();
     }
+  },
+  /** The picture "Copy image" puts on the clipboard. */
+  async copyImage(id: string, patch: Partial<Settings> = {}) {
+    const { rec, settings, tiles } = await ctx(id, patch);
+    try {
+      const { canvas, scale } = await renderCopy(rec, tiles, settings);
+      return { width: canvas.width, height: canvas.height, scale };
+    } finally {
+      tiles.close();
+    }
+  },
+  /** Everything stored for a capture, as hashes: changes if anything about it does. */
+  async fingerprint(id: string) {
+    const rec = (await getCapture(id))!;
+    const hash = async (d: BufferSource) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', d))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const out = [await hash(new TextEncoder().encode(JSON.stringify(rec)))];
+    for (const key of [...rec.tiles.map((x) => x.key), rec.thumbKey!]) out.push(await hash(await (await getBlob(key))!.arrayBuffer()));
+    return out;
   },
   async blob(key: string) {
     const b = await getBlob(key);

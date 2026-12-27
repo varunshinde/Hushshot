@@ -2,16 +2,16 @@ import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   exportArea,
-  exportImages,
-  exportPdf,
-  exportZip,
+  exportFiles,
   pdfBreaks,
   planSplits,
+  renderCopy,
   type ExportedFile,
   type ExportFormat,
   type SplitPlan,
 } from '../../lib/export/exporter';
-import { buildFilename, withFolder } from '../../lib/export/filename';
+import { buildFilename } from '../../lib/export/filename';
+import { saveFile } from '../../lib/export/save';
 import {
   clampZoom,
   fitPageZoom,
@@ -24,7 +24,7 @@ import {
   zoomLimits,
   zoomOfSlider,
 } from '../../lib/geometry/view';
-import { renderArea, TileSource } from '../../lib/image/render';
+import { TileSource } from '../../lib/image/render';
 import { onEvent, sendToBackground } from '../../lib/messages';
 import { loadSettings, saveSettings, type Settings } from '../../lib/settings';
 import { deleteCapture, getBlob, getCapture, updateCapture } from '../../lib/storage/db';
@@ -44,7 +44,7 @@ import { AnnotateLayer } from '../../annotate/ui/AnnotateLayer';
 import { IconPen, IconUndo } from '../../annotate/ui/icons';
 import { PrivatePanel } from '../../annotate/ui/PrivatePanel';
 import { useAnnotations } from '../../annotate/ui/state';
-import { composedFits, composes, renderComposed } from '../../edition';
+import { composedFits, composes } from '../../edition';
 import { useEdition } from './edition';
 import { t } from '../../i18n/t';
 import { qualityLabel } from '../shared/labels';
@@ -62,18 +62,13 @@ const FORMAT_NAME = Object.fromEntries(FORMATS.map((x) => [x.f, x.name])) as Rec
 /** Settings that move page breaks; changing one resets breaks the user dragged, except their own in a PDF. */
 const BREAK_KEYS: (keyof Settings)[] = ['maxSegmentHeight', 'segmentOverlap', 'pdfPageSize', 'pdfMargins', 'pdfOrientation', 'pdfStamp'];
 
-/** Largest image the clipboard path renders in one canvas. */
-const COPY_MAX_SIDE = 16384;
-const COPY_MAX_PIXELS = 120e6;
 const VIEW_PAD = 24;
 
-async function download(file: ExportedFile, folder: string) {
-  const url = URL.createObjectURL(file.blob);
-  try {
-    await chrome.downloads.download({ url, filename: withFolder(folder, file.name), conflictAction: 'uniquify', saveAs: false });
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 120_000);
-  }
+/** Saves files made by one click. False when the user cancelled. Only a single file asks where to go. */
+async function download(files: ExportedFile[], s: Settings): Promise<boolean> {
+  const ask = s.saveAs && files.length === 1;
+  for (const f of files) if (!(await saveFile(f, { folder: s.downloadFolder, ask }))) return false;
+  return true;
 }
 
 const ERROR_HELP = ['restricted', 'busy', 'no-tab', 'missing'];
@@ -211,7 +206,7 @@ function Preview({ id }: { id: string }) {
   const editing = tool === 'crop' && !!cropBox;
 
   // Page breaks for the current format and options.
-  const planKey = rec && settings ? JSON.stringify([rec.crop, rec.splits, rec.pdfBreaks, rec.placements.length, format, ...BREAK_KEYS.map((k) => settings[k]), rec.words.length]) : '';
+  const planKey = rec && settings ? JSON.stringify([rec.crop, rec.splits, rec.pdfBreaks, rec.placements.length, format, settings.imageStamp !== 'none', ...BREAK_KEYS.map((k) => settings[k]), rec.words.length]) : '';
   useEffect(() => {
     if (!rec || !settings || rec.status !== 'ready' || !tilesRef.current) return;
     let alive = true;
@@ -280,6 +275,14 @@ function Preview({ id }: { id: string }) {
   }, [ready]);
   const limitsRef = useRef(limits);
   limitsRef.current = limits;
+
+  // This page also opens when an automatic download failed: say so.
+  useEffect(() => {
+    if (ready && settings && new URLSearchParams(location.search).has('unsaved')) {
+      history.replaceState(null, '', `?id=${encodeURIComponent(id)}`);
+      flash(t('pv.autoFailed'), 'err');
+    }
+  }, [ready, !!settings]);
 
   useEffect(() => onSearchPassed(id, (query) => setFind({ query, at: 0 })), [id]);
   const matches = useMemo(() => {
@@ -460,9 +463,7 @@ function Preview({ id }: { id: string }) {
   const segs = plan?.segments ?? [];
   const words = wordsForArea(exportWords(rec), area);
   const composed = composes(rec);
-  const canCopyImage = composed
-    ? !!composedFits(rec, area)
-    : area.height <= COPY_MAX_SIDE && area.width <= COPY_MAX_SIDE && area.width * area.height <= COPY_MAX_PIXELS;
+  const canCopyImage = !composed || !!composedFits(rec, area);
   const hasRedactions = redactions(rec.edits).length > 0;
   const startAnnotating = () => {
     setAnnotating(true);
@@ -474,16 +475,10 @@ function Preview({ id }: { id: string }) {
 
   const doExport = (f: ExportFormat = format) =>
     guard(t('pv.saving', { format: FORMAT_NAME[f] }), async (progress) => {
-      const tiles = tilesRef.current!;
-      const p = f === format && plan ? plan : await planSplits(rec, tiles, settings, f);
-      if (f === 'pdf') {
-        await download(await exportPdf(rec, tiles, settings, p, progress), settings.downloadFolder);
-      } else {
-        const files = await exportImages(rec, tiles, settings, p, f, progress);
-        if (files.length > 1 && settings.multiPart === 'zip') await download(await exportZip(rec, settings, files), settings.downloadFolder);
-        else for (const file of files) await download(file, settings.downloadFolder);
-      }
-      flash(settings.downloadFolder ? t('pv.savedTo', { folder: settings.downloadFolder }) : t('pv.saved'));
+      const files = await exportFiles(rec, tilesRef.current!, settings, f, f === format ? plan : null, progress);
+      if (!(await download(files, settings))) return;
+      const chosen = settings.saveAs && files.length === 1;
+      flash(chosen ? t('common.saved') : settings.downloadFolder ? t('pv.savedTo', { folder: settings.downloadFolder }) : t('pv.saved'));
       review.saved();
     });
 
@@ -496,10 +491,10 @@ function Preview({ id }: { id: string }) {
   const copyImage = () =>
     canCopyImage
       ? guard(t('pv.copyImage'), async () => {
-          const canvas = await renderComposed(tilesRef.current!, rec, area);
+          const { canvas, scale } = await renderCopy(rec, tilesRef.current!, settings);
           const blob = await canvas.convertToBlob({ type: 'image/png' });
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          flash(t('pv.imageCopied'));
+          flash(scale < 1 ? t('pv.imageCopiedSmaller', { percent: Math.max(1, Math.round(scale * 100)) }) : t('pv.imageCopied'));
           review.saved();
         })
       : flash(t('pv.tooLargeToCopy'), 'err');
@@ -517,7 +512,7 @@ function Preview({ id }: { id: string }) {
       setMenu(null);
       const body = kind === 'md' ? toMarkdown(words, rec.title) : toPlainText(words);
       const name = buildFilename(settings.filenameTemplate, { title: rec.title, date: new Date(rec.createdAt), ext: kind });
-      await download({ name, blob: new Blob([body], { type: kind === 'md' ? 'text/markdown' : 'text/plain' }) }, settings.downloadFolder);
+      if (!(await download([{ name, blob: new Blob([body], { type: kind === 'md' ? 'text/markdown' : 'text/plain' }) }], settings))) return;
       flash(t(kind === 'md' ? 'pv.savedMd' : 'pv.savedTxt'));
       review.saved();
     });
@@ -528,8 +523,7 @@ function Preview({ id }: { id: string }) {
       const key = await sendToBackground<string>({ target: 'background', type: 'print-pdf', id });
       const blob = await getBlob(key);
       if (!blob) throw new Error('PDF missing');
-      await download({ name: buildFilename(settings.filenameTemplate, { title: `${rec.title} (print)`, date: new Date(rec.createdAt), ext: 'pdf' }), blob }, settings.downloadFolder);
-      review.saved();
+      if (await download([{ name: buildFilename(settings.filenameTemplate, { title: `${rec.title} (print)`, date: new Date(rec.createdAt), ext: 'pdf' }), blob }], settings)) review.saved();
     });
 
   const runOcr = () => {
@@ -554,6 +548,17 @@ function Preview({ id }: { id: string }) {
   })();
   const partsLabel = format === 'pdf' ? t('pv.pdfPages', { count: segs.length }) : segs.length > 1 && !composed ? t('pv.parts', { count: segs.length }) : t('pv.oneImage');
   const percent = Math.round(percentOf(z, dpr));
+  const dateField = (
+    <label>
+      {t('opt.stampDate')}
+      <select value={settings.stampDate} onChange={(e) => update({ stampDate: e.currentTarget.value as Settings['stampDate'] })}>
+        <option value="datetime">{t('opt.stampDate.datetime')}</option>
+        <option value="date">{t('opt.stampDate.date')}</option>
+        <option value="iso">{t('opt.stampDate.iso')}</option>
+        <option value="none">{t('opt.stampDate.none')}</option>
+      </select>
+    </label>
+  );
 
   return (
     <div class="layout">
@@ -858,10 +863,29 @@ function Preview({ id }: { id: string }) {
                   <input type="checkbox" checked={settings.pdfStamp} onChange={(e) => update({ pdfStamp: e.currentTarget.checked })} />
                   {t('opt.pdfStamp')}
                 </label>
+                {settings.pdfStamp && dateField}
                 <label class="inline">
                   <input type="checkbox" checked={settings.pdfSmaller} onChange={(e) => update({ pdfSmaller: e.currentTarget.checked })} />
                   {t('pv.smaller')}
                 </label>
+              </div>
+            )}
+            {format !== 'pdf' && (
+              <div class="fields">
+                <label>
+                  {t('opt.imageStamp')}
+                  <select value={settings.imageStamp} onChange={(e) => update({ imageStamp: e.currentTarget.value as Settings['imageStamp'] })}>
+                    <option value="none">{t('opt.imageStamp.none')}</option>
+                    <option value="top">{t('opt.imageStamp.top')}</option>
+                    <option value="bottom">{t('opt.imageStamp.bottom')}</option>
+                  </select>
+                </label>
+                {settings.imageStamp !== 'none' && (
+                  <>
+                    {dateField}
+                    <p class="muted small">{t('opt.imageStamp.help')}</p>
+                  </>
+                )}
               </div>
             )}
             {format !== 'pdf' && segs.length > 1 && (

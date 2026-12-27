@@ -2,6 +2,7 @@ import { isTrustedSender, type BackgroundRequest, type ContentRequest, type Repl
 import { loadSettings, saveSettings } from '../lib/settings';
 import { getCapture, putBlob } from '../lib/storage/db';
 import type { CaptureMode } from '../lib/types';
+import { autoSave } from './auto-save';
 import { cancelActive, cleanUp, runCapture, type CaptureOutcome, type CaptureRequest } from './capture';
 import { printTabToPdf } from './engines/cdp';
 import { ensureOffscreen, ocrInOffscreen } from './offscreen';
@@ -66,6 +67,8 @@ async function handle(msg: BackgroundRequest | ContentRequest, sender: chrome.ru
       return printPdf(msg.id);
     case 'ocr':
       return ocrInOffscreen(msg.id);
+    case 'auto-save':
+      return autoSave(msg);
     case 'clean-up':
       return cleanUp();
     case 'rec-start':

@@ -343,6 +343,36 @@ test('write guide screenshots', async ({ ext }) => {
   await shoot(recorder, 'recorder.png', 420, 400, { x: 0, y: Math.max(0, card.top - 20), width: 420, height: card.bottom - card.top + 40 });
   await recorder.close();
 
+  // The strip with the page address and date, at the bottom of a downloaded image.
+  await demo.page.setViewportSize({ width: 900, height: 700 });
+  const strip = await ext.capture(demo.tabId, { mode: 'visible', settings: { quality: 2, ocrMode: 'demand' } });
+  expect(strip.ok, strip.error).toBe(true);
+  // A made-up address: the demo page's own is this computer's.
+  await ext.sw.evaluate(async (id) => {
+    const db = await new Promise<IDBDatabase>((done) => {
+      const r = indexedDB.open('localcapture');
+      r.onsuccess = () => done(r.result);
+    });
+    const s = db.transaction('captures', 'readwrite').objectStore('captures');
+    const req = s.get(id);
+    req.onsuccess = () => s.put({ ...req.result, url: 'https://trailhead.example/guides/coast-trail' });
+    await new Promise((done) => (s.transaction.oncomplete = done));
+    db.close();
+  }, strip.id!);
+  const whole = decode((await ext.exportPng(strip.id!, { imageStamp: 'bottom' })).files[0].png);
+  const cutH = Math.round((whole.width * 330) / 1280);
+  writeFileSync(join(dir, 'address-date.png'), encode(crop(whole, 0, whole.height - cutH, whole.width, cutH)));
+  await ext.sw.evaluate(async (id) => {
+    const db = await new Promise<IDBDatabase>((done) => {
+      const r = indexedDB.open('localcapture');
+      r.onsuccess = () => done(r.result);
+    });
+    const tx = db.transaction('captures', 'readwrite');
+    tx.objectStore('captures').delete(id);
+    await new Promise((done) => (tx.oncomplete = done));
+    db.close();
+  }, strip.id!);
+
   // The list of everything that's saved, with a few more captures in it.
   for (const [title, dek, hue] of [
     ['Packing for a Windy Headland', 'What to wear, what to carry and what to leave at home on an exposed coast.', 150],

@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n/t';
+import { exportFiles } from '../../lib/export/exporter';
+import { buildFilename } from '../../lib/export/filename';
+import { saveFile } from '../../lib/export/save';
+import { TileSource } from '../../lib/image/render';
 import { onEvent, sendToBackground } from '../../lib/messages';
+import { loadSettings, type Settings } from '../../lib/settings';
 import { captureTimes, deleteCapture, getBlob, getCapture, summary } from '../../lib/storage/db';
 import { matchItem, passSearch, searchable, searchableWords, searchTerms, type Searchable, type Snippet } from '../../lib/text/search';
 import type { CaptureSummary } from '../../lib/types';
-import { deleteRecording, listRecordings, type RecordingMeta } from '../../record/store';
+import { deleteRecording, listRecordings, readVideo, type RecordingMeta } from '../../record/store';
 import { fmtBytes, fmtDate, fmtDay, fmtDuration, fmtPx } from '../shared/format';
-import { IconDelete, IconPlay } from '../shared/icons';
+import { IconDelete, IconDownload, IconPlay } from '../shared/icons';
 
 /** Every capture and recording stored in the browser: search them, see what they take up, and delete one, some or all. */
 
@@ -26,6 +31,25 @@ const running = (i: Item) => i.kind === 'recording' && i.meta.status === 'record
 const filterName = (f: Filter) => t(f === 'all' ? 'lib.all' : f === 'captures' ? 'lib.captures' : 'popup.recordings');
 const keyOf = (i: Item) => `${i.kind}/${i.id}`;
 const remove = (i: Item) => (i.kind === 'capture' ? deleteCapture(i.id) : deleteRecording(i.id));
+
+/** Saves one item the way its own page would: a capture in the chosen format, a recording as it was recorded. False when cancelled. */
+async function saveItem(i: Item, s: Settings): Promise<boolean> {
+  const to = { folder: s.downloadFolder };
+  if (i.kind === 'recording') {
+    const ext = i.meta.mime === 'video/mp4' ? 'mp4' : 'webm';
+    const name = buildFilename(s.filenameTemplate, { title: i.meta.title, date: new Date(i.createdAt), ext });
+    return saveFile({ name, blob: await readVideo(i.meta) }, to);
+  }
+  const rec = await getCapture(i.id);
+  if (!rec) throw new Error(t('pv.err.gone'));
+  const tiles = new TileSource(rec);
+  try {
+    for (const f of await exportFiles(rec, tiles, s, s.downloadFormat)) if (!(await saveFile(f, to))) return false;
+    return true;
+  } finally {
+    tiles.close();
+  }
+}
 
 async function loadItems(): Promise<Item[]> {
   // Recordings cut off by a crash are marked as recovered first, so they can be opened and deleted.
@@ -131,7 +155,18 @@ function OlderMenu({ disabled, onPick }: { disabled: boolean; onPick: (days: num
   );
 }
 
-function CaptureCard({ id, found, onOpen, onDelete }: { id: string; found?: Snippet; onOpen: () => void; onDelete: () => void }) {
+interface Pick {
+  on: boolean;
+  set: (on: boolean) => void;
+}
+
+const Tick = ({ pick, title }: { pick: Pick; title: string }) => (
+  <label class="tick" title={t('lib.select')}>
+    <input type="checkbox" checked={pick.on} onChange={(e) => pick.set(e.currentTarget.checked)} aria-label={`${t('lib.select')}: ${title}`} />
+  </label>
+);
+
+function CaptureCard({ id, found, pick, onOpen, onDelete }: { id: string; found?: Snippet; pick: Pick; onOpen: () => void; onDelete: () => void }) {
   const [c, setC] = useState<CaptureSummary | null>(null);
   const [thumb, setThumb] = useState<string | null>(null);
   useEffect(() => {
@@ -165,6 +200,7 @@ function CaptureCard({ id, found, onOpen, onDelete }: { id: string; found?: Snip
         )}
         <Found s={found} />
       </a>
+      <Tick pick={pick} title={title} />
       <button class="icon-btn" onClick={onDelete} title={t('pv.delete')} aria-label={`${t('pv.delete')}: ${title}`}>
         <IconDelete />
       </button>
@@ -172,7 +208,7 @@ function CaptureCard({ id, found, onOpen, onDelete }: { id: string; found?: Snip
   );
 }
 
-function RecordingCard({ meta, onDelete }: { meta: RecordingMeta; onDelete: () => void }) {
+function RecordingCard({ meta, pick, onDelete }: { meta: RecordingMeta; pick: Pick; onDelete: () => void }) {
   const live = meta.status === 'recording';
   const title = meta.title || t('common.recording');
   return (
@@ -190,6 +226,7 @@ function RecordingCard({ meta, onDelete }: { meta: RecordingMeta; onDelete: () =
           {meta.status === 'recovered' && ` · ${t('popup.recordings.recovered')}`}
         </span>
       </a>
+      {!live && <Tick pick={pick} title={title} />}
       {!live && (
         <button class="icon-btn" onClick={onDelete} title={t('rec.delete.title')} aria-label={`${t('rec.delete.title')}: ${title}`}>
           <IconDelete />
@@ -208,6 +245,8 @@ export function App() {
   const [note, setNote] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>('newest');
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const [saving, setSaving] = useState<{ n: number; total: number } | null>(null);
   /** Changes when a capture may have been edited, so its words are read again. */
   const [version, setVersion] = useState(0);
   const { details, progress } = useDetails(items, version);
@@ -241,6 +280,7 @@ export function App() {
   const choose = (f: Filter) => {
     setFilter(f);
     setShown(PAGE);
+    setTicked(new Set());
     history.replaceState(null, '', `#${f}`);
   };
 
@@ -279,6 +319,30 @@ export function App() {
     if (confirm(t('lib.olderConfirm', { count: list.length, date }))) await deleteItems(list);
   };
 
+  const saveItems = async (list: Item[]) => {
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    const s = await loadSettings();
+    let saved = 0;
+    let failed = 0;
+    let why = '';
+    for (const [n, i] of list.entries()) {
+      setSaving({ n: n + 1, total: list.length });
+      try {
+        if (await saveItem(i, s)) saved++;
+      } catch (e) {
+        failed++;
+        why = (e as Error).message;
+      }
+    }
+    if (saved) setNote(t('lib.downloaded', { count: saved }));
+    if (failed) setError(t('lib.downloadFailed', { count: failed, error: why }));
+    setTicked(new Set());
+    setSaving(null);
+    setBusy(false);
+  };
+
   const terms = useMemo(() => searchTerms(query), [query]);
   const searching = terms.length > 0;
   const visible = useMemo(() => {
@@ -295,6 +359,23 @@ export function App() {
 
   if (!items) return <main class="muted">{error ?? t('common.loading')}</main>;
   const used = [...details.values()].reduce((n, d) => n + d.bytes, 0);
+  const drawn = visible.slice(0, shown);
+  // Only what's ticked and on screen: nothing out of sight is ever downloaded or deleted.
+  const picked = drawn.map((v) => v.item).filter((i) => ticked.has(keyOf(i)) && !running(i));
+  const pickOf = (i: Item): Pick => ({
+    on: ticked.has(keyOf(i)),
+    set: (on) => {
+      const next = new Set(ticked);
+      if (on) next.add(keyOf(i));
+      else next.delete(keyOf(i));
+      setTicked(next);
+    },
+  });
+  const deletePicked = async () => {
+    if (!confirm(t('lib.deletePicked', { count: picked.length }))) return;
+    await deleteItems(picked);
+    setTicked(new Set());
+  };
   const deletable = items.some((i) => inFilter(filter)(i) && !running(i));
 
   return (
@@ -315,7 +396,7 @@ export function App() {
         spellcheck={false}
         autocomplete="off"
         dir="auto"
-        onInput={(e) => (setQuery(e.currentTarget.value), setShown(PAGE), setNote(null))}
+        onInput={(e) => (setQuery(e.currentTarget.value), setShown(PAGE), setNote(null), setTicked(new Set()))}
       />
       <div class="row bar">
         <div class="seg" role="group" aria-label={t('lib.show')}>
@@ -344,6 +425,24 @@ export function App() {
           </>
         )}
       </div>
+      {picked.length > 0 && (
+        <div class="row picked" role="group" aria-label={t('lib.selected', { count: picked.length })}>
+          <b role="status">{saving ? t('lib.downloading', { n: saving.n, total: saving.total }) : t('lib.selected', { count: picked.length })}</b>
+          <button class="link" disabled={busy} onClick={() => setTicked(new Set(drawn.map((v) => v.item).filter((i) => !running(i)).map(keyOf)))}>
+            {t('lib.selectAll')}
+          </button>
+          <button class="link" disabled={busy} onClick={() => setTicked(new Set())}>
+            {t('lib.selectNone')}
+          </button>
+          <span class="grow" />
+          <button class="get" disabled={busy} onClick={() => void saveItems(picked)}>
+            <IconDownload /> {t('pv.download')}
+          </button>
+          <button class="danger" disabled={busy} onClick={() => void deletePicked()}>
+            <IconDelete /> {t('ann.delete')}
+          </button>
+        </div>
+      )}
       {note && (
         <p class="notice info" role="status">
           {note}
@@ -365,9 +464,9 @@ export function App() {
           )}
         </p>
       ) : (
-        <ul class="cards" aria-busy={busy}>
-          {visible.slice(0, shown).map(({ item: i, found }) =>
-            i.kind === 'capture' ? <CaptureCard key={i.id} id={i.id} found={found} onOpen={() => found && passSearch(i.id, query)} onDelete={() => deleteOne(i)} /> : <RecordingCard key={i.id} meta={i.meta} onDelete={() => deleteOne(i)} />,
+        <ul class={`cards${picked.length ? ' picking' : ''}`} aria-busy={busy}>
+          {drawn.map(({ item: i, found }) =>
+            i.kind === 'capture' ? <CaptureCard key={i.id} id={i.id} found={found} pick={pickOf(i)} onOpen={() => found && passSearch(i.id, query)} onDelete={() => deleteOne(i)} /> : <RecordingCard key={i.id} meta={i.meta} pick={pickOf(i)} onDelete={() => deleteOne(i)} />,
           )}
         </ul>
       )}

@@ -1,3 +1,4 @@
+import type { ReadyFile } from '../offscreen/auto-save';
 import type { RecordCaps } from '../record/caps';
 import type { Settings } from './settings';
 import type { CaptureMode } from './types';
@@ -12,6 +13,8 @@ export type BackgroundRequest =
   /** Delete stored files that belong to no capture or recording. */
   | { target: 'background'; type: 'clean-up' }
   | { target: 'background'; type: 'measure'; tabId: number }
+  /** From the offscreen document: an automatic download is ready to save, or couldn't be made. */
+  | { target: 'background'; type: 'auto-save'; id: string; folder: string; files?: ReadyFile[]; error?: string }
   /** Screen recording (popup, shortcut). */
   | { target: 'background'; type: 'rec-start'; tabId: number; test?: boolean }
   | { target: 'background'; type: 'rec-start-screen' }
@@ -32,6 +35,8 @@ export type RecAction = 'pause' | 'resume' | 'stop' | 'discard';
 export type OffscreenRequest =
   | { target: 'offscreen'; type: 'finalize'; id: string; settings: Settings }
   | { target: 'offscreen'; type: 'ocr'; id: string; settings: Settings }
+  /** Make the capture's download files. Replies at once; 'auto-save' follows. */
+  | { target: 'offscreen'; type: 'auto-save'; id: string; settings: Settings }
   | { target: 'offscreen'; type: 'rec-prepare'; id: string; streamId: string; title: string; url: string; settings: Settings; test?: boolean; viewport?: { w: number; h: number; dpr: number }; caps?: RecordCaps }
   | { target: 'offscreen'; type: 'rec-go' }
   | { target: 'offscreen'; type: 'rec-control'; action: RecAction };

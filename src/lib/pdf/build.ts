@@ -1,4 +1,4 @@
-import { PDFDocument, PDFName, PDFString, StandardFonts, type PDFFont, type PDFRef } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFName, PDFString, StandardFonts, type PDFFont, type PDFRef } from 'pdf-lib';
 import type { Word } from '../types';
 import { groupLines } from '../text/words';
 import { buildGlyphlessFont, encodeCids, GLYPH_ADVANCE, identityToUnicodeCMap } from './glyphless';
@@ -25,7 +25,7 @@ export interface PdfPageInput {
   /** Colour behind the image, where it doesn't fill the page (0–255 RGB). */
   background?: [number, number, number];
   /** Visible footer line (page address on the left, date and page number on the right). */
-  footer?: { left: string; right: string };
+  footer?: { left: string; right: string; /** Web address the left part opens when clicked. */ link?: string };
 }
 
 export interface PdfMeta {
@@ -158,8 +158,18 @@ function fitText(font: PDFFont, text: string, maxWidth: number): string {
   return lo > 0 ? `${text.slice(0, lo)}\u2026` : '';
 }
 
+/** The address as a PDF link needs it (ASCII only), or null for anything that isn't a web page. */
+export function webLink(url: string): string | null {
+  try {
+    const u = new URL(url);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && /^[\x21-\x7e]+$/.test(u.href) ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Footer text at the bottom of the page, just inside the margin (pages are laid out with equal margins). */
-function footerOps(font: PDFFont, footer: NonNullable<PdfPageInput['footer']>, p: PdfPageInput): string {
+function footerOps(font: PDFFont, footer: NonNullable<PdfPageInput['footer']>, p: PdfPageInput): { ops: string; address: [number, number, number, number] | null } {
   const margin = p.box.x;
   const left = Math.max(margin, 8);
   const right = p.widthPt - left;
@@ -168,7 +178,10 @@ function footerOps(font: PDFFont, footer: NonNullable<PdfPageInput['footer']>, p
   const rw = font.widthOfTextAtSize(r, FOOTER_FONT_PT);
   const l = fitText(font, winAnsi(footer.left), right - left - rw - 12);
   const show = (text: string, x: number) => `1 0 0 1 ${n(x)} ${n(baseline)} Tm ${font.encodeText(text).toString()} Tj`;
-  return ['BT', '0 Tr', '0.42 0.45 0.5 rg', `/F1 ${n(FOOTER_FONT_PT)} Tf`, l ? show(l, left) : '', show(r, right - rw), 'ET'].filter(Boolean).join('\n');
+  return {
+    ops: ['BT', '0 Tr', '0.42 0.45 0.5 rg', `/F1 ${n(FOOTER_FONT_PT)} Tf`, l ? show(l, left) : '', show(r, right - rw), 'ET'].filter(Boolean).join('\n'),
+    address: l ? [left, baseline - 3, left + font.widthOfTextAtSize(l, FOOTER_FONT_PT), baseline + FOOTER_FONT_PT] : null,
+  };
 }
 
 export async function buildPdf(pages: PdfPageInput[], meta: PdfMeta): Promise<Uint8Array> {
@@ -266,7 +279,15 @@ export async function buildPdf(pages: PdfPageInput[], meta: PdfMeta): Promise<Ui
     let content = `${behind}q\n${n(w)} 0 0 ${n(h)} ${n(x)} ${n(y)} cm\n/Im0 Do\nQ\n${textLayerOps(p.words, img.width, p.box)}\n`;
     if (p.footer && helvetica) {
       page.node.setFontDictionary(PDFName.of('F1'), helvetica.ref);
-      content += `${footerOps(helvetica, p.footer, p)}\n`;
+      const footer = footerOps(helvetica, p.footer, p);
+      content += `${footer.ops}\n`;
+      const link = p.footer.link && webLink(p.footer.link);
+      if (link && footer.address) {
+        // Hex, so brackets in an address can't end the string early.
+        const uri = PDFHexString.of([...link].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(''));
+        const annot = ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: footer.address, Border: [0, 0, 0], F: 4, A: { Type: 'Action', S: 'URI', URI: uri } }));
+        page.node.set(PDFName.of('Annots'), ctx.obj([annot]));
+      }
     }
     page.node.addContentStream(ctx.register(ctx.flateStream(content)));
   }

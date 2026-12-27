@@ -25,6 +25,14 @@ describe('settings', () => {
     expect(sanitizeSettings({ pdfPaper: 'letter', pdfPageSize: 'a4' }).pdfPageSize).toBe('a4');
   });
 
+  it('leaves everything added in 0.12.0 off, for new users and saved settings alike', () => {
+    const off = { imageStamp: 'none', stampDate: 'datetime', saveAs: false, autoDownload: false, copyFit: false };
+    expect(DEFAULT_SETTINGS).toMatchObject(off);
+    expect(sanitizeSettings({ downloadFolder: 'Mine', downloadFormat: 'pdf' })).toMatchObject({ ...off, downloadFolder: 'Mine', downloadFormat: 'pdf' });
+    expect(sanitizeSettings({ imageStamp: 'left', stampDate: 5, saveAs: 'yes', autoDownload: 1, copyFit: null })).toMatchObject(off);
+    expect(sanitizeSettings({ imageStamp: 'top', stampDate: 'iso', saveAs: true, autoDownload: true, copyFit: true })).toMatchObject({ imageStamp: 'top', stampDate: 'iso', saveAs: true, autoDownload: true, copyFit: true });
+  });
+
   it('resets advanced settings without touching general ones', () => {
     const adv = advancedDefaults();
     for (const k of GENERAL_KEYS) expect(k in adv).toBe(false);

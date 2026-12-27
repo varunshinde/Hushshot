@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.0 (2026-12-26): Save it your way
+
+- **Page address and date on images:** add a strip above or below PNG, JPEG and WebP images, and copied ones, showing where and when you captured the page. Choose how the date looks. The saved capture isn't changed. In PDFs, the address at the bottom of each page can now be clicked.
+- **Choose where each file goes:** turn on **Ask where to save each file** to pick the folder and name every time.
+- **Several at once:** tick captures and recordings in **See all**, then download or delete just those. It works on search results too.
+- **Automatic downloads:** Hushshot can save every capture as a file without opening the result page. The capture stays in your list, where you can still search and edit it.
+- **Copying very large captures:** they're now copied at a smaller size instead of being refused, and Hushshot tells you when. **Shrink large copies for Google Docs** keeps copies small enough to paste there.
+- **Fixed:** a file is only reported as saved once Chrome has really saved it.
+
+The new options are in Settings → General → **Saving**, and are off until you turn them on.
+
 ## 0.11.0 (2026-12-22): Find anything you've saved
 
 - **Search your captures and recordings:** type a few words in **See all** and find captures by their title, address or the words in them, in any language. Recordings are found by title and address. Capitals and accents don't matter.

@@ -33,3 +33,11 @@ h1 { font-size: 22px; margin: 0; }
 .older .menu button:hover, .older .menu button:focus-visible { background: var(--bg-3); }
 .found { font-size: 12px; line-height: 1.45; color: var(--fg-2); margin-top: 3px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 mark { background: var(--accent); color: var(--accent-fg); border-radius: 3px; padding: 0 1px; }
+
+.tick { position: absolute; inset-block-start: 14px; inset-inline-start: 14px; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); cursor: pointer; }
+.tick input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.cards li:has(.tick input:checked) a { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* On top while scrolling, so what's ticked can be used from anywhere in a long list. */
+.picked { position: sticky; inset-block-start: 8px; z-index: 4; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
+.picked .link { border: 0; background: none; padding: 4px 2px; text-decoration: underline; }
+.picked .get { display: inline-flex; align-items: center; gap: 6px; }

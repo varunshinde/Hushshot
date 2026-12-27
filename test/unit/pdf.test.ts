@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPdf, fitLayout, FOOTER_PT, pageForSegment } from '../../src/lib/pdf/build';
+import { buildPdf, fitLayout, FOOTER_PT, pageForSegment, webLink } from '../../src/lib/pdf/build';
 import { flateRgbImage } from '../../src/lib/pdf/image';
 import { buildGlyphlessFont } from '../../src/lib/pdf/glyphless';
 import type { Word } from '../../src/lib/types';
@@ -17,6 +17,40 @@ async function pdfText(bytes: Uint8Array) {
 }
 
 describe('pdf', () => {
+  it('makes a link only of web addresses', () => {
+    expect(webLink('https://example.com/a?b=(1)')).toBe('https://example.com/a?b=(1)');
+    expect(webLink('http://example.com/é ü')).toBe('http://example.com/%C3%A9%20%C3%BC');
+    for (const u of ['javascript:alert(1)', 'file:///etc/passwd', 'chrome://settings', 'data:text/html,x', 'nonsense', '']) expect(webLink(u), u).toBeNull();
+  });
+
+  it('the footer address can be clicked, brackets and all', async () => {
+    const rgba = new Uint8ClampedArray(40 * 40 * 4).fill(200);
+    const page = (footer?: { left: string; right: string; link?: string }) => ({
+      image: flateRgbImage(rgba, 40, 40),
+      words: [],
+      widthPt: 400,
+      heightPt: 418,
+      box: { x: 0, y: 18, w: 400, h: 400 },
+      footer,
+    });
+    const url = 'https://example.com/wiki/A_(b)?q=1';
+    const right = 'Page 1 of 1';
+    const bytes = await buildPdf([page({ left: url, right, link: url }), page({ left: 'file:///x', right, link: 'file:///x' }), page()], { title: 't', subject: 's', created: new Date(0) });
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const doc = await pdfjs.getDocument({ data: bytes } as Parameters<typeof pdfjs.getDocument>[0]).promise;
+    const links = await Promise.all([1, 2, 3].map(async (n) => (await (await doc.getPage(n)).getAnnotations()).map((a: { url: string; rect: number[] }) => ({ url: a.url, rect: a.rect }))));
+    expect(links[0]).toHaveLength(1);
+    expect(links[0][0].url).toBe(url);
+    const [x0, y0, x1, y1] = links[0][0].rect;
+    // Over the address: inside the footer band, and not over the page number.
+    expect(x0).toBeGreaterThan(0);
+    expect(x1).toBeGreaterThan(x0 + 50);
+    expect(x1).toBeLessThan(350);
+    expect(y0).toBeGreaterThanOrEqual(0);
+    expect(y1).toBeLessThanOrEqual(18);
+    expect(links.slice(1)).toEqual([[], []]);
+  });
+
   it('builds a valid glyphless font', () => {
     const f = buildGlyphlessFont();
     expect(f.length % 4).toBe(0);

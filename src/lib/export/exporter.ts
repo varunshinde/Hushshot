@@ -4,6 +4,7 @@ import { composes, renderComposed } from '../../edition';
 import { mapRow, pageUnits, PagePlanner, withoutMarks } from '../image/pages';
 import { edgeColour, readPixels, restack, rowEnergyFrom, scanRows, type TileSource } from '../image/render';
 import { computeSplits, segmentsFromCuts, type Segment } from '../image/split';
+import { addStrip, layoutStrip, MAX_STRIP, stampDate } from '../image/stamp';
 import { fitLayout, pageForSegment, type FitLayout, type PdfImage, type PdfPageInput } from '../pdf/build';
 import type { Settings } from '../settings';
 import { lineIntervals, wordsForArea } from '../text/words';
@@ -44,9 +45,24 @@ export function pdfLayoutOptions(rec: CaptureRecord, s: Settings) {
 }
 
 /** Footer text for "page address and date" PDFs. */
-export function pdfFooter(rec: CaptureRecord, page: number, pages: number) {
-  const when = new Date(rec.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  return { left: rec.url, right: `Captured ${when} \u00b7 Page ${page} of ${pages}` };
+export function pdfFooter(rec: CaptureRecord, page: number, pages: number, date: Settings['stampDate'] = 'datetime') {
+  const day = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+  const when =
+    date === 'none' ? '' : date === 'iso' ? stampDate(rec.createdAt, 'iso') : new Date(rec.createdAt).toLocaleString('en-GB', date === 'date' ? day : { ...day, hour: '2-digit', minute: '2-digit' });
+  return { left: rec.url, link: rec.url, right: `${when && `Captured ${when} \u00b7 `}Page ${page} of ${pages}` };
+}
+
+/** The strip with the page address and date for an image, or null when it's turned off. */
+function stripFor(rec: CaptureRecord, s: Settings, width: number, scale: number, part = 1, total = 1) {
+  if (s.imageStamp === 'none') return null;
+  const note = [stampDate(rec.createdAt, s.stampDate), total > 1 ? `${part}/${total}` : ''].filter(Boolean).join(' \u00b7 ');
+  return layoutStrip(rec.url, note, width, scale);
+}
+
+/** `canvas` with the page address and date, when that's turned on. */
+function stamped(canvas: OffscreenCanvas, rec: CaptureRecord, s: Settings, scale: number, part = 1, total = 1): OffscreenCanvas {
+  const strip = stripFor(rec, s, canvas.width, scale, part, total);
+  return strip && s.imageStamp !== 'none' ? addStrip(canvas, strip, s.imageStamp) : canvas;
 }
 
 /** Canvas limits for one page or part: rows, and pixels in all. */
@@ -89,7 +105,9 @@ export async function planSplits(rec: CaptureRecord, tiles: TileSource, s: Setti
     cuts = rec.splits.filter((c) => c > 0 && c < H);
   } else {
     const energy = rowEnergyFrom(tiles, rec.placements, area);
-    cuts = (await computeSplits(H, localForbidden(rec, area), { target: s.maxSegmentHeight, maxFrac: 1.15, hardMax: MAX_ROWS }, energy)).cuts;
+    // Leave room for the strip with the address, so the finished picture stays within the limit.
+    const hardMax = MAX_ROWS - (s.imageStamp === 'none' ? 0 : Math.ceil(MAX_STRIP * rec.scale));
+    cuts = (await computeSplits(H, localForbidden(rec, area), { target: Math.min(s.maxSegmentHeight, hardMax), maxFrac: 1.15, hardMax }, energy)).cuts;
   }
   return { area, cuts, segments: segmentsFromCuts(H, cuts, s.segmentOverlap) };
 }
@@ -119,7 +137,8 @@ export async function exportImages(
   const total = one ? 1 : plan.segments.length;
   const date = new Date(rec.createdAt);
   for (let i = 0; i < total; i++) {
-    const canvas = one ? await renderComposed(tiles, rec, plan.area) : await renderEdited(tiles, rec, segmentRect(plan.area, plan.segments[i]));
+    const image = one ? await renderComposed(tiles, rec, plan.area) : await renderEdited(tiles, rec, segmentRect(plan.area, plan.segments[i]));
+    const canvas = stamped(image, rec, s, rec.scale, i + 1, total);
     let blob: Blob;
     if (format === 'png') {
       const px = readPixels(canvas);
@@ -183,7 +202,7 @@ export async function exportPdf(
       words,
       background,
       ...pageForSegment(canvas.width, canvas.height, layout, doc),
-      ...(s.pdfStamp ? { footer: pdfFooter(rec, i + 1, n) } : {}),
+      ...(s.pdfStamp ? { footer: pdfFooter(rec, i + 1, n, s.stampDate) } : {}),
     });
     onProgress?.(((i + 1) / n) * 0.9);
   }
@@ -196,6 +215,52 @@ export async function exportPdf(
     name: buildFilename(s.filenameTemplate, { title: rec.title, date: new Date(rec.createdAt), ext: 'pdf' }),
     blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }),
   };
+}
+
+/** Everything one download makes, in the format asked for: one file, or the parts of a long image. */
+export async function exportFiles(
+  rec: CaptureRecord,
+  tiles: TileSource,
+  s: Settings,
+  format: ExportFormat,
+  plan?: SplitPlan | null,
+  onProgress?: (p: number) => void,
+): Promise<ExportedFile[]> {
+  const p = plan ?? (await planSplits(rec, tiles, s, format));
+  if (format === 'pdf') return [await exportPdf(rec, tiles, s, p, onProgress)];
+  const files = await exportImages(rec, tiles, s, p, format, onProgress);
+  return files.length > 1 && s.multiPart === 'zip' ? [await exportZip(rec, s, files)] : files;
+}
+
+/** Largest image put on the clipboard. */
+const COPY_MAX_SIDE = 16384;
+const COPY_MAX_PIXELS = 120e6;
+/** The most Google Docs accepts when pasting. */
+const DOCS_MAX_PIXELS = 25e6;
+
+/** How much a w × h picture must shrink to be copied: 1 when it fits as it is. */
+export function copyScale(w: number, h: number, forDocs: boolean): number {
+  const k = Math.min(1, COPY_MAX_SIDE / w, COPY_MAX_SIDE / h, Math.sqrt((forDocs ? DOCS_MAX_PIXELS : COPY_MAX_PIXELS) / (w * h)));
+  // A little under, because sides are rounded and the strip's text can wrap differently at another size.
+  return k < 1 ? k * 0.985 : 1;
+}
+
+/** The picture for "Copy image", made smaller only when it wouldn't fit. */
+export async function renderCopy(rec: CaptureRecord, tiles: TileSource, s: Settings): Promise<{ canvas: OffscreenCanvas; scale: number }> {
+  const area = exportArea(rec);
+  const one = composes(rec) ? await renderComposed(tiles, rec, area) : null;
+  const W = one?.width ?? Math.round(area.width);
+  const H = one?.height ?? Math.round(area.height);
+  const scale = copyScale(W, H + (stripFor(rec, s, W, rec.scale)?.height ?? 0), s.copyFit);
+  let canvas = one;
+  if (one && scale < 1) {
+    canvas = new OffscreenCanvas(Math.max(1, Math.round(W * scale)), Math.max(1, Math.round(H * scale)));
+    const ctx = canvas.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(one, 0, 0, canvas.width, canvas.height);
+  }
+  canvas ??= await renderEdited(tiles, rec, area, scale);
+  return { canvas: stamped(canvas, rec, s, rec.scale * scale), scale };
 }
 
 /** Rough output sizes for the preview header. */

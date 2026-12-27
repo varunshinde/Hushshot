@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { buildFilename, withFolder } from '../../lib/export/filename';
+import { buildFilename } from '../../lib/export/filename';
+import { saveUrl } from '../../lib/export/save';
 import { loadSettings, saveSettings } from '../../lib/settings';
 import { deleteRecording, getRecording, mp4Copy, readVideo, type RecordingMeta } from '../../record/store';
 import { PrivacyNote, usePrivacyNote } from '../shared/PrivacyNote';
@@ -92,16 +93,24 @@ function Player({ id }: { id: string }) {
   const fromTab = !meta.source || meta.source === 'tab' || meta.source === 'browser';
   const sound = t(`rec.sound.${meta.tabAudio ? (fromTab ? 'tab' : 'system') : 'none'}${meta.mic ? 'Mic' : ''}` as 'rec.sound.none');
 
-  const save = async (href: string, ext: 'mp4' | 'webm') => {
+  /** The message to show once it's saved, or null when the user cancelled. */
+  const save = async (href: string, ext: 'mp4' | 'webm', release?: () => void): Promise<string | null> => {
     const s = await loadSettings();
     const name = buildFilename(s.filenameTemplate, { title: meta.title, date: new Date(meta.createdAt), ext });
-    await chrome.downloads.download({ url: href, filename: withFolder(s.downloadFolder, name), conflictAction: 'uniquify', saveAs: false });
+    if (!(await saveUrl(href, name, { folder: s.downloadFolder, ask: s.saveAs }, release))) return null;
+    return s.saveAs ? t('common.saved') : t(release ? 'rec.savedMp4' : 'rec.saved');
   };
   const download = async () => {
     if (!url) return;
-    await save(url, isMp4 ? 'mp4' : 'webm');
-    setMsg({ text: t('rec.saved') });
-    review.saved();
+    try {
+      const text = await save(url, isMp4 ? 'mp4' : 'webm');
+      if (!text) return;
+      setMsg({ text });
+      review.saved();
+    } catch (e) {
+      setMsg({ text: t('pv.failed', { action: t('pv.download'), error: (e as Error).message }), err: true });
+      review.failed();
+    }
   };
   /** A WebM recording as MP4: converted on this computer the first time, then kept. */
   const downloadMp4 = async () => {
@@ -113,10 +122,9 @@ function Player({ id }: { id: string }) {
     try {
       const file = await mp4Copy(meta, (f) => setConverting(f), abort.signal);
       const href = URL.createObjectURL(file);
-      await save(href, 'mp4');
-      // The download has its own copy once it starts.
-      setTimeout(() => URL.revokeObjectURL(href), 60_000);
-      setMsg({ text: t('rec.savedMp4') });
+      const text = await save(href, 'mp4', () => URL.revokeObjectURL(href));
+      if (!text) return;
+      setMsg({ text });
       review.saved();
     } catch (e) {
       if ((e as DOMException).name === 'AbortError') setMsg({ text: t('rec.convertCancelled') });

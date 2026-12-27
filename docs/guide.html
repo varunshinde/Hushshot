@@ -146,7 +146,7 @@
 <ol>
   <li>Click the arrow next to <b>Download</b>, then <b>Download options…</b>, and choose <b>PDF</b>.</li>
   <li>Choose the <b>Page size</b>. <b>Fit content</b> makes each page as tall as what's on it, with no empty space. <b>A4</b>, <b>US Letter</b> and <b>Legal</b> are for printing. <b>One long page</b> has no breaks. Then set the margins.</li>
-  <li>Tick <b>Add page address and date</b> to print where and when you captured it at the bottom of every page.</li>
+  <li>Tick <b>Add page address and date</b> to print where and when you captured it at the bottom of every page. The address can be clicked to open the page.</li>
   <li>Click <b>Download PDF</b>.</li>
 </ol>
 <figure><img src="images/guide/page-breaks.png" width="1120" height="760" alt="PDF options on the right, and a long capture with two orange page-break lines" loading="lazy"></figure>
@@ -160,8 +160,18 @@
 <p>On A4, Letter and Legal, blank areas between sections stretch or shrink a little in the saved file to fill each page. The preview doesn't show that.</p>
 <h3>Very long captures</h3>
 <p>Long PNG, JPEG and WebP images are split into parts between lines of text, so no line is cut in half. To get them in one .zip file, choose it under <b>Save parts as</b> in Download options.</p>
-<h3>Where files go</h3>
-<p>Files go to a <b>Hushshot</b> folder inside Downloads, named after the page with the date and time. Change the folder in Settings → General → <b>Save to</b>, and the name in Settings → Advanced → <b>File name</b>.</p>
+<h3 id="address-date">Show the page address and date on an image</h3>
+<p>Choose <b>PNG</b>, <b>JPEG</b> or <b>WebP</b> in <b>Download options…</b>, then set <b>Page address and date on images</b> to above or below the image. You can choose how the date looks, or leave it out. The strip is added to the images you download or copy; your saved capture stays as it is.</p>
+<figure><img src="images/guide/address-date.png" width="1280" height="330" alt="The bottom of a downloaded image: a strip with the page address on the left and the capture date on the right" loading="lazy"></figure>
+<p class="note">The strip shows the page's full address. Check that nothing in it is private before you share the image.</p>
+<h3 id="where">Where files go</h3>
+<p>Files go to a <b>Hushshot</b> folder inside Downloads, named after the page with the date and time. Change the folder in Settings → General → <b>Save to</b>, and the name in Settings → Advanced → <b>File name</b>. Two more choices are in Settings → General → <b>Saving</b>, off until you turn them on:</p>
+<ul>
+  <li><b>Ask where to save each file</b> lets you pick the folder and name every time. Long captures saved in several parts go to your usual folder without asking.</li>
+  <li><b>Download every capture automatically</b> saves the file as soon as you capture, without opening the result page. The toolbar icon shows ✓ when it's saved. The capture is still in <b>See all</b>, so you can search for it, edit it and download it again. If the file can't be saved, the result page opens.</li>
+</ul>
+<h3>Copy a very large capture</h3>
+<p>Chrome limits how large a copied image can be, so very large captures are copied at a smaller size, and Hushshot tells you when that happens. To paste into Google Docs, turn on <b>Shrink large copies for Google Docs</b> in Settings → General. Downloads always keep their full size.</p>
 </section>
 <section id="crop">
 <h2>Crop</h2>
@@ -232,6 +242,7 @@
   <li><b>Search</b> by typing a few words. Captures are found by their title, address and the words in them, recordings by title and address.</li>
   <li><b>Sort by</b> newest or largest. The space everything takes is shown at the top.</li>
   <li><b>Delete one</b> with the bin in its corner.</li>
+  <li><b>Choose several</b> with the boxes in their corners, then click <b>Download</b> or <b>Delete</b>. <b>Select all shown</b> ticks everything on screen, including search results. Captures are saved in your usual format, recordings as they were recorded.</li>
   <li><b>Delete old ones</b> with <b>Delete older than…</b>. Hushshot says how many will go and asks first.</li>
   <li><b>Delete everything</b> with <b>Delete all</b>. Choose <b>Captures</b> or <b>Recordings</b> first to delete only those. This works for <b>Delete older than…</b> too.</li>
 </ul>
@@ -253,6 +264,9 @@
 <tr><td>Keep cookie banners or chat bubbles in captures</td><td>General → <b>Hide cookie banners</b>, <b>Hide chat bubbles</b></td></tr>
 <tr><td>Leave sticky headers out completely</td><td>General → <b>Sticky headers</b> → Hide</td></tr>
 <tr><td>Always download PDFs</td><td>General → <b>Download as</b> → PDF</td></tr>
+<tr><td>Show where and when you captured a page</td><td>General → <b>Page address and date on images</b>; for PDFs, Advanced → <b>Add page address and date</b></td></tr>
+<tr><td>Choose the folder for every file</td><td>General → <b>Ask where to save each file</b></td></tr>
+<tr><td>Save every capture without another click</td><td>General → <b>Download every capture automatically</b></td></tr>
 <tr><td>Record in a smaller or larger size</td><td>General → <b>Largest size</b> (up to 1440p)</td></tr>
 <tr><td>Capture pages in dark or light mode</td><td>Advanced → <b>Colour scheme</b> (Sharp mode only)</td></tr>
 <tr><td>Capture very long pages to the end</td><td>Advanced → <b>Longest page</b></td></tr>

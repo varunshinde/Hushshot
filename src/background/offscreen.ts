@@ -34,4 +34,5 @@ export async function sendToOffscreen<T>(msg: UnionOmit<OffscreenRequest, 'targe
 
 export const finalizeInOffscreen = async (id: string, settings?: Settings) =>
   sendToOffscreen<void>({ type: 'finalize', id, settings: settings ?? (await loadSettings()) });
+export const autoSaveInOffscreen = (id: string, settings: Settings) => sendToOffscreen<void>({ type: 'auto-save', id, settings });
 export const ocrInOffscreen = async (id: string) => sendToOffscreen<void>({ type: 'ocr', id, settings: await loadSettings() });

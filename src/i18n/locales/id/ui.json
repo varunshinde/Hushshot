@@ -10,6 +10,7 @@
   "common.loading": "Memuat…",
   "common.untitled": "Tanpa judul",
   "common.recording": "Rekaman",
+  "common.saved": "Disimpan",
   "popup.mode.visible": "Terlihat",
   "popup.mode.region": "Area",
   "popup.mode.element": "Elemen",
@@ -213,6 +214,23 @@
   "opt.pdfOrientation": "Orientasi",
   "opt.pdfStamp": "Tambahkan alamat halaman dan tanggal",
   "opt.pdfStamp.help": "Mencetak alamat halaman, tanggal tangkapan, dan nomor halaman di bagian bawah setiap halaman.",
+  "opt.imageStamp": "Alamat halaman dan tanggal pada gambar",
+  "opt.imageStamp.help": "Menambahkan strip pada gambar yang Anda download atau salin. Tangkapan yang tersimpan tidak berubah.",
+  "opt.imageStamp.none": "Nonaktif",
+  "opt.imageStamp.top": "Di atas gambar",
+  "opt.imageStamp.bottom": "Di bawah gambar",
+  "opt.stampDate": "Tanggal di samping alamat",
+  "opt.stampDate.help": "Digunakan pada gambar dan di PDF.",
+  "opt.stampDate.datetime": "Tanggal dan waktu",
+  "opt.stampDate.date": "Hanya tanggal",
+  "opt.stampDate.iso": "ISO 8601 (waktu UTC)",
+  "opt.stampDate.none": "Tanpa tanggal",
+  "opt.saveAs": "Tanyakan tempat menyimpan setiap file",
+  "opt.saveAs.help": "Pilih folder dan nama setiap kali. Download otomatis dan beberapa file sekaligus tidak akan bertanya.",
+  "opt.autoDownload": "Download setiap tangkapan secara otomatis",
+  "opt.autoDownload.help": "Menyimpan file tanpa membuka halaman hasil. Tangkapan tetap ada di daftar Anda, dan masih bisa dicari dan diedit di sana.",
+  "opt.copyFit": "Perkecil salinan besar untuk Google Docs",
+  "opt.copyFit.help": "Menjaga gambar yang disalin di bawah 25 juta piksel agar bisa ditempel di sana. File yang didownload tetap berukuran penuh.",
   "opt.pdfSmaller": "PDF lebih kecil",
   "opt.pdfSmaller.help": "Menggunakan gambar JPEG. Sedikit kurang tajam.",
   "opt.ocrWholeImage": "Baca seluruh gambar",
@@ -362,6 +380,8 @@
   "pv.saved": "Disimpan ke Download",
   "pv.copyImage": "Salin gambar",
   "pv.imageCopied": "Gambar disalin",
+  "pv.imageCopiedSmaller": "Gambar disalin pada {percent}% ukurannya karena sangat besar. Download untuk ukuran penuh.",
+  "pv.autoFailed": "Tangkapan ini tidak dapat didownload secara otomatis. Download di sini.",
   "pv.tooLargeToCopy": "Tangkapan ini terlalu besar untuk disalin. Pangkas dulu atau download.",
   "pv.noText": "Tidak ada teks yang ditemukan dalam tangkapan ini.",
   "pv.exportText": "Ekspor teks",
@@ -514,6 +534,22 @@
   "lib.deleteFailed": "Tidak dapat menghapus: {error}",
   "lib.empty": "Belum ada yang tersimpan. Tangkapan dan rekaman Anda akan muncul di sini.",
   "lib.more": "Tampilkan lebih banyak",
+  "lib.select": "Pilih",
+  "lib.selected": {
+    "other": "{count} dipilih"
+  },
+  "lib.deletePicked": {
+    "other": "Hapus {count} item yang dipilih? Tindakan ini tidak dapat diurungkan. File yang sudah Anda download tetap ada."
+  },
+  "lib.selectAll": "Pilih semua yang ditampilkan",
+  "lib.selectNone": "Batalkan pilihan",
+  "lib.downloading": "Mendownload {n} dari {total}…",
+  "lib.downloaded": {
+    "other": "{count} item disimpan ke folder Download Anda."
+  },
+  "lib.downloadFailed": {
+    "other": "{count} item tidak dapat didownload: {error}"
+  },
   "lib.search": "Cari judul, alamat, dan kata",
   "lib.reading": "Membaca teks tersimpan… {percent}%",
   "lib.results": {

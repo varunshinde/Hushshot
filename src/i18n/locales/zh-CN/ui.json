@@ -10,6 +10,7 @@
   "common.loading": "正在加载…",
   "common.untitled": "无标题",
   "common.recording": "录制内容",
+  "common.saved": "已保存",
   "popup.mode.visible": "可见区域",
   "popup.mode.region": "区域",
   "popup.mode.element": "元素",
@@ -213,6 +214,23 @@
   "opt.pdfOrientation": "方向",
   "opt.pdfStamp": "添加页面地址和日期",
   "opt.pdfStamp.help": "在每页底部打印页面地址、截图日期和页码。",
+  "opt.imageStamp": "在图片上显示页面地址和日期",
+  "opt.imageStamp.help": "在下载或复制的图片上添加一条信息栏。已保存的截图不会改变。",
+  "opt.imageStamp.none": "关闭",
+  "opt.imageStamp.top": "图片上方",
+  "opt.imageStamp.bottom": "图片下方",
+  "opt.stampDate": "地址旁的日期",
+  "opt.stampDate.help": "用于图片和 PDF。",
+  "opt.stampDate.datetime": "日期和时间",
+  "opt.stampDate.date": "仅日期",
+  "opt.stampDate.iso": "ISO 8601（UTC 时间）",
+  "opt.stampDate.none": "不显示日期",
+  "opt.saveAs": "每次询问保存位置",
+  "opt.saveAs.help": "每次都可选择文件夹和文件名。自动下载和同时下载多个文件时不会询问。",
+  "opt.autoDownload": "自动下载每张截图",
+  "opt.autoDownload.help": "直接保存文件，不打开结果页面。截图仍保留在列表中，您可以继续搜索和编辑。",
+  "opt.copyFit": "缩小过大的复制图片以适应 Google 文档",
+  "opt.copyFit.help": "将复制的图片控制在 2500 万像素以内，以便粘贴到其中。下载的文件仍为完整尺寸。",
   "opt.pdfSmaller": "更小的 PDF",
   "opt.pdfSmaller.help": "使用 JPEG 图片，清晰度略低。",
   "opt.ocrWholeImage": "识别整张图片",
@@ -362,6 +380,8 @@
   "pv.saved": "已保存到“下载”文件夹",
   "pv.copyImage": "复制图片",
   "pv.imageCopied": "已复制图片",
+  "pv.imageCopiedSmaller": "图片很大，已按原尺寸的 {percent}% 复制。如需完整尺寸，请下载。",
+  "pv.autoFailed": "无法自动下载此截图。请在此处下载。",
   "pv.tooLargeToCopy": "此截图太大，无法复制。请先裁剪或直接下载。",
   "pv.noText": "此截图中未找到文字。",
   "pv.exportText": "导出文字",
@@ -514,6 +534,22 @@
   "lib.deleteFailed": "无法删除：{error}",
   "lib.empty": "还没有保存任何内容。您的截图和录制内容会显示在这里。",
   "lib.more": "显示更多",
+  "lib.select": "选择",
+  "lib.selected": {
+    "other": "已选择 {count} 项"
+  },
+  "lib.deletePicked": {
+    "other": "要删除所选的 {count} 项内容吗？此操作无法撤消。已下载的文件会保留。"
+  },
+  "lib.selectAll": "选择当前显示的全部内容",
+  "lib.selectNone": "取消选择",
+  "lib.downloading": "正在下载第 {n} 项，共 {total} 项…",
+  "lib.downloaded": {
+    "other": "已将 {count} 项内容保存到“下载”文件夹。"
+  },
+  "lib.downloadFailed": {
+    "other": "{count} 项内容无法下载：{error}"
+  },
   "lib.search": "搜索标题、网址和文字",
   "lib.reading": "正在读取已保存的文字… {percent}%",
   "lib.results": {

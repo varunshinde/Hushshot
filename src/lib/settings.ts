@@ -4,6 +4,8 @@ export type Quality = 1 | 2 | 3 | 4;
 export type EngineSetting = 'auto' | 'cdp' | 'scroll';
 export type StickyMode = 'once' | 'hide' | 'asis';
 export type PaperSize = 'fit' | 'a4' | 'letter' | 'legal' | 'continuous';
+export type ImageStamp = 'none' | 'top' | 'bottom';
+export type StampDate = 'datetime' | 'date' | 'iso' | 'none';
 export type DownloadFormat = 'png' | 'pdf' | 'jpeg' | 'webp';
 export type RecordQuality = '720p' | '1080p' | '1440p' | '2160p';
 export const RECORD_QUALITIES: RecordQuality[] = ['720p', '1080p', '1440p', '2160p'];
@@ -41,6 +43,10 @@ export interface Settings {
   pdfSmaller: boolean;
   /** Print the page address and capture date in each PDF page's footer. */
   pdfStamp: boolean;
+  /** Add a strip with the page address and capture date to downloaded and copied images. */
+  imageStamp: ImageStamp;
+  /** How the capture date is written next to the page address, on images and in PDFs. */
+  stampDate: StampDate;
   /** Format of the result page's main Download button (the last one used). */
   downloadFormat: DownloadFormat;
   ocrMode: 'auto' | 'demand';
@@ -49,6 +55,12 @@ export interface Settings {
   ocrWholeImage: 'auto' | 'always' | 'never';
   filenameTemplate: string;
   downloadFolder: string;
+  /** Let the user choose the folder and name of each download. */
+  saveAs: boolean;
+  /** Download every capture as soon as it's taken, without opening the result page. */
+  autoDownload: boolean;
+  /** Make copied images small enough for Google Docs. */
+  copyFit: boolean;
   openPreview: boolean;
   /** Screen recording: include the microphone (needs a one-time permission). */
   recordMic: boolean;
@@ -128,6 +140,8 @@ export const DEFAULT_SETTINGS: Settings = {
   pdfOrientation: 'auto',
   pdfSmaller: false,
   pdfStamp: false,
+  imageStamp: 'none',
+  stampDate: 'datetime',
   downloadFormat: 'png',
   ocrMode: 'auto',
   ocrLanguages: ['eng'],
@@ -135,6 +149,9 @@ export const DEFAULT_SETTINGS: Settings = {
   ocrWholeImage: 'auto',
   filenameTemplate: '{title}_{date}_{time}_{part}',
   downloadFolder: 'Hushshot',
+  saveAs: false,
+  autoDownload: false,
+  copyFit: false,
   openPreview: true,
   recordMic: false,
   recordTabAudio: true,
@@ -161,6 +178,10 @@ export const GENERAL_KEYS = [
   'pdfPageSize',
   'ocrMode',
   'downloadFolder',
+  'imageStamp',
+  'saveAs',
+  'autoDownload',
+  'copyFit',
   'recordMic',
   'recordTabAudio',
   'recordCountdown',
@@ -228,6 +249,11 @@ export function sanitizeSettings(input: unknown): Settings {
     pdfOrientation: pick(i.pdfOrientation, ['auto', 'portrait', 'landscape'] as const, d.pdfOrientation),
     pdfSmaller: bool(i.pdfSmaller, d.pdfSmaller),
     pdfStamp: bool(i.pdfStamp, d.pdfStamp),
+    imageStamp: pick(i.imageStamp, ['none', 'top', 'bottom'] as const, d.imageStamp),
+    stampDate: pick(i.stampDate, ['datetime', 'date', 'iso', 'none'] as const, d.stampDate),
+    saveAs: bool(i.saveAs, d.saveAs),
+    autoDownload: bool(i.autoDownload, d.autoDownload),
+    copyFit: bool(i.copyFit, d.copyFit),
     // Settings saved before downloadFormat existed carry their default image format over.
     downloadFormat: pick(i.downloadFormat, ['png', 'pdf', 'jpeg', 'webp'] as const, imageFormat),
     ocrMode: pick(i.ocrMode, ['auto', 'demand'] as const, d.ocrMode),
