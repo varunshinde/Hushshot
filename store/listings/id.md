@@ -32,11 +32,17 @@ ANOTASI DAN SEMBUNYIKAN INFO PRIBADI
 
 SIMPAN DAN BAGIKAN
 • Download PNG, JPEG, WebP, atau PDF dengan sekali klik; tombolnya mengingat pilihan Anda
+• Pilih folder untuk setiap file, atau biarkan setiap tangkapan di-download secara otomatis
 • PDF dengan gambar lossless dan batas halaman cerdas yang menghindari memotong teks, gambar, dan tabel; seret batas untuk memindahkannya
 • Halaman PDF menyesuaikan dengan isi, tanpa ruang kosong di bagian bawah; atau pilih A4, Letter, atau Legal untuk dicetak
 • PDF yang dapat dicari: setiap kata dapat ditemukan dan dipilih, termasuk kata di dalam gambar
-• Opsional: alamat halaman, tanggal tangkapan, dan nomor halaman di bagian bawah setiap halaman PDF
+• Opsional: alamat halaman dan tanggal tangkapan pada gambar dan halaman PDF; PDF juga bisa memiliki nomor halaman, dan alamatnya bisa diklik
 • Salin gambar atau teks langsung ke papan klip
+
+TEMUKAN LAGI
+• Cari tangkapan berdasarkan judul, alamat web, atau kata di halaman; kecocokan disorot pada tangkapan
+• Lihat semua tangkapan dan rekaman yang tersimpan dalam satu daftar, lalu pilih beberapa untuk di-download atau dihapus sekaligus
+• Lihat berapa ruang yang dipakai, dan hapus yang lama kapan pun Anda mau
 
 PANGKAS, ZOOM, DAN TEKS
 • Pangkas dengan tuas, dan setiap download hanya menggunakan area itu
@@ -45,8 +51,7 @@ PANGKAS, ZOOM, DAN TEKS
 
 PRIBADI SEJAK AWAL
 • Tanpa akun, tanpa login, tanpa pelacakan, tanpa iklan, tanpa watermark, dan tanpa batas
-• Tangkapan disimpan di browser Anda dan hanya disimpan ke folder Download
-• Lihat semua tangkapan dan rekaman yang disimpan dalam satu daftar, lalu hapus sebagian atau semuanya
+• Tangkapan disimpan di browser Anda, dan hasil download masuk ke folder Download atau folder yang Anda pilih
 • Tanpa izin akses situs: Hushshot hanya menyentuh tab saat Anda mengklik ikonnya atau menekan pintasan
 
 Tentang peringatan saat instalasi: mode Tajam menggunakan izin debugger Chrome untuk menggambar halaman dengan resolusi lebih tinggi. Dialog instalasi Chrome menjelaskan secara umum semua hal yang dapat diizinkan oleh izin tersebut. Hushshot hanya menggunakannya pada tab yang sedang Anda tangkap, hanya selama tangkapan yang Anda mulai berjalan, dan tidak ada yang keluar dari komputer Anda. Anda dapat menonaktifkan mode Tajam di Setelan.

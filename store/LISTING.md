@@ -41,11 +41,17 @@ MARK UP AND HIDE PRIVATE DETAILS
 
 SAVE AND SHARE
 • Download PNG, JPEG, WebP or PDF in one click; the button remembers your choice
+• Choose the folder for each file, or have every capture downloaded automatically
 • PDFs with lossless images and smart page breaks that avoid cutting through text, pictures and tables; drag a break to move it
 • PDF pages fit their content, with no empty space at the bottom; or choose A4, Letter or Legal for printing
 • Searchable PDFs: every word can be found and selected, including words inside images
-• Optional page address, capture date and page numbers at the bottom of each PDF page
+• Optional page address and capture date on images and PDF pages; PDFs can also have page numbers, and the address is clickable
 • Copy image or copy text straight to the clipboard
+
+FIND IT AGAIN
+• Search your captures by title, web address or the words on the page; matches are highlighted on the capture
+• See every saved capture and recording in one list, and select several to download or delete together
+• See how much space they use, and delete the old ones whenever you like
 
 CROP, ZOOM AND TEXT
 • Crop with handles, and every download uses just that area
@@ -54,8 +60,7 @@ CROP, ZOOM AND TEXT
 
 PRIVATE BY DESIGN
 • No account, no sign-in, no tracking, no ads, no watermark and no limits
-• Captures are stored in your browser and saved only to your Downloads folder
-• See every saved capture and recording in one list, and delete any or all of them
+• Captures are stored in your browser, and downloads go to your Downloads folder or a folder you choose
 • No host permissions: Hushshot only touches a tab when you click its icon or press a shortcut
 
 About the install warning: Sharp mode uses Chrome's debugger permission to draw the page at higher resolution. Chrome's install dialog describes everything that permission could allow in general. Hushshot attaches it only to the tab you're capturing, only while a capture you started is running, and nothing ever leaves your computer. You can turn Sharp mode off in Settings.
@@ -92,7 +97,7 @@ Hushshot captures the web page you're viewing, as screenshots (the full page, th
 | storage | Saves the user's settings, such as capture quality and PDF options, in chrome.storage.local. |
 | unlimitedStorage | Captures are kept as lossless PNG tiles in the extension's IndexedDB, often tens of megabytes each, so the browser's default quota could otherwise delete them. They never leave the browser profile. |
 | offscreen | Creates a hidden extension page that stitches image tiles and runs text recognition (OCR) in a Web Worker, which the service worker can't do. |
-| downloads | Saves the files the user exports (images, PDF, ZIP, text or video) to their Downloads folder. |
+| downloads | Saves the files the user exports (images, PDF, ZIP, text or video) to their Downloads folder, or to a folder they choose. |
 | clipboardWrite | Powers the "Copy image" and "Copy text" buttons on the result page. The extension never reads the clipboard. |
 | tabCapture | Records the tab the user chooses, only after they click Record this tab (or press the record shortcut), only while they record. Video and sound are saved in the extension's private storage on the user's computer and never sent anywhere. |
 | debugger | Sharp mode: uses the Chrome DevTools Protocol on the tab being captured to render the page at 2×–4× (Emulation.setDeviceMetricsOverride) and capture it (Page.captureScreenshot), and for the optional print-style PDF (Page.printToPDF). It attaches only to the tab the user is capturing, only while a capture they started is running, and always detaches afterwards. Users can turn Sharp mode off in Settings. |

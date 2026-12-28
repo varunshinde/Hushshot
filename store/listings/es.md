@@ -32,11 +32,17 @@ ANOTA Y OCULTA LOS DATOS PRIVADOS
 
 GUARDA Y COMPARTE
 • Descarga PNG, JPEG, WebP o PDF con un clic; el botón recuerda tu elección
+• Elige la carpeta de cada archivo, o haz que cada captura se descargue automáticamente
 • PDF con imágenes sin pérdida y saltos de página inteligentes que evitan cortar el texto, las imágenes y las tablas; arrastra un salto para moverlo
 • Las páginas del PDF se ajustan al contenido, sin espacio vacío al final; o elige A4, Carta u Oficio para imprimir
 • PDF con búsqueda: cada palabra se puede buscar y seleccionar, incluso las que están dentro de imágenes
-• Opcional: dirección de la página, fecha de captura y número de página al pie de cada página del PDF
+• Opcional: dirección de la página y fecha de captura en las imágenes y en las páginas del PDF; los PDF también pueden llevar números de página, y se puede hacer clic en la dirección
 • Copia la imagen o el texto directamente al portapapeles
+
+ENCUENTRA TUS CAPTURAS
+• Busca en tus capturas por título, dirección web o palabras de la página; las coincidencias se resaltan en la captura
+• Consulta en una sola lista todas las capturas y grabaciones guardadas, y selecciona varias para descargarlas o eliminarlas a la vez
+• Mira cuánto espacio ocupan y elimina las antiguas cuando quieras
 
 RECORTA, ACERCA Y LEE EL TEXTO
 • Recorta con controladores, y cada descarga usa solo esa área
@@ -45,8 +51,7 @@ RECORTA, ACERCA Y LEE EL TEXTO
 
 PRIVADO POR DISEÑO
 • Sin cuenta, sin inicio de sesión, sin seguimiento, sin anuncios, sin marca de agua y sin límites
-• Las capturas se almacenan en tu navegador y solo se guardan en tu carpeta Descargas
-• Consulta en una sola lista todas las capturas y grabaciones guardadas, y elimina las que quieras, o todas
+• Las capturas se almacenan en tu navegador, y las descargas van a tu carpeta Descargas o a la carpeta que elijas
 • Sin permisos de acceso a sitios: Hushshot solo actúa en una pestaña cuando haces clic en su icono o pulsas un atajo
 
 Sobre la advertencia al instalar: el modo Nitidez usa el permiso «debugger» de Chrome para dibujar la página a mayor resolución. El cuadro de instalación de Chrome describe en general todo lo que ese permiso podría permitir. Hushshot lo usa solo en la pestaña que capturas, solo mientras se realiza una captura que tú iniciaste, y nada sale nunca de tu computadora. Puedes desactivar el modo Nitidez en la configuración.
